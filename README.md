@@ -37,6 +37,8 @@ docker compose exec app php artisan migrate --seed
 | Vite (recarga en caliente) | http://localhost:5173 |
 | PostgreSQL (desde el host) | `localhost:5433`, usuario `parley`, clave `secret` |
 
+Usuarios de prueba (clave `Parley123`): `saray@parley.test` (administradora), `dome@parley.test`, `danny@parley.test` y `jeancarlo@parley.test`. Vienen con un chat individual (Saray y Dome) y el grupo "Equipo Distribuidas".
+
 Comandos útiles:
 
 ```bash
