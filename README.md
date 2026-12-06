@@ -61,6 +61,24 @@ Controlador REST → Servicio → Repositorio. Los controladores nunca usan Eloq
 
 Cada interfaz se enlaza con su implementación en `AppServiceProvider::$bindings`, en el bloque de cada uno. El chequeo de salud (`GET /api/salud`) es el ejemplo completo: `VerificadorSalud` → `SaludService` → `SaludController`, con su prueba unitaria y de integración.
 
+## Diseño
+
+Todo sale de la guía de estilo del equipo y vive en el `@theme` de `resources/css/app.css`. La paleta por defecto de Tailwind está desactivada: solo existen estos colores.
+
+| Clase | Color | Uso |
+| --- | --- | --- |
+| `tinta` | #111111 | Texto, botón primario, iconos |
+| `crema` | #F7F3EF | Fondo de todas las pantallas |
+| `limon` | #FFE59A | Burbuja propia, círculo de la flecha, banner de reconexión |
+| `rosa` | #FFB5C1 | No leídos, errores |
+| `menta` | #B7E1D1 | En línea, leído, éxito |
+| `cielo` | #A9D3FF | Información, chips de grupo |
+| `papel` / `gris` / `borde` | #FFFFFF / #6E6A66 / #E7E1DA | Tarjetas, texto secundario, bordes |
+
+Texto: `text-titulo-grande`, `text-titulo`, `text-subtitulo`, `text-cuerpo`, `text-pequeno` y la utilidad `etiqueta` (mayúsculas espaciadas). Radios: `rounded-tarjeta` (24 px), `rounded-burbuja` (20 px), `rounded-icono` (14 px) y `rounded-campo` (12 px). La fuente es M PLUS Rounded 1c.
+
+Cada pantalla extiende `layouts/app.blade.php` (`@extends('layouts.app')`, `@section('titulo')`, `@section('contenido')`, `@push('scripts')`).
+
 ## Pruebas y calidad
 
 Las pruebas usan la base `parley_test` de PostgreSQL (se crea sola al levantar `db` por primera vez).
