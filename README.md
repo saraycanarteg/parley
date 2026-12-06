@@ -45,6 +45,37 @@ docker compose exec app php artisan test                   # pruebas
 docker compose logs -f reverb                              # eventos del WebSocket
 ```
 
+## Estructura en capas (RNF-10)
+
+Controlador REST → Servicio → Repositorio. Los controladores nunca usan Eloquent directamente.
+
+| Carpeta | Qué va ahí |
+| --- | --- |
+| `app/Contracts` | Interfaces de servicios y repositorios |
+| `app/Services` | Lógica de negocio (transacciones, reglas) |
+| `app/Repositories` | Consultas a la base de datos con Eloquent |
+| `app/Http/Controllers/Api` | Controladores REST: validan, llaman al servicio y responden |
+| `routes/api/*.php` | Un archivo de rutas por módulo; solo lo edita su dueño |
+
+Cada interfaz se enlaza con su implementación en `AppServiceProvider::$bindings`, en el bloque de cada uno. El chequeo de salud (`GET /api/salud`) es el ejemplo completo: `VerificadorSalud` → `SaludService` → `SaludController`, con su prueba unitaria y de integración.
+
+## Pruebas y calidad
+
+Las pruebas usan la base `parley_test` de PostgreSQL (se crea sola al levantar `db` por primera vez).
+
+```bash
+docker compose exec app php artisan test                 # pruebas
+docker compose exec app composer test:cobertura          # pruebas + cobertura en coverage/
+```
+
+SonarQube (opcional, necesita unos 2 GB de RAM libres):
+
+```bash
+docker compose --profile calidad up -d sonarqube         # http://localhost:9000 (admin / admin la primera vez)
+# Crear el proyecto "parley" y un token en la interfaz, luego:
+SONAR_TOKEN=<token> docker compose --profile calidad run --rm sonar-scanner
+```
+
 ## Ramas
 
 - `main`: solo entregas.

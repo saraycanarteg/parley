@@ -10,6 +10,8 @@
 /.idea
 /.nova
 /.phpunit.cache
+/.scannerwork
+/coverage
 /.vscode
 /.zed
 /auth.json

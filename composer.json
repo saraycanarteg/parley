@@ -49,6 +49,10 @@
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "test:cobertura": [
+            "@php artisan config:clear --ansi",
+            "@php artisan test --coverage-text --coverage-clover=coverage/clover.xml --log-junit=coverage/junit.xml"
+        ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"
