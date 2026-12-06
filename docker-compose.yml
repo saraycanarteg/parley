@@ -1,0 +1,64 @@
+name: parley
+
+# Un contenedor por servicio, en un solo nodo (sin balanceo ni réplicas).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: parley
+      POSTGRES_USER: parley
+      POSTGRES_PASSWORD: secret
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./docker/postgres:/docker-entrypoint-initdb.d
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U parley -d parley"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    volumes:
+      - .:/var/www/html
+    command: php artisan serve --host=0.0.0.0 --port=8000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  reverb:
+    build: .
+    volumes:
+      - .:/var/www/html
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080 --debug
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  scheduler:
+    build: .
+    volumes:
+      - .:/var/www/html
+    command: php artisan schedule:work
+    depends_on:
+      db:
+        condition: service_healthy
+
+  vite:
+    image: node:24-alpine
+    working_dir: /app
+    volumes:
+      - .:/app
+      - /app/node_modules
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "5173:5173"
+
+volumes:
+  db-data:
