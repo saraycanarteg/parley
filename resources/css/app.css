@@ -58,6 +58,16 @@
     /* La mascota flota despacio (solo si el usuario no pidió reducir el movimiento) */
     --animate-flotar: flotar 6s ease-in-out infinite;
 
+    /* Entrada de modales y avisos */
+    --animate-aparecer: aparecer 0.22s var(--ease-suave);
+
+    @keyframes aparecer {
+        from {
+            opacity: 0;
+            transform: translateY(8px) scale(0.98);
+        }
+    }
+
     @keyframes flotar {
         0%,
         100% {
