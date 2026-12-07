@@ -134,10 +134,10 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 **Lunes 7.** El guard `jwt` y `api.js` desbloquean a todo el equipo: tienen que estar en `develop` a las 21:00.
 
-- [ ] `feat(auth): servicio JWT HS256 con firebase/php-jwt`: `JwtService` con la interfaz `EmisorTokens` y los claims `sub`, `rol` y `exp` (15 min).
-- [ ] `feat(auth): guard jwt que valida firma y expiración`: `Auth::viaRequest('jwt', …)`. Si el token es inválido responde 401 con la respuesta estándar. Avisar al grupo apenas esté en `develop`.
-- [ ] `feat(auth): registro con política de contraseña y bcrypt`: mínimo 8 caracteres, una mayúscula y un número. Responde 201, o 409 si el usuario o el correo ya existen.
-- [ ] `feat(ui): cliente api.js con token Bearer`: `api.get`, `api.post` y `api.put`, y lectura de la respuesta de error estándar. Lo usan todos.
+- [x] `feat(auth): servicio JWT HS256 con firebase/php-jwt`: `JwtService` con la interfaz `EmisorTokens` y los claims `sub`, `rol` y `exp` (15 min).
+- [x] `feat(auth): guard jwt que valida firma y expiración`: `Auth::viaRequest('jwt', …)`. Si el token es inválido responde 401 con la respuesta estándar. Avisar al grupo apenas esté en `develop`.
+- [x] `feat(auth): registro con política de contraseña y bcrypt`: mínimo 8 caracteres, una mayúscula y un número. Responde 201, o 409 si el usuario o el correo ya existen.
+- [x] `feat(ui): cliente api.js con token Bearer`: `api.get`, `api.post` y `api.put`, y lectura de la respuesta de error estándar. Lo usan todos.
 
 **Martes 8**
 

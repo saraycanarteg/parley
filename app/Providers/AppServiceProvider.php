@@ -2,8 +2,17 @@
 
 namespace App\Providers;
 
+use App\Contracts\Autenticador;
+use App\Contracts\EmisorTokens;
+use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
+use App\Repositories\UsuarioRepositorioEloquent;
+use App\Services\AuthService;
+use App\Services\GuardJwt;
+use App\Services\JwtService;
 use App\Services\SaludService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +28,9 @@ class AppServiceProvider extends ServiceProvider
         VerificadorSalud::class => SaludService::class,
 
         // Dome: identidad y cuentas
+        Autenticador::class => AuthService::class,
+        EmisorTokens::class => JwtService::class,
+        UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 
         // Danny: conversaciones, acceso y bitácora
 
@@ -38,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Dome: guard "jwt" declarado en config/auth.php
+        Auth::viaRequest('jwt', fn (Request $request) => $this->app->make(GuardJwt::class)($request));
     }
 }
