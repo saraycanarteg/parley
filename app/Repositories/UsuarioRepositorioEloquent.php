@@ -12,6 +12,11 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
         return User::find($id);
     }
 
+    public function buscarPorEmail(string $email): ?User
+    {
+        return User::where('email', $email)->first();
+    }
+
     public function existeEmail(string $email): bool
     {
         return User::where('email', $email)->exists();

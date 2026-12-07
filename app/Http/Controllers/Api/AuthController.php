@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\Autenticador;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegistroRequest;
 use App\Http\Resources\UsuarioResource;
+use App\Services\AutenticacionCorreo;
 use Illuminate\Http\JsonResponse;
 
 class AuthController extends Controller
@@ -24,5 +26,18 @@ class AuthController extends Controller
         );
 
         return response()->json(UsuarioResource::make($usuario)->resolve($request), 201);
+    }
+
+    public function login(LoginRequest $request, AutenticacionCorreo $estrategia): JsonResponse
+    {
+        $sesion = $this->autenticador->iniciarSesion($estrategia, $request->validated(), $request->ip(), $request->userAgent());
+
+        return response()->json([
+            'tokenAcceso' => $sesion['tokenAcceso'],
+            'tokenRefresco' => $sesion['tokenRefresco'],
+            'tipo' => 'Bearer',
+            'expiraEn' => $sesion['expiraEn'],
+            'usuario' => UsuarioResource::make($sesion['usuario'])->resolve($request),
+        ]);
     }
 }

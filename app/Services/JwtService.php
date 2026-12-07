@@ -37,8 +37,13 @@ class JwtService implements EmisorTokens
             // Un modelo recién creado todavía no tiene el valor por defecto de la base
             'rol' => ($usuario->rol ?? RolUsuario::Usuario)->value,
             'iat' => $ahora,
-            'exp' => $ahora + $this->minutos * 60,
+            'exp' => $ahora + $this->duracionSegundos(),
         ], $this->clave(), self::ALGORITMO);
+    }
+
+    public function duracionSegundos(): int
+    {
+        return $this->minutos * 60;
     }
 
     public function validar(string $token): ?array
