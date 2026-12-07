@@ -25,7 +25,7 @@ Parley es una app web de mensajería en tiempo real que cubre RF-01 a RF-09 y RN
 - [ ] **Jeancarlo:** revisar el PR #1 (la base). Si no alcanza, Saray lo fusiona igual para que todos arranquen el lunes.
 - [ ] **Saray:** fusionar el PR #1 en `develop` y avisar al grupo.
 - [ ] **Todos:** configurar `git config user.email` con el correo de su cuenta de GitHub, clonar, levantar el proyecto con Docker (pasos en el [README](../README.md)) y abrir http://localhost:8000/estilo.
-- [ ] **Dome:** crear las credenciales OAuth en Google Cloud Console con la URL de retorno `https://localhost/api/auth/google/callback`.
+- [x] **Dome:** crear las credenciales OAuth en Google Cloud Console con la URL de retorno `https://localhost/api/auth/google/callback`.
 
 ## 2. Quién revisa los PR de quién
 
@@ -130,7 +130,7 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 **Hoy o el lunes temprano**
 
-- [ ] Crear las credenciales OAuth en Google Cloud Console (no es un commit).
+- [x] Crear las credenciales OAuth en Google Cloud Console (no es un commit).
 
 **Lunes 7.** El guard `jwt` y `api.js` desbloquean a todo el equipo: tienen que estar en `develop` a las 21:00.
 
