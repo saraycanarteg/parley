@@ -4,6 +4,8 @@ namespace App\Repositories;
 
 use App\Contracts\UsuarioRepositorio;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class UsuarioRepositorioEloquent implements UsuarioRepositorio
 {
@@ -31,5 +33,20 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
     {
         // refresh() trae los valores por defecto de la base (rol y color del avatar)
         return User::create($datos)->refresh();
+    }
+
+    public function buscar(string $texto, int $excluirId, int $limite): Collection
+    {
+        // % y _ se buscan como texto, no como comodines
+        $patron = '%'.addcslashes($texto, '\\%_').'%';
+
+        return User::query()
+            // whereLike no distingue mayúsculas (ILIKE en PostgreSQL)
+            ->where(fn (Builder $q) => $q->whereLike('nombre_usuario', $patron)->orWhereLike('email', $patron))
+            ->whereKeyNot($excluirId)
+            ->whereNull('suspendido_en')
+            ->orderBy('nombre_usuario')
+            ->limit($limite)
+            ->get();
     }
 }

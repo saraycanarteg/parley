@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
 
 interface UsuarioRepositorio
 {
@@ -16,4 +17,7 @@ interface UsuarioRepositorio
 
     /** @param array<string, mixed> $datos */
     public function crear(array $datos): User;
+
+    /** @return Collection<int, User> */
+    public function buscar(string $texto, int $excluirId, int $limite): Collection;
 }
