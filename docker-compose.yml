@@ -60,5 +60,29 @@ services:
     ports:
       - "5173:5173"
 
+  # Calidad (RNF-10). No arrancan con "docker compose up"; ver README.
+  sonarqube:
+    image: sonarqube:community
+    profiles: ["calidad"]
+    ports:
+      - "9000:9000"
+    volumes:
+      - sonar-data:/opt/sonarqube/data
+
+  sonar-scanner:
+    image: sonarsource/sonar-scanner-cli
+    profiles: ["calidad"]
+    volumes:
+      - .:/var/www/html
+    working_dir: /var/www/html
+    environment:
+      SONAR_HOST_URL: http://sonarqube:9000
+      SONAR_TOKEN: ${SONAR_TOKEN:-}
+      # Misma ruta que en el contenedor app, así coinciden las rutas de coverage/clover.xml
+      SONAR_SCANNER_OPTS: -Dsonar.projectBaseDir=/var/www/html
+    depends_on:
+      - sonarqube
+
 volumes:
   db-data:
+  sonar-data:

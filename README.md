@@ -37,12 +37,63 @@ docker compose exec app php artisan migrate --seed
 | Vite (recarga en caliente) | http://localhost:5173 |
 | PostgreSQL (desde el host) | `localhost:5433`, usuario `parley`, clave `secret` |
 
+Usuarios de prueba (clave `Parley123`): `saray@parley.test` (administradora), `dome@parley.test`, `danny@parley.test` y `jeancarlo@parley.test`. Vienen con un chat individual (Saray y Dome) y el grupo "Equipo Distribuidas".
+
 Comandos útiles:
 
 ```bash
 docker compose exec app php artisan migrate:fresh --seed   # reinicia la base con datos de prueba
 docker compose exec app php artisan test                   # pruebas
 docker compose logs -f reverb                              # eventos del WebSocket
+```
+
+## Estructura en capas (RNF-10)
+
+Controlador REST → Servicio → Repositorio. Los controladores nunca usan Eloquent directamente.
+
+| Carpeta | Qué va ahí |
+| --- | --- |
+| `app/Contracts` | Interfaces de servicios y repositorios |
+| `app/Services` | Lógica de negocio (transacciones, reglas) |
+| `app/Repositories` | Consultas a la base de datos con Eloquent |
+| `app/Http/Controllers/Api` | Controladores REST: validan, llaman al servicio y responden |
+| `routes/api/*.php` | Un archivo de rutas por módulo; solo lo edita su dueño |
+
+Cada interfaz se enlaza con su implementación en `AppServiceProvider::$bindings`, en el bloque de cada uno. El chequeo de salud (`GET /api/salud`) es el ejemplo completo: `VerificadorSalud` → `SaludService` → `SaludController`, con su prueba unitaria y de integración.
+
+## Diseño
+
+Todo sale de la guía de estilo del equipo y vive en el `@theme` de `resources/css/app.css`. La paleta por defecto de Tailwind está desactivada: solo existen estos colores.
+
+| Clase | Color | Uso |
+| --- | --- | --- |
+| `tinta` | #111111 | Texto, botón primario, iconos |
+| `crema` | #F7F3EF | Fondo de todas las pantallas |
+| `limon` | #FFE59A | Burbuja propia, círculo de la flecha, banner de reconexión |
+| `rosa` | #FFB5C1 | No leídos, errores |
+| `menta` | #B7E1D1 | En línea, leído, éxito |
+| `cielo` | #A9D3FF | Información, chips de grupo |
+| `papel` / `gris` / `borde` | #FFFFFF / #6E6A66 / #E7E1DA | Tarjetas, texto secundario, bordes |
+
+Texto: `text-titulo-grande`, `text-titulo`, `text-subtitulo`, `text-cuerpo`, `text-pequeno` y la utilidad `etiqueta` (mayúsculas espaciadas). Radios: `rounded-tarjeta` (24 px), `rounded-burbuja` (20 px), `rounded-icono` (14 px) y `rounded-campo` (12 px). La fuente es M PLUS Rounded 1c.
+
+Cada pantalla extiende `layouts/app.blade.php` (`@extends('layouts.app')`, `@section('titulo')`, `@section('contenido')`, `@push('scripts')`).
+
+## Pruebas y calidad
+
+Las pruebas usan la base `parley_test` de PostgreSQL (se crea sola al levantar `db` por primera vez).
+
+```bash
+docker compose exec app php artisan test                 # pruebas
+docker compose exec app composer test:cobertura          # pruebas + cobertura en coverage/
+```
+
+SonarQube (opcional, necesita unos 2 GB de RAM libres):
+
+```bash
+docker compose --profile calidad up -d sonarqube         # http://localhost:9000 (admin / admin la primera vez)
+# Crear el proyecto "parley" y un token en la interfaz, luego:
+SONAR_TOKEN=<token> docker compose --profile calidad run --rm sonar-scanner
 ```
 
 ## Ramas
