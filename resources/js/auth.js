@@ -47,11 +47,12 @@ function mostrarErrores(formulario, error) {
 }
 
 function alEnviar(formulario, accion) {
+    const boton = formulario.querySelector('[type="submit"]');
+
     formulario.addEventListener('submit', async (evento) => {
         evento.preventDefault();
         limpiarErrores(formulario);
 
-        const boton = formulario.querySelector('[type="submit"]');
         boton.disabled = true; // evita el doble envío
 
         try {
@@ -61,6 +62,9 @@ function alEnviar(formulario, accion) {
             boton.disabled = false;
         }
     });
+
+    // Llega deshabilitado desde Blade: hasta aquí un envío habría ido al servidor sin JS (405)
+    boton.disabled = false;
 }
 
 const login = document.getElementById('form-login');

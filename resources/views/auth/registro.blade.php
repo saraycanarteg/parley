@@ -34,7 +34,8 @@
             @endforeach
         </ul>
 
-        <x-boton type="submit" class="mt-2 self-start">Crear cuenta</x-boton>
+        {{-- Lo activa auth.js cuando ya puede atender el envío (ver login.blade.php) --}}
+        <x-boton type="submit" class="mt-2 self-start" disabled>Crear cuenta</x-boton>
     </form>
 @endsection
 

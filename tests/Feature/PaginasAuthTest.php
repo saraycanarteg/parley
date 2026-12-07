@@ -40,4 +40,16 @@ class PaginasAuthTest extends TestCase
             $respuesta->assertSee("data-regla=\"{$regla}\"", false);
         }
     }
+
+    public function test_no_deja_enviar_hasta_que_cargue_el_javascript(): void
+    {
+        // Sin JS el navegador haría POST a la página y respondería 405
+        foreach (['/login', '/registro'] as $ruta) {
+            $this->assertMatchesRegularExpression(
+                '/<button[^>]*type="submit"[^>]*\sdisabled="disabled"/',
+                $this->get($ruta)->assertOk()->getContent(),
+                "El botón de {$ruta} llega habilitado",
+            );
+        }
+    }
 }
