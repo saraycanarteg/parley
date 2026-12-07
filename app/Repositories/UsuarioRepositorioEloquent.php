@@ -11,4 +11,20 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
     {
         return User::find($id);
     }
+
+    public function existeEmail(string $email): bool
+    {
+        return User::where('email', $email)->exists();
+    }
+
+    public function existeNombreUsuario(string $nombreUsuario): bool
+    {
+        return User::where('nombre_usuario', $nombreUsuario)->exists();
+    }
+
+    public function crear(array $datos): User
+    {
+        // refresh() trae los valores por defecto de la base (rol y color del avatar)
+        return User::create($datos)->refresh();
+    }
 }

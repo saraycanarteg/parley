@@ -2,10 +2,12 @@
 
 namespace App\Providers;
 
+use App\Contracts\Autenticador;
 use App\Contracts\EmisorTokens;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
 use App\Repositories\UsuarioRepositorioEloquent;
+use App\Services\AuthService;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
 use App\Services\SaludService;
@@ -26,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
         VerificadorSalud::class => SaludService::class,
 
         // Dome: identidad y cuentas
+        Autenticador::class => AuthService::class,
         EmisorTokens::class => JwtService::class,
         UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 
