@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\EmisorTokens;
 use App\Contracts\VerificadorSalud;
+use App\Services\JwtService;
 use App\Services\SaludService;
 use Illuminate\Support\ServiceProvider;
 
@@ -19,6 +21,7 @@ class AppServiceProvider extends ServiceProvider
         VerificadorSalud::class => SaludService::class,
 
         // Dome: identidad y cuentas
+        EmisorTokens::class => JwtService::class,
 
         // Danny: conversaciones, acceso y bitácora
 

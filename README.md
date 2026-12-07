@@ -26,6 +26,8 @@ cp .env.example .env
 docker compose build
 docker compose run --rm app composer install
 docker compose run --rm app php artisan key:generate
+# Generar la clave de los JWT y pegarla en JWT_SECRET dentro de .env
+docker compose run --rm app php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
 docker compose up -d
 docker compose exec app php artisan migrate --seed
 ```
