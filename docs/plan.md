@@ -143,7 +143,7 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 - [x] `feat(auth): login con correo y emisión de tokens`: token de acceso y de refresco (el de refresco se guarda con hash SHA-256). Rechaza las cuentas suspendidas.
 - [x] `feat(usuarios): búsqueda por nombre de usuario o correo`: `GET /api/usuarios?q=` con máximo 20 resultados. La usa el modal de Danny.
-- [ ] `feat(ui): pantallas de inicio de sesión y registro`: con la mascota, el título en Bold y la validación de la contraseña mientras se escribe. La portada ya enlaza a `/login` y `/registro`.
+- [x] `feat(ui): pantallas de inicio de sesión y registro`: con la mascota, el título en Bold y la validación de la contraseña mientras se escribe. La portada ya enlaza a `/login` y `/registro`.
 
 **Miércoles 9**
 

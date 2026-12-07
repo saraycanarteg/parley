@@ -1,0 +1,86 @@
+// Pantallas de inicio de sesión y registro (Dome).
+import { api } from './api';
+
+// Todavía no hay pantalla de chats: cambiar aquí cuando llegue el panel
+const DESPUES_DE_ENTRAR = '/';
+
+// Las mismas reglas que valida el servidor (RegistroRequest)
+const REGLAS = {
+    largo: (clave) => [...clave].length >= 8,
+    mayuscula: (clave) => /\p{Lu}/u.test(clave),
+    numero: (clave) => /\d/.test(clave),
+};
+
+function marcarReglas(formulario, clave) {
+    formulario.querySelectorAll('[data-regla]').forEach((item) => {
+        const cumplida = REGLAS[item.dataset.regla](clave);
+        item.dataset.cumplida = cumplida;
+        item.querySelector('[data-estado]').textContent = cumplida ? 'cumplido' : 'pendiente';
+    });
+}
+
+function limpiarErrores(formulario) {
+    formulario.querySelectorAll('[data-error-de], [data-error-general]').forEach((mensaje) => (mensaje.hidden = true));
+    formulario.querySelectorAll('[aria-invalid]').forEach((campo) => campo.removeAttribute('aria-invalid'));
+}
+
+// Cada error va bajo su campo (ver x-campo); si no pertenece a ninguno, va arriba
+function mostrarErrores(formulario, error) {
+    const conCampo = Object.entries(error.errores ?? {}).filter(([nombre, textos]) => {
+        const mensaje = formulario.querySelector(`[data-error-de="${nombre}"]`);
+        if (!mensaje) return false;
+
+        mensaje.querySelector('[data-texto]').textContent = textos[0];
+        mensaje.hidden = false;
+        formulario.elements[nombre].setAttribute('aria-invalid', 'true');
+        return true;
+    });
+
+    if (conCampo.length > 0) {
+        formulario.querySelector('[aria-invalid="true"]').focus();
+        return;
+    }
+
+    const general = formulario.querySelector('[data-error-general]');
+    general.textContent = error.message;
+    general.hidden = false;
+}
+
+function alEnviar(formulario, accion) {
+    formulario.addEventListener('submit', async (evento) => {
+        evento.preventDefault();
+        limpiarErrores(formulario);
+
+        const boton = formulario.querySelector('[type="submit"]');
+        boton.disabled = true; // evita el doble envío
+
+        try {
+            await accion(Object.fromEntries(new FormData(formulario)));
+        } catch (error) {
+            mostrarErrores(formulario, error);
+            boton.disabled = false;
+        }
+    });
+}
+
+const login = document.getElementById('form-login');
+if (login) {
+    login.querySelector('[data-aviso-registro]').hidden = !new URLSearchParams(location.search).has('registrado');
+
+    alEnviar(login, async (datos) => {
+        api.sesion.guardar(await api.post('/auth/login', datos));
+        location.assign(DESPUES_DE_ENTRAR);
+    });
+}
+
+const registro = document.getElementById('form-registro');
+if (registro) {
+    const clave = registro.elements.password;
+    clave.addEventListener('input', () => marcarReglas(registro, clave.value));
+    marcarReglas(registro, clave.value); // por si el navegador la autocompletó
+
+    alEnviar(registro, async (datos) => {
+        await api.post('/auth/registro', datos);
+        location.assign('/login?registrado=1');
+    });
+}
