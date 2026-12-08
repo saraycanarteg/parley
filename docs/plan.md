@@ -25,7 +25,7 @@ Parley es una app web de mensajería en tiempo real que cubre RF-01 a RF-09 y RN
 - [ ] **Jeancarlo:** revisar el PR #1 (la base). Si no alcanza, Saray lo fusiona igual para que todos arranquen el lunes.
 - [ ] **Saray:** fusionar el PR #1 en `develop` y avisar al grupo.
 - [ ] **Todos:** configurar `git config user.email` con el correo de su cuenta de GitHub, clonar, levantar el proyecto con Docker (pasos en el [README](../README.md)) y abrir http://localhost:8000/estilo.
-- [ ] **Dome:** crear las credenciales OAuth en Google Cloud Console con la URL de retorno `https://localhost/api/auth/google/callback`.
+- [x] **Dome:** crear las credenciales OAuth en Google Cloud Console con la URL de retorno `https://localhost/api/auth/google/callback`.
 
 ## 2. Quién revisa los PR de quién
 
@@ -130,7 +130,7 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 **Hoy o el lunes temprano**
 
-- [ ] Crear las credenciales OAuth en Google Cloud Console (no es un commit).
+- [x] Crear las credenciales OAuth en Google Cloud Console (no es un commit).
 
 **Lunes 7.** El guard `jwt` y `api.js` desbloquean a todo el equipo: tienen que estar en `develop` a las 21:00.
 
@@ -141,9 +141,9 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 **Martes 8**
 
-- [ ] `feat(auth): login con correo y emisión de tokens`: token de acceso y de refresco (el de refresco se guarda con hash SHA-256). Rechaza las cuentas suspendidas.
-- [ ] `feat(usuarios): búsqueda por nombre de usuario o correo`: `GET /api/usuarios?q=` con máximo 20 resultados. La usa el modal de Danny.
-- [ ] `feat(ui): pantallas de inicio de sesión y registro`: con la mascota, el título en Bold y la validación de la contraseña mientras se escribe. La portada ya enlaza a `/login` y `/registro`.
+- [x] `feat(auth): login con correo y emisión de tokens`: token de acceso y de refresco (el de refresco se guarda con hash SHA-256). Rechaza las cuentas suspendidas.
+- [x] `feat(usuarios): búsqueda por nombre de usuario o correo`: `GET /api/usuarios?q=` con máximo 20 resultados. La usa el modal de Danny.
+- [x] `feat(ui): pantallas de inicio de sesión y registro`: con la mascota, el título en Bold y la validación de la contraseña mientras se escribe. La portada ya enlaza a `/login` y `/registro`.
 
 **Miércoles 9**
 

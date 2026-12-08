@@ -2,3 +2,4 @@
 import './echo';
 import './componentes';
 import './api'; // Dome
+import './auth'; // Dome

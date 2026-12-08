@@ -3,14 +3,18 @@
 namespace App\Providers;
 
 use App\Contracts\Autenticador;
+use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
+use App\Contracts\RefreshTokenRepositorio;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
+use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AuthService;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
 use App\Services\SaludService;
+use App\Services\UsuarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
@@ -29,7 +33,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Dome: identidad y cuentas
         Autenticador::class => AuthService::class,
+        DirectorioUsuarios::class => UsuarioService::class,
         EmisorTokens::class => JwtService::class,
+        RefreshTokenRepositorio::class => RefreshTokenRepositorioEloquent::class,
         UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 
         // Danny: conversaciones, acceso y bitácora

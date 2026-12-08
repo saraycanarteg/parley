@@ -12,4 +12,7 @@ return [
     // Vida del token de acceso
     'minutos_acceso' => (int) env('JWT_MINUTOS_ACCESO', 15),
 
+    // Vida del token de refresco
+    'dias_refresco' => (int) env('JWT_DIAS_REFRESCO', 7),
+
 ];

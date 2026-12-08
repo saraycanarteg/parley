@@ -15,4 +15,7 @@ interface EmisorTokens
      * @return array{sub: int, rol: string, exp: int}|null
      */
     public function validar(string $token): ?array;
+
+    /** Segundos de vida de un token de acceso recién emitido. */
+    public function duracionSegundos(): int;
 }
