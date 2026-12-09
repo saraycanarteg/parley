@@ -1,0 +1,160 @@
+// Cliente de tiempo real (Jeancarlo). Envuelve a Echo para que el resto de la app
+// no hable con Reverb directamente: solo se conecta una vez y escucha por tipo.
+//
+//   realtime.conectar();                // después del login; usa la sesión de api.js
+//   const dejar = realtime.on('mensaje.nuevo', (payload, sobre) => { ... });
+//   realtime.escucharConversacion(7);   // eventos de private-conversacion.7
+//   dejar();                            // deja de escuchar
+//
+// Todos los eventos llegan con el sobre de EventoTiempoReal: {v, type, id, timestamp, payload}.
+
+import Echo from 'laravel-echo';
+import Pusher from 'pusher-js';
+import { sesion } from './api';
+
+const VERSION_SOBRE = 1;
+const MAX_IDS_RECORDADOS = 500;
+
+const oyentes = new Map(); // tipo -> Set de funciones
+const idsRecibidos = new Set(); // para descartar el mismo evento si llega dos veces
+const canales = new Map(); // nombre -> canal de Echo
+
+let echo = null;
+
+function cabeceras() {
+    const token = sesion.token();
+
+    // Se lee en cada petición: el JWT dura 15 min y se renueva sin reconectar.
+    return token ? { Authorization: `Bearer ${token}`, Accept: 'application/json' } : { Accept: 'application/json' };
+}
+
+function esSobreValido(sobre) {
+    return sobre !== null
+        && typeof sobre === 'object'
+        && typeof sobre.type === 'string'
+        && typeof sobre.id === 'string'
+        && 'payload' in sobre;
+}
+
+function recordar(id) {
+    idsRecibidos.add(id);
+
+    if (idsRecibidos.size > MAX_IDS_RECORDADOS) {
+        idsRecibidos.delete(idsRecibidos.values().next().value);
+    }
+}
+
+function despachar(sobre) {
+    if (!esSobreValido(sobre) || idsRecibidos.has(sobre.id)) {
+        return;
+    }
+
+    if (sobre.v !== VERSION_SOBRE) {
+        console.warn(`[realtime] versión de sobre ${sobre.v} no soportada en "${sobre.type}"`);
+        return;
+    }
+
+    recordar(sobre.id);
+
+    for (const fn of oyentes.get(sobre.type) ?? []) {
+        try {
+            fn(sobre.payload, sobre);
+        } catch (error) {
+            console.error(`[realtime] error en un oyente de "${sobre.type}"`, error);
+        }
+    }
+}
+
+function suscribirPrivado(nombre) {
+    if (!echo || canales.has(nombre)) {
+        return canales.get(nombre) ?? null;
+    }
+
+    // listenToAll recibe cualquier evento del canal; el tipo sale del propio sobre.
+    const canal = echo.private(nombre).listenToAll((_nombreEvento, sobre) => despachar(sobre));
+    canales.set(nombre, canal);
+
+    return canal;
+}
+
+export const realtime = {
+    /**
+     * Abre la conexión con Reverb, identifica al usuario y se suscribe a su canal personal.
+     * Llamarla después del login: el token y el usuario salen de api.sesion.
+     */
+    conectar() {
+        const usuario = sesion.usuario();
+
+        if (echo || !sesion.token() || !usuario) {
+            return;
+        }
+
+        echo = new Echo({
+            broadcaster: 'reverb',
+            Pusher,
+            key: import.meta.env.VITE_REVERB_APP_KEY,
+            wsHost: import.meta.env.VITE_REVERB_HOST,
+            wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
+            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
+            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            enabledTransports: ['ws', 'wss'],
+            channelAuthorization: {
+                endpoint: '/api/broadcasting/auth',
+                transport: 'ajax',
+                headersProvider: cabeceras,
+            },
+            userAuthentication: {
+                endpoint: '/api/broadcasting/user-auth',
+                transport: 'ajax',
+                headersProvider: cabeceras,
+            },
+        });
+
+        // api.js lee window.Echo.socketId() para enviar X-Socket-ID (toOthers)
+        window.Echo = echo;
+
+        echo.connector.signin();
+        suscribirPrivado(`usuario.${usuario.id}`);
+    },
+
+    /** Escucha un tipo de evento ("mensaje.nuevo"). Devuelve una función para dejar de escuchar. */
+    on(tipo, fn) {
+        if (!oyentes.has(tipo)) {
+            oyentes.set(tipo, new Set());
+        }
+        oyentes.get(tipo).add(fn);
+
+        return () => oyentes.get(tipo)?.delete(fn);
+    },
+
+    /** Se suscribe a los eventos de una conversación (private-conversacion.{id}). */
+    escucharConversacion(conversacionId) {
+        return suscribirPrivado(`conversacion.${conversacionId}`);
+    },
+
+    /** Deja de recibir los eventos de una conversación. */
+    dejarConversacion(conversacionId) {
+        const nombre = `conversacion.${conversacionId}`;
+
+        if (echo && canales.has(nombre)) {
+            echo.leave(nombre);
+            canales.delete(nombre);
+        }
+    },
+
+    /** Id del socket, para enviarlo en X-Socket-ID y que toOthers() no devuelva el evento al emisor. */
+    socketId() {
+        return echo?.socketId() ?? null;
+    },
+
+    /** Cierra la conexión (por ejemplo, al cerrar sesión). */
+    desconectar() {
+        echo?.disconnect();
+        echo = null;
+        window.Echo = undefined;
+        canales.clear();
+        idsRecibidos.clear();
+    },
+};
+
+window.realtime = realtime;

@@ -206,9 +206,9 @@ Endpoints: `POST /api/broadcasting/auth` y `POST /api/broadcasting/user-auth` (l
 
 **Lunes 7.** `EventoTiempoReal` y `realtime.js` tienen que estar en `develop` a las 21:00.
 
-- [ ] `feat(rt): clase base de eventos con esquema versionado`: `EventoTiempoReal` genera `{v, type, id, timestamp, payload}` y usa `ShouldBroadcastNow`.
-- [ ] `feat(rt): autorización de canales y de usuario con el guard jwt`: `withBroadcasting` con prefijo `api` y middleware `auth:jwt`, y `Broadcast::resolveAuthenticatedUserUsing` para que el cliente se identifique en la conexión.
-- [ ] `feat(rt): cliente realtime.js con Echo`: conecta con el JWT en la autorización, se suscribe al canal personal y ofrece `realtime.on(tipo, fn)` para que los demás escuchen eventos.
+- [x] `feat(rt): clase base de eventos con esquema versionado`: `EventoTiempoReal` genera `{v, type, id, timestamp, payload}` y usa `ShouldBroadcastNow`.
+- [x] `feat(rt): autorización de canales y de usuario con el guard jwt`: `withBroadcasting` con prefijo `api` y middleware `auth:jwt`, y `Broadcast::resolveAuthenticatedUserUsing` para que el cliente se identifique en la conexión.
+- [x] `feat(rt): cliente realtime.js con Echo`: conecta con el JWT en la autorización, se suscribe al canal personal y ofrece `realtime.on(tipo, fn)` para que los demás escuchen eventos.
 
 **Martes 8**
 

@@ -1,5 +1,5 @@
-// Echo se conecta a Reverb; realtime.js (Jeancarlo) lo envuelve para el resto de la app.
-import './echo';
+// realtime.js (Jeancarlo) envuelve a Echo y Reverb para el resto de la app.
+import './realtime';
 import './componentes';
 import './api'; // Dome
 import './auth'; // Dome
