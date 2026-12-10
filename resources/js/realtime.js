@@ -6,6 +6,8 @@
 //   realtime.escucharConversacion(7);   // eventos de private-conversacion.7
 //   dejar();                            // deja de escuchar
 //   realtime.on('conexion.restablecida', () => { ... });  // tras una caída (para sincronizar)
+//   realtime.on('presencia.conectado', ({ usuarioId }) => { ... });  // también presencia.desconectado
+//   realtime.estaEnLinea(5);                                         // true / false
 //
 // Todos los eventos llegan con el sobre de EventoTiempoReal: {v, type, id, timestamp, payload}.
 
@@ -21,6 +23,7 @@ const MAX_IDS_RECORDADOS = 500;
 const oyentes = new Map(); // tipo -> Set de funciones
 const idsRecibidos = new Set(); // para descartar el mismo evento si llega dos veces
 const canales = new Map(); // nombre -> canal de Echo
+const enLinea = new Set(); // ids de los usuarios en presence-en-linea
 
 let echo = null;
 let dejarDeVigilar = () => {};
@@ -84,6 +87,25 @@ function suscribirPrivado(nombre) {
     return canal;
 }
 
+// Canal de presencia: Reverb avisa quién está (here), quién entra (joining) y quién sale (leaving).
+// Un usuario con varias pestañas cuenta una sola vez; sale cuando cierra la última.
+function unirsePresencia() {
+    echo.join('en-linea')
+        .here((usuarios) => {
+            enLinea.clear();
+            usuarios.forEach((usuario) => enLinea.add(usuario.id));
+            avisar('presencia.lista', { usuarioIds: [...enLinea] });
+        })
+        .joining((usuario) => {
+            enLinea.add(usuario.id);
+            avisar('presencia.conectado', { usuarioId: usuario.id });
+        })
+        .leaving((usuario) => {
+            enLinea.delete(usuario.id);
+            avisar('presencia.desconectado', { usuarioId: usuario.id, ultimaConexion: new Date().toISOString() });
+        });
+}
+
 export const realtime = {
     /**
      * Abre la conexión con Reverb, identifica al usuario y se suscribe a su canal personal.
@@ -131,6 +153,12 @@ export const realtime = {
 
         echo.connector.signin();
         suscribirPrivado(`usuario.${usuario.id}`);
+        unirsePresencia();
+    },
+
+    /** Si el usuario está conectado ahora (según el canal de presencia). */
+    estaEnLinea(usuarioId) {
+        return enLinea.has(Number(usuarioId));
     },
 
     /** Escucha un tipo de evento ("mensaje.nuevo"). Devuelve una función para dejar de escuchar. */
@@ -173,6 +201,7 @@ export const realtime = {
         window.Echo = undefined;
         canales.clear();
         idsRecibidos.clear();
+        enLinea.clear();
     },
 };
 

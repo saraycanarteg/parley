@@ -5,14 +5,20 @@ namespace App\Providers;
 use App\Contracts\Autenticador;
 use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
+use App\Contracts\FuentePresencia;
 use App\Contracts\RefreshTokenRepositorio;
+use App\Contracts\SesionWsRepositorio;
+use App\Contracts\SincronizadorPresencia;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
 use App\Repositories\RefreshTokenRepositorioEloquent;
+use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AuthService;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
+use App\Services\PresenciaReverb;
+use App\Services\PresenciaService;
 use App\Services\SaludService;
 use App\Services\UsuarioService;
 use Illuminate\Http\Request;
@@ -41,6 +47,9 @@ class AppServiceProvider extends ServiceProvider
         // Danny: conversaciones, acceso y bitácora
 
         // Jeancarlo: tiempo real, presencia y estados
+        FuentePresencia::class => PresenciaReverb::class,
+        SesionWsRepositorio::class => SesionWsRepositorioEloquent::class,
+        SincronizadorPresencia::class => PresenciaService::class,
     ];
 
     /**

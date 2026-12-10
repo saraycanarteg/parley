@@ -33,3 +33,11 @@ Broadcast::resolveAuthenticatedUserUsing(function (Request $request): ?array {
         ],
     ];
 });
+
+// Jeancarlo: presencia. Cualquier usuario autenticado entra; los demás ven sus datos públicos.
+// Reverb guarda quién está aquí y presencia:sincronizar lo pasa a sesiones_ws cada 30 s.
+Broadcast::channel('en-linea', fn (User $usuario): array => [
+    'id' => $usuario->id,
+    'nombre' => $usuario->nombre,
+    'nombreUsuario' => $usuario->nombre_usuario,
+]);
