@@ -32,18 +32,35 @@ async function pedir(metodo, ruta, token, cuerpo) {
     return { datos, ms: performance.now() - inicio };
 }
 
+/** Corre las tareas con como máximo `simultaneas` a la vez: cada trabajador toma la siguiente libre. */
 async function enParalelo(tareas, simultaneas) {
     const resultados = [];
     let siguiente = 0;
 
-    await Promise.all(Array.from({ length: simultaneas }, async () => {
-        while (siguiente < tareas.length) {
-            const i = siguiente++;
-            resultados[i] = await tareas[i]().catch((error) => ({ error: error.message }));
+    async function trabajador() {
+        if (siguiente >= tareas.length) {
+            return;
         }
-    }));
+
+        const i = siguiente++;
+        resultados[i] = await tareas[i]().catch((error) => ({ error: error.message }));
+        await trabajador();
+    }
+
+    await Promise.all(Array.from({ length: simultaneas }, () => trabajador()));
 
     return resultados;
+}
+
+/** Baja todas las páginas de /api/sync: cada una empieza donde terminó la anterior. */
+async function sincronizarDesde(desde, token, msPaginas, seqs) {
+    const { datos, ms } = await pedir('GET', `/sync?desde[${conversacionId}]=${desde}`, token);
+    msPaginas.push(ms);
+    datos.mensajes.forEach((m) => seqs.push(m.seq));
+
+    if (datos.hayMas) {
+        await sincronizarDesde(datos.mensajes.at(-1).seq, token, msPaginas, seqs);
+    }
 }
 
 const [a, b] = await Promise.all(semilla.usuarios.map(({ email }) => pedir('POST', '/auth/login', null, { email, password: semilla.password })));
@@ -53,17 +70,8 @@ const tokenB = b.datos.tokenAcceso;
 // a) Sincronización completa
 const msPaginas = [];
 const seqs = [];
-let desde = 0;
-let hayMas = true;
 const inicioSync = performance.now();
-
-while (hayMas) {
-    const { datos, ms } = await pedir('GET', `/sync?desde[${conversacionId}]=${desde}`, tokenB);
-    msPaginas.push(ms);
-    datos.mensajes.forEach((m) => seqs.push(m.seq));
-    hayMas = datos.hayMas;
-    desde = datos.mensajes.at(-1)?.seq ?? desde;
-}
+await sincronizarDesde(0, tokenB, msPaginas, seqs);
 
 const msSyncTotal = performance.now() - inicioSync;
 const enOrden = seqs.every((seq, i) => seq === i + 1);

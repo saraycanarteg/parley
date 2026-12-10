@@ -49,15 +49,15 @@ async function publicarYMedir(canales, sobre) {
     }
 }
 
-const inicio = performance.now();
+let msUltimoEnvio = 0;
 
-for (let n = 0; n < TOTAL; n++) {
-    // Mantiene el ritmo: el mensaje n sale en el instante n / POR_SEGUNDO
-    const retraso = inicio + (n * 1000) / POR_SEGUNDO - performance.now();
-
-    if (retraso > 0) {
-        await esperar(retraso);
-    }
+/**
+ * Publica el mensaje n en su instante (n / POR_SEGUNDO desde el inicio). Cada mensaje tiene su
+ * propio temporizador, así el ritmo no depende de cuánto tarde en responder la publicación anterior.
+ */
+async function publicarEnSuTurno(n, inicio) {
+    await esperar((n * 1000) / POR_SEGUNDO);
+    msUltimoEnvio = Math.max(msUltimoEnvio, performance.now() - inicio);
 
     const a = Math.floor(Math.random() * CONEXIONES);
     const b = (a + 1 + Math.floor(Math.random() * (CONEXIONES - 1))) % CONEXIONES;
@@ -69,11 +69,11 @@ for (let n = 0; n < TOTAL; n++) {
         payload: { conversacionId: n, seq: n, texto: 'hola '.repeat(10), publicadoEn: performance.now() },
     };
 
-    // Sin await a propósito: si se esperara cada respuesta, no se llegaría a 100 por segundo
-    publicarYMedir([`private-usuario.${ID_BASE + a}`, `private-usuario.${ID_BASE + b}`], sobre);
+    await publicarYMedir([`private-usuario.${ID_BASE + a}`, `private-usuario.${ID_BASE + b}`], sobre);
 }
 
-const msEnviando = performance.now() - inicio;
+const inicio = performance.now();
+await Promise.all(Array.from({ length: TOTAL }, (_, n) => publicarEnSuTurno(n, inicio)));
 await esperar(3000); // deja llegar los últimos
 
 const esperados = TOTAL * 2;
@@ -84,7 +84,7 @@ console.log(JSON.stringify({
     prueba: 'difusión con carga',
     conexiones: CONEXIONES,
     mensajesPorSegundoPedidos: POR_SEGUNDO,
-    mensajesPorSegundoLogrados: Math.round((TOTAL / msEnviando) * 1000 * 10) / 10,
+    mensajesPorSegundoLogrados: Math.round(((TOTAL - 1) / msUltimoEnvio) * 1000 * 10) / 10,
     mensajes: TOTAL,
     entregasEsperadas: esperados,
     entregasRecibidas: recibidos,
