@@ -220,7 +220,7 @@ Endpoints: `POST /api/broadcasting/auth` y `POST /api/broadcasting/user-auth` (l
 
 - [ ] `feat(rt): sincronización de pendientes al reconectar`: `GET /api/sync` recibe el último seq de cada conversación y devuelve hasta 500 mensajes en orden. Usa el repositorio de mensajes de Saray.
 - [x] `feat(estados): eventos entregado y leído con cursores por participante`: los endpoints reciben `hastaSeq`; marcar como leído deja `no_leidos` en 0. Se difunde `mensaje.estado`.
-- [ ] `feat(estados): aviso de "escribiendo…" con whisper`: `client-escribiendo` en `private-conversacion.{id}`, como máximo uno cada 2 s, y se apaga a los 5 s.
+- [x] `feat(estados): aviso de "escribiendo…" con whisper`: `client-escribiendo` en `private-conversacion.{id}`, como máximo uno cada 2 s, y se apaga a los 5 s.
 
 **Jueves 10**
 

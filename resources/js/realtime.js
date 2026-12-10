@@ -173,7 +173,21 @@ export const realtime = {
 
     /** Se suscribe a los eventos de una conversación (private-conversacion.{id}). */
     escucharConversacion(conversacionId) {
-        return suscribirPrivado(`conversacion.${conversacionId}`);
+        const nombre = `conversacion.${conversacionId}`;
+        const nuevo = !canales.has(nombre);
+        const canal = suscribirPrivado(nombre);
+
+        // Los whispers no pasan por Laravel: van de navegador a navegador por Reverb
+        if (canal && nuevo) {
+            canal.listenForWhisper('escribiendo', (datos) => avisar('escribiendo.whisper', { ...datos, conversacionId }));
+        }
+
+        return canal;
+    },
+
+    /** Envía un whisper (evento client-*) a los demás que tienen abierta la conversación. */
+    susurrar(conversacionId, evento, datos) {
+        canales.get(`conversacion.${conversacionId}`)?.whisper(evento, datos);
     },
 
     /** Deja de recibir los eventos de una conversación. */
