@@ -4,18 +4,22 @@ namespace App\Providers;
 
 use App\Contracts\Autenticador;
 use App\Contracts\ConsultaPresencia;
+use App\Contracts\CursoresRepositorio;
 use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
 use App\Contracts\FuentePresencia;
+use App\Contracts\MarcadorEstados;
 use App\Contracts\RefreshTokenRepositorio;
 use App\Contracts\SesionWsRepositorio;
 use App\Contracts\SincronizadorPresencia;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
+use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AuthService;
+use App\Services\EstadosService;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
 use App\Services\PresenciaReverb;
@@ -49,7 +53,9 @@ class AppServiceProvider extends ServiceProvider
 
         // Jeancarlo: tiempo real, presencia y estados
         ConsultaPresencia::class => PresenciaService::class,
+        CursoresRepositorio::class => CursoresRepositorioEloquent::class,
         FuentePresencia::class => PresenciaReverb::class,
+        MarcadorEstados::class => EstadosService::class,
         SesionWsRepositorio::class => SesionWsRepositorioEloquent::class,
         SincronizadorPresencia::class => PresenciaService::class,
     ];
