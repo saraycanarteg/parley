@@ -4,6 +4,8 @@ import './presencia'; // Jeancarlo
 import './estados'; // Jeancarlo
 import './escribiendo'; // Jeancarlo
 import './sincronizacion'; // Jeancarlo
+import './ticks'; // Jeancarlo
+import './avisos'; // Jeancarlo
 import './componentes';
 import './api'; // Dome
 import './auth'; // Dome

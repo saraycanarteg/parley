@@ -224,7 +224,7 @@ Endpoints: `POST /api/broadcasting/auth` y `POST /api/broadcasting/user-auth` (l
 
 **Jueves 10**
 
-- [ ] `feat(ui): ticks de estado, "escribiendo…" y avisos de error`: ticks gris que pasan a menta al leerse, tres puntos animados, y toasts para el límite de envío (4301), el mensaje demasiado largo, la falta de conexión y la cuenta suspendida.
+- [x] `feat(ui): ticks de estado, "escribiendo…" y avisos de error`: ticks gris que pasan a menta al leerse, tres puntos animados, y toasts para el límite de envío (4301), el mensaje demasiado largo, la falta de conexión y la cuenta suspendida.
 - [x] `feat(rt): cierre de conexiones con token vencido`: un comando programado cada 30 s cierra con `terminateUserConnections` las sesiones cuyo JWT venció y no se renovó, así que se cierran en 60 s o menos (RNF-04).
 - [x] `chore(seguridad): HTTPS y WSS con Caddy y TLS 1.2+`: servicio `caddy` con `tls internal`. Redirige 80 a 443, envía `/app/*` a Reverb y el resto a `app`.
 

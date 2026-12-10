@@ -178,6 +178,15 @@ export const realtime = {
             },
         });
 
+        // Errores del protocolo, por ejemplo 4301 al pasar el límite de mensajes por segundo
+        echo.connector.pusher.connection.bind('error', (error) => {
+            const codigo = error?.data?.code;
+
+            if (codigo) {
+                avisar('conexion.error', { codigo, mensaje: error.data.message });
+            }
+        });
+
         echo.connector.signin();
         tokenAvisado = sesion.token();
         revisionToken = setInterval(avisarTokenRenovado, REVISAR_TOKEN_MS);

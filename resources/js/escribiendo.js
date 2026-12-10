@@ -84,4 +84,38 @@ export const escribiendo = {
     },
 };
 
+// <x-escribiendo>: "Ana está escribiendo…" o "Ana y Beto están escribiendo…"
+const quienesEscriben = new Map(); // conversacionId -> Map(usuarioId -> nombre)
+
+function frase(nombres) {
+    if (nombres.length === 1) {
+        return `${nombres[0]} está escribiendo…`;
+    }
+
+    if (nombres.length === 2) {
+        return `${nombres[0]} y ${nombres[1]} están escribiendo…`;
+    }
+
+    return 'Varias personas están escribiendo…';
+}
+
+escribiendo.alCambiar(({ conversacionId, usuarioId, nombre, escribiendo: activo }) => {
+    if (!quienesEscriben.has(conversacionId)) {
+        quienesEscriben.set(conversacionId, new Map());
+    }
+
+    const personas = quienesEscriben.get(conversacionId);
+
+    if (activo) {
+        personas.set(usuarioId, nombre ?? 'Alguien');
+    } else {
+        personas.delete(usuarioId);
+    }
+
+    document.querySelectorAll(`[data-escribiendo-en="${conversacionId}"]`).forEach((aviso) => {
+        aviso.hidden = personas.size === 0;
+        aviso.querySelector('[data-texto]').textContent = personas.size === 0 ? '' : frase([...personas.values()]);
+    });
+});
+
 window.escribiendo = escribiendo;
