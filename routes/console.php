@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Jeancarlo: presencia en línea (sesiones_ws, ultima_conexion y bitácora ws.*)
 Schedule::command('presencia:sincronizar')->everyThirtySeconds()->withoutOverlapping();
+
+// Jeancarlo: cierre de WebSockets con token vencido (RNF-04)
+Schedule::command('conexiones:cerrar-vencidas')->everyThirtySeconds()->withoutOverlapping();

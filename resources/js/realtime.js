@@ -19,6 +19,7 @@ import { vigilarReconexion } from './reconexion';
 
 const VERSION_SOBRE = 1;
 const MAX_IDS_RECORDADOS = 500;
+const REVISAR_TOKEN_MS = 30 * 1000;
 
 const oyentes = new Map(); // tipo -> Set de funciones
 const idsRecibidos = new Set(); // para descartar el mismo evento si llega dos veces
@@ -27,6 +28,8 @@ const enLinea = new Set(); // ids de los usuarios en presence-en-linea
 
 let echo = null;
 let dejarDeVigilar = () => {};
+let revisionToken = null;
+let tokenAvisado = null;
 
 function cabeceras() {
     const token = sesion.token();
@@ -73,6 +76,26 @@ function avisar(tipo, payload, sobre = null) {
             console.error(`[realtime] error en un oyente de "${tipo}"`, error);
         }
     }
+}
+
+// El servidor cierra el socket si el JWT con el que se identificó vence (RNF-04).
+// Cuando api.js renueva el token, se vuelve a identificar para que anote el nuevo vencimiento.
+function avisarTokenRenovado() {
+    const token = sesion.token();
+    const socketId = echo?.socketId();
+
+    if (!token || !socketId || token === tokenAvisado) {
+        return;
+    }
+
+    tokenAvisado = token;
+    fetch('/api/broadcasting/user-auth', {
+        method: 'POST',
+        headers: { ...cabeceras(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ socket_id: socketId }),
+    }).catch(() => {
+        tokenAvisado = null; // se reintenta en la próxima revisión
+    });
 }
 
 function suscribirPrivado(nombre) {
@@ -152,6 +175,8 @@ export const realtime = {
         });
 
         echo.connector.signin();
+        tokenAvisado = sesion.token();
+        revisionToken = setInterval(avisarTokenRenovado, REVISAR_TOKEN_MS);
         suscribirPrivado(`usuario.${usuario.id}`);
         unirsePresencia();
     },
@@ -214,6 +239,8 @@ export const realtime = {
     desconectar() {
         // Primero se deja de vigilar: esta desconexión es a propósito y no se reintenta
         dejarDeVigilar();
+        clearInterval(revisionToken);
+        tokenAvisado = null;
         bannerConexion.ocultar();
         echo?.disconnect();
         echo = null;

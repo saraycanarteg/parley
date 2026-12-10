@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\Autenticador;
+use App\Contracts\CerradorConexiones;
 use App\Contracts\ConsultaPresencia;
 use App\Contracts\CursoresRepositorio;
 use App\Contracts\DirectorioUsuarios;
@@ -16,12 +17,14 @@ use App\Contracts\Sincronizador;
 use App\Contracts\SincronizadorPresencia;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
+use App\Contracts\VigilanteTokens;
 use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\PendientesRepositorioEloquent;
 use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AuthService;
+use App\Services\ConexionesReverb;
 use App\Services\EstadosService;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
@@ -30,6 +33,7 @@ use App\Services\PresenciaService;
 use App\Services\SaludService;
 use App\Services\SincronizacionService;
 use App\Services\UsuarioService;
+use App\Services\VigilanciaTokensService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\ServiceProvider;
@@ -56,6 +60,7 @@ class AppServiceProvider extends ServiceProvider
         // Danny: conversaciones, acceso y bitácora
 
         // Jeancarlo: tiempo real, presencia y estados
+        CerradorConexiones::class => ConexionesReverb::class,
         ConsultaPresencia::class => PresenciaService::class,
         CursoresRepositorio::class => CursoresRepositorioEloquent::class,
         FuentePresencia::class => PresenciaReverb::class,
@@ -64,6 +69,7 @@ class AppServiceProvider extends ServiceProvider
         SesionWsRepositorio::class => SesionWsRepositorioEloquent::class,
         Sincronizador::class => SincronizacionService::class,
         SincronizadorPresencia::class => PresenciaService::class,
+        VigilanteTokens::class => VigilanciaTokensService::class,
     ];
 
     /**

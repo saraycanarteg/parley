@@ -8,6 +8,7 @@ use App\Models\EventoSistema;
 use App\Models\SesionWs;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 class SesionWsRepositorioEloquent implements SesionWsRepositorio
@@ -66,15 +67,53 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
             ->all();
     }
 
+    public function registrarVencimientoToken(int $usuarioId, CarbonInterface $expiraEn): void
+    {
+        // GREATEST: si otro dispositivo del mismo usuario ya renovó, no se acorta su vencimiento.
+        // Con NULL (recién cerrado o primera vez) GREATEST devuelve el valor nuevo.
+        DB::statement(<<<'SQL'
+            INSERT INTO sesiones_ws (user_id, en_linea, token_expira_en, updated_at)
+            VALUES (:usuario, false, :expira, NOW())
+            ON CONFLICT (user_id) DO UPDATE
+               SET token_expira_en = GREATEST(sesiones_ws.token_expira_en, EXCLUDED.token_expira_en),
+                   updated_at = NOW()
+        SQL, ['usuario' => $usuarioId, 'expira' => $expiraEn->toDateTimeString()]);
+    }
+
+    public function tokensVencidosAntesDe(CarbonInterface $momento): array
+    {
+        return SesionWs::where('token_expira_en', '<', $momento)
+            ->pluck('token_expira_en', 'user_id')
+            ->map(fn ($expira) => Carbon::parse($expira))
+            ->all();
+    }
+
+    public function registrarCierrePorToken(int $usuarioId, CarbonInterface $vencimiento, CarbonInterface $momento): bool
+    {
+        return DB::transaction(function () use ($usuarioId, $vencimiento, $momento) {
+            $borrado = SesionWs::where('user_id', $usuarioId)
+                ->where('token_expira_en', $vencimiento)
+                ->update(['token_expira_en' => null]);
+
+            if ($borrado === 0) {
+                return false; // renovó entre la consulta y el cierre
+            }
+
+            $this->registrarEnBitacora('ws.token_vencido', 'Se cerró su WebSocket por token vencido', [$usuarioId], $momento, NivelEvento::Advertencia);
+
+            return true;
+        });
+    }
+
     /** @param  list<int>  $ids */
-    private function registrarEnBitacora(string $tipo, string $descripcion, array $ids, CarbonInterface $momento): void
+    private function registrarEnBitacora(string $tipo, string $descripcion, array $ids, CarbonInterface $momento, NivelEvento $nivel = NivelEvento::Info): void
     {
         if ($ids === []) {
             return;
         }
 
         EventoSistema::insert(array_map(fn (int $id) => [
-            'nivel' => NivelEvento::Info->value,
+            'nivel' => $nivel->value,
             'tipo' => $tipo,
             'descripcion' => $descripcion,
             'user_id' => $id,

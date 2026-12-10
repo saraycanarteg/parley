@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\EmisorTokens;
+use App\Models\SesionWs;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
@@ -121,6 +122,17 @@ class AutorizacionCanalesTest extends TestCase
         $this->assertSame((string) $usuario->id, $datos['id']);
         $this->assertSame($usuario->nombre_usuario, $datos['user_info']['nombreUsuario']);
         $this->assertArrayNotHasKey('email', $datos['user_info']);
+    }
+
+    public function test_identificarse_anota_cuando_vence_el_token(): void
+    {
+        $usuario = User::factory()->create();
+
+        $this->withToken($this->token($usuario))
+            ->postJson('/api/broadcasting/user-auth', ['socket_id' => self::SOCKET])
+            ->assertOk();
+
+        $this->assertNotNull(SesionWs::where('user_id', $usuario->id)->sole()->token_expira_en);
     }
 
     public function test_un_token_invalido_no_autoriza_canales(): void

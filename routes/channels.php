@@ -1,5 +1,6 @@
 <?php
 
+use App\Contracts\VigilanteTokens;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -22,6 +23,10 @@ Broadcast::resolveAuthenticatedUserUsing(function (Request $request): ?array {
     if ($usuario === null) {
         return null; // Laravel responde 403
     }
+
+    // Se anota hasta cuándo vale el token: si vence sin renovarse, se cierra el socket (RNF-04).
+    // realtime.js vuelve a llamar aquí cuando el token se renueva.
+    app(VigilanteTokens::class)->registrar($usuario, (string) $request->bearerToken());
 
     return [
         'id' => (string) $usuario->id,
