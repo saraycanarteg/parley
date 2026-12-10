@@ -1,0 +1,129 @@
+# Catálogo de eventos WebSocket — Parley
+
+Parley usa **Laravel Reverb** (protocolo Pusher). Las acciones van por HTTPS a Laravel y, después del commit en la base de datos, Reverb difunde el evento. El navegador nunca escribe en la base por el WebSocket: solo recibe eventos y envía *whispers* (avisos efímeros como "escribiendo…").
+
+En el navegador todo pasa por `resources/js/realtime.js`: nadie usa Echo directamente.
+
+```js
+realtime.conectar();                                  // después del login
+realtime.on('mensaje.estado', (payload, sobre) => {}); // escucha por tipo
+realtime.escucharConversacion(7);                     // al abrir un chat
+```
+
+## 1. Formato de los eventos (RNF-09)
+
+Todos los eventos del servidor heredan de `App\Events\EventoTiempoReal` y llegan con el mismo sobre:
+
+```json
+{
+  "v": 1,
+  "type": "mensaje.estado",
+  "id": "5f0c3c1e-8a2b-4d0e-9a51-1d2f6b7c8e90",
+  "timestamp": "2026-12-10T15:30:45.123Z",
+  "payload": { }
+}
+```
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `v` | entero | Versión del sobre. Solo cambia si cambia esta forma. El cliente descarta versiones que no conoce. |
+| `type` | texto | Nombre del evento, en minúsculas y con punto. Es también el nombre con el que Reverb lo envía (`broadcastAs`). |
+| `id` | UUID | Único por evento. El cliente recuerda los últimos 500 y descarta los repetidos. |
+| `timestamp` | ISO 8601, UTC, milisegundos | Cuándo se creó el evento en el servidor. |
+| `payload` | objeto | Datos propios del evento. |
+
+Reverb rechaza los mensajes de más de **4 096 bytes** (`max_message_size`).
+
+## 2. Canales
+
+| Canal | Quién se suscribe | Autorización | Para qué |
+|---|---|---|---|
+| `private-usuario.{id}` | Cada dispositivo del usuario | Danny: solo el propio usuario | Mensajes nuevos, estados, cambios en conversaciones y cuenta suspendida |
+| `private-conversacion.{id}` | Quien tiene ese chat abierto | Danny: solo los participantes | "Escribiendo…" (`client-escribiendo`) |
+| `presence-en-linea` | Todos los usuarios conectados | Cualquier usuario autenticado | En línea y desconectado |
+
+Los canales se autorizan en `POST /api/broadcasting/auth` con el guard `jwt`. Sin un JWT válido no hay suscripción (401). Además, al conectarse el cliente se identifica en `POST /api/broadcasting/user-auth`, así Reverb sabe qué usuario hay detrás de cada socket.
+
+## 3. Eventos del servidor
+
+### `mensaje.estado` (Jeancarlo)
+
+Un participante avanzó sus cursores de entregado o leído. Llega al canal personal de cada participante, salvo al socket que hizo la petición (`toOthers`).
+
+```json
+{
+  "conversacionId": 7,
+  "usuarioId": 4,
+  "entregadoHastaSeq": 12,
+  "leidoHastaSeq": 10
+}
+```
+
+Un mensaje propio con `seq = n` está:
+
+- **leído** si todos los demás participantes tienen `leidoHastaSeq >= n`;
+- **entregado** si todos los demás tienen `entregadoHastaSeq >= n`;
+- **enviado** en otro caso.
+
+Los cursores nunca retroceden. Si llega un aviso atrasado, el cliente se queda con el mayor (`ticks.js`).
+
+### Eventos de otros módulos
+
+| Evento | Dueño | Canal |
+|---|---|---|
+| `mensaje.nuevo` | Saray | `private-usuario.{id}` de cada participante |
+| `conversacion.actualizada` | Danny | `private-usuario.{id}` de cada miembro |
+| `cuenta.suspendida` | Danny | `private-usuario.{id}` del usuario suspendido |
+
+Sus payloads los documenta cada dueño en esta sección.
+
+## 4. Eventos del cliente (whispers)
+
+Van de navegador a navegador por Reverb, sin pasar por Laravel ni guardarse. Reverb solo los acepta de miembros del canal (`accept_client_events_from: members`).
+
+### `client-escribiendo` en `private-conversacion.{id}`
+
+```json
+{ "usuarioId": 4, "nombre": "Ana", "escribiendo": true }
+```
+
+- Se envía como máximo **uno cada 2 s**, aunque se escriba rápido.
+- Si no llega otro en **5 s**, el receptor lo apaga solo (por si el emisor cerró la pestaña).
+- Al enviar el mensaje se manda `"escribiendo": false` para apagarlo enseguida.
+
+## 5. Presencia (`presence-en-linea`)
+
+Cada miembro del canal tiene esta información:
+
+```json
+{ "id": 4, "nombre": "Ana Pérez", "nombreUsuario": "ana" }
+```
+
+Reverb avisa a los navegadores quién está (`here`), quién entra (`joining`) y quién sale (`leaving`). Un usuario con varias pestañas cuenta una sola vez.
+
+Como Reverb no le avisa a Laravel, el comando `presencia:sincronizar` corre **cada 30 s** en el scheduler. Pregunta a Reverb quién está en el canal y guarda la diferencia en una transacción: `sesiones_ws`, `users.ultima_conexion` y los eventos `ws.conectado` y `ws.desconectado` en la bitácora. Si Reverb no responde no cambia nada, para no marcar a todos como desconectados por una falla de red.
+
+## 6. Avisos locales de `realtime.js`
+
+No vienen del servidor: los genera el cliente para el resto de la interfaz.
+
+| Tipo | Payload | Cuándo |
+|---|---|---|
+| `conexion.restablecida` | `{}` | Volvió la conexión después de perderse |
+| `conexion.error` | `{ codigo, mensaje }` | Reverb respondió un error del protocolo, por ejemplo 4301 |
+| `presencia.lista` | `{ usuarioIds }` | Lista completa de conectados al unirse al canal |
+| `presencia.conectado` | `{ usuarioId }` | Alguien se conectó |
+| `presencia.desconectado` | `{ usuarioId, ultimaConexion }` | Alguien cerró su última pestaña |
+| `mensajes.sincronizados` | `{ mensajes }` | Llegaron los pendientes de `GET /api/sync` |
+
+## 7. Conexión, errores y seguridad
+
+**Reconexión (RNF-07, falacia 1.1.4 "la red es confiable").** Si el socket se cae, `realtime.js` corta el reintento propio de pusher-js y reintenta a los **1, 2, 4, 8, 16 y como máximo 30 s**. Al conectar vuelve a 1 s. Mientras tanto se ve el banner limón "Reconectando en N s…". Al volver se emite `conexion.restablecida` y `sincronizacion.js` pide lo que faltó a `GET /api/sync`.
+
+**Heartbeat.** Reverb envía un ping cada 30 s (`ping_interval`). Si no hay respuesta, la conexión se da por perdida y empieza la reconexión.
+
+**Límite de envío (RNF-05).** Reverb acepta 20 mensajes por segundo por conexión. Al pasarse responde el error **4301** sin cerrar la conexión (`terminate_on_limit: false`), y el cliente muestra un aviso.
+
+**Token vencido (RNF-04).** Un socket abierto no vuelve a enviar el JWT. Por eso, al identificarse, se anota en `sesiones_ws.token_expira_en` hasta cuándo vale, y `realtime.js` se vuelve a identificar cuando `api.js` renueva el token. El comando `conexiones:cerrar-vencidas` corre cada 30 s y cierra con `terminateUserConnections` los sockets de quien no renovó: se cierran **a los 60 s o menos** de vencer. Reverb los cierra con su propio código, no con 1008; lo que se garantiza es el tiempo. Cada cierre queda en la bitácora como `ws.token_vencido`.
+
+**TLS (RNF-05).** Con Caddy, la app está en `https://localhost` y el socket en `wss://localhost/app/{key}`, solo con TLS 1.2 y 1.3. La API HTTP de Reverb (`/apps/...`) no se expone fuera de Docker.

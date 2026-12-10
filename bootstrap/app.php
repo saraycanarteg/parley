@@ -20,6 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         // Dome: sin sesión, la API responde 401 (no redirige); las páginas van a /login
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('api/*') ? null : '/login');
+
+        // Jeancarlo: detrás de Caddy, la petición llega a app por HTTP; X-Forwarded-Proto
+        // dice que fue HTTPS, así las URLs y las cookies salen con https
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

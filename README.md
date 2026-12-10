@@ -35,9 +35,17 @@ docker compose exec app php artisan migrate --seed
 | Servicio | URL |
 | --- | --- |
 | App | http://localhost:8000 |
+| App con HTTPS y WSS (Caddy, TLS 1.2+) | https://localhost |
 | Reverb (WebSocket) | ws://localhost:8080 |
 | Vite (recarga en caliente) | http://localhost:5173 |
 | PostgreSQL (desde el host) | `localhost:5433`, usuario `parley`, clave `secret` |
+
+El certificado de https://localhost lo firma una CA local de Caddy, así que el navegador avisa la primera vez. Para que confíe en él, se instala esa CA una vez:
+
+```bash
+docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-ca.crt
+# Chrome: Configuración → Privacidad y seguridad → Seguridad → Administrar certificados → Autoridades → Importar caddy-ca.crt
+```
 
 Usuarios de prueba (clave `Parley123`): `saray@parley.test` (administradora), `dome@parley.test`, `danny@parley.test` y `jeancarlo@parley.test`. Vienen con un chat individual (Saray y Dome) y el grupo "Equipo Distribuidas".
 

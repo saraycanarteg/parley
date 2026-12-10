@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Contracts\EmisorTokens;
+use App\Models\SesionWs;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Broadcast;
@@ -79,6 +80,29 @@ class AutorizacionCanalesTest extends TestCase
         ])->assertForbidden();
     }
 
+    public function test_cualquier_usuario_autenticado_entra_al_canal_de_presencia(): void
+    {
+        $usuario = User::factory()->create();
+
+        $respuesta = $this->withToken($this->token($usuario))->postJson('/api/broadcasting/auth', [
+            'socket_id' => self::SOCKET,
+            'channel_name' => 'presence-en-linea',
+        ])->assertOk()->assertJsonStructure(['auth', 'channel_data']);
+
+        $datos = json_decode($respuesta->json('channel_data'), true);
+        $this->assertSame((string) $usuario->id, $datos['user_id']);
+        $this->assertSame($usuario->id, $datos['user_info']['id']);
+        $this->assertSame($usuario->nombre_usuario, $datos['user_info']['nombreUsuario']);
+    }
+
+    public function test_sin_token_no_entra_al_canal_de_presencia(): void
+    {
+        $this->postJson('/api/broadcasting/auth', [
+            'socket_id' => self::SOCKET,
+            'channel_name' => 'presence-en-linea',
+        ])->assertUnauthorized();
+    }
+
     public function test_sin_token_no_identifica_la_conexion(): void
     {
         $this->postJson('/api/broadcasting/user-auth', ['socket_id' => self::SOCKET])
@@ -98,6 +122,17 @@ class AutorizacionCanalesTest extends TestCase
         $this->assertSame((string) $usuario->id, $datos['id']);
         $this->assertSame($usuario->nombre_usuario, $datos['user_info']['nombreUsuario']);
         $this->assertArrayNotHasKey('email', $datos['user_info']);
+    }
+
+    public function test_identificarse_anota_cuando_vence_el_token(): void
+    {
+        $usuario = User::factory()->create();
+
+        $this->withToken($this->token($usuario))
+            ->postJson('/api/broadcasting/user-auth', ['socket_id' => self::SOCKET])
+            ->assertOk();
+
+        $this->assertNotNull(SesionWs::where('user_id', $usuario->id)->sole()->token_expira_en);
     }
 
     public function test_un_token_invalido_no_autoriza_canales(): void

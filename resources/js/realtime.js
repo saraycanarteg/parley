@@ -5,21 +5,31 @@
 //   const dejar = realtime.on('mensaje.nuevo', (payload, sobre) => { ... });
 //   realtime.escucharConversacion(7);   // eventos de private-conversacion.7
 //   dejar();                            // deja de escuchar
+//   realtime.on('conexion.restablecida', () => { ... });  // tras una caída (para sincronizar)
+//   realtime.on('presencia.conectado', ({ usuarioId }) => { ... });  // también presencia.desconectado
+//   realtime.estaEnLinea(5);                                         // true / false
 //
 // Todos los eventos llegan con el sobre de EventoTiempoReal: {v, type, id, timestamp, payload}.
 
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { sesion } from './api';
+import { bannerConexion } from './banner-conexion';
+import { vigilarReconexion } from './reconexion';
 
 const VERSION_SOBRE = 1;
 const MAX_IDS_RECORDADOS = 500;
+const REVISAR_TOKEN_MS = 30 * 1000;
 
 const oyentes = new Map(); // tipo -> Set de funciones
 const idsRecibidos = new Set(); // para descartar el mismo evento si llega dos veces
 const canales = new Map(); // nombre -> canal de Echo
+const enLinea = new Set(); // ids de los usuarios en presence-en-linea
 
 let echo = null;
+let dejarDeVigilar = () => {};
+let revisionToken = null;
+let tokenAvisado = null;
 
 function cabeceras() {
     const token = sesion.token();
@@ -55,14 +65,37 @@ function despachar(sobre) {
     }
 
     recordar(sobre.id);
+    avisar(sobre.type, sobre.payload, sobre);
+}
 
-    for (const fn of oyentes.get(sobre.type) ?? []) {
+function avisar(tipo, payload, sobre = null) {
+    for (const fn of oyentes.get(tipo) ?? []) {
         try {
-            fn(sobre.payload, sobre);
+            fn(payload, sobre);
         } catch (error) {
-            console.error(`[realtime] error en un oyente de "${sobre.type}"`, error);
+            console.error(`[realtime] error en un oyente de "${tipo}"`, error);
         }
     }
+}
+
+// El servidor cierra el socket si el JWT con el que se identificó vence (RNF-04).
+// Cuando api.js renueva el token, se vuelve a identificar para que anote el nuevo vencimiento.
+function avisarTokenRenovado() {
+    const token = sesion.token();
+    const socketId = echo?.socketId();
+
+    if (!token || !socketId || token === tokenAvisado) {
+        return;
+    }
+
+    tokenAvisado = token;
+    fetch('/api/broadcasting/user-auth', {
+        method: 'POST',
+        headers: { ...cabeceras(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ socket_id: socketId }),
+    }).catch(() => {
+        tokenAvisado = null; // se reintenta en la próxima revisión
+    });
 }
 
 function suscribirPrivado(nombre) {
@@ -77,6 +110,25 @@ function suscribirPrivado(nombre) {
     return canal;
 }
 
+// Canal de presencia: Reverb avisa quién está (here), quién entra (joining) y quién sale (leaving).
+// Un usuario con varias pestañas cuenta una sola vez; sale cuando cierra la última.
+function unirsePresencia() {
+    echo.join('en-linea')
+        .here((usuarios) => {
+            enLinea.clear();
+            usuarios.forEach((usuario) => enLinea.add(usuario.id));
+            avisar('presencia.lista', { usuarioIds: [...enLinea] });
+        })
+        .joining((usuario) => {
+            enLinea.add(usuario.id);
+            avisar('presencia.conectado', { usuarioId: usuario.id });
+        })
+        .leaving((usuario) => {
+            enLinea.delete(usuario.id);
+            avisar('presencia.desconectado', { usuarioId: usuario.id, ultimaConexion: new Date().toISOString() });
+        });
+}
+
 export const realtime = {
     /**
      * Abre la conexión con Reverb, identifica al usuario y se suscribe a su canal personal.
@@ -89,14 +141,18 @@ export const realtime = {
             return;
         }
 
+        // Por https (Caddy) el socket va por wss al mismo host y puerto, en /app.
+        // Por http (desarrollo en :8000) va directo a Reverb en :8080.
+        const seguro = window.location.protocol === 'https:';
+
         echo = new Echo({
             broadcaster: 'reverb',
             Pusher,
             key: import.meta.env.VITE_REVERB_APP_KEY,
-            wsHost: import.meta.env.VITE_REVERB_HOST,
+            wsHost: seguro ? window.location.hostname : import.meta.env.VITE_REVERB_HOST,
             wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
-            wssPort: import.meta.env.VITE_REVERB_PORT ?? 443,
-            forceTLS: (import.meta.env.VITE_REVERB_SCHEME ?? 'https') === 'https',
+            wssPort: Number(window.location.port) || 443,
+            forceTLS: seguro,
             enabledTransports: ['ws', 'wss'],
             channelAuthorization: {
                 endpoint: '/api/broadcasting/auth',
@@ -113,8 +169,34 @@ export const realtime = {
         // api.js lee window.Echo.socketId() para enviar X-Socket-ID (toOthers)
         window.Echo = echo;
 
+        dejarDeVigilar = vigilarReconexion(echo.connector.pusher, {
+            alEsperar: (segundos) => bannerConexion.esperar(segundos),
+            alIntentar: () => bannerConexion.intentando(),
+            alReconectar: () => {
+                bannerConexion.ocultar();
+                avisar('conexion.restablecida', {});
+            },
+        });
+
+        // Errores del protocolo, por ejemplo 4301 al pasar el límite de mensajes por segundo
+        echo.connector.pusher.connection.bind('error', (error) => {
+            const codigo = error?.data?.code;
+
+            if (codigo) {
+                avisar('conexion.error', { codigo, mensaje: error.data.message });
+            }
+        });
+
         echo.connector.signin();
+        tokenAvisado = sesion.token();
+        revisionToken = setInterval(avisarTokenRenovado, REVISAR_TOKEN_MS);
         suscribirPrivado(`usuario.${usuario.id}`);
+        unirsePresencia();
+    },
+
+    /** Si el usuario está conectado ahora (según el canal de presencia). */
+    estaEnLinea(usuarioId) {
+        return enLinea.has(Number(usuarioId));
     },
 
     /** Escucha un tipo de evento ("mensaje.nuevo"). Devuelve una función para dejar de escuchar. */
@@ -129,7 +211,26 @@ export const realtime = {
 
     /** Se suscribe a los eventos de una conversación (private-conversacion.{id}). */
     escucharConversacion(conversacionId) {
-        return suscribirPrivado(`conversacion.${conversacionId}`);
+        const nombre = `conversacion.${conversacionId}`;
+        const nuevo = !canales.has(nombre);
+        const canal = suscribirPrivado(nombre);
+
+        // Los whispers no pasan por Laravel: van de navegador a navegador por Reverb
+        if (canal && nuevo) {
+            canal.listenForWhisper('escribiendo', (datos) => avisar('escribiendo.whisper', { ...datos, conversacionId }));
+        }
+
+        return canal;
+    },
+
+    /** Avisa a los oyentes de esta pestaña sin pasar por el servidor (por ejemplo, mensajes.sincronizados). */
+    emitir(tipo, payload) {
+        avisar(tipo, payload);
+    },
+
+    /** Envía un whisper (evento client-*) a los demás que tienen abierta la conversación. */
+    susurrar(conversacionId, evento, datos) {
+        canales.get(`conversacion.${conversacionId}`)?.whisper(evento, datos);
     },
 
     /** Deja de recibir los eventos de una conversación. */
@@ -149,11 +250,17 @@ export const realtime = {
 
     /** Cierra la conexión (por ejemplo, al cerrar sesión). */
     desconectar() {
+        // Primero se deja de vigilar: esta desconexión es a propósito y no se reintenta
+        dejarDeVigilar();
+        clearInterval(revisionToken);
+        tokenAvisado = null;
+        bannerConexion.ocultar();
         echo?.disconnect();
         echo = null;
         window.Echo = undefined;
         canales.clear();
         idsRecibidos.clear();
+        enLinea.clear();
     },
 };
 

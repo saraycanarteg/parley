@@ -1,5 +1,11 @@
 // realtime.js (Jeancarlo) envuelve a Echo y Reverb para el resto de la app.
 import './realtime';
+import './presencia'; // Jeancarlo
+import './estados'; // Jeancarlo
+import './escribiendo'; // Jeancarlo
+import './sincronizacion'; // Jeancarlo
+import './ticks'; // Jeancarlo
+import './avisos'; // Jeancarlo
 import './componentes';
 import './api'; // Dome
 import './auth'; // Dome

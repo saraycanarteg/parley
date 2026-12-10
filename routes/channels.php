@@ -1,5 +1,6 @@
 <?php
 
+use App\Contracts\VigilanteTokens;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -23,6 +24,10 @@ Broadcast::resolveAuthenticatedUserUsing(function (Request $request): ?array {
         return null; // Laravel responde 403
     }
 
+    // Se anota hasta cuándo vale el token: si vence sin renovarse, se cierra el socket (RNF-04).
+    // realtime.js vuelve a llamar aquí cuando el token se renueva.
+    app(VigilanteTokens::class)->registrar($usuario, (string) $request->bearerToken());
+
     return [
         'id' => (string) $usuario->id,
         'user_info' => [
@@ -33,3 +38,11 @@ Broadcast::resolveAuthenticatedUserUsing(function (Request $request): ?array {
         ],
     ];
 });
+
+// Jeancarlo: presencia. Cualquier usuario autenticado entra; los demás ven sus datos públicos.
+// Reverb guarda quién está aquí y presencia:sincronizar lo pasa a sesiones_ws cada 30 s.
+Broadcast::channel('en-linea', fn (User $usuario): array => [
+    'id' => $usuario->id,
+    'nombre' => $usuario->nombre,
+    'nombreUsuario' => $usuario->nombre_usuario,
+]);

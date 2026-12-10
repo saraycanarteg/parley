@@ -19,6 +19,7 @@ class SesionWs extends Model
             'en_linea' => 'boolean',
             'conectado_en' => 'datetime',
             'desconectado_en' => 'datetime',
+            'token_expira_en' => 'datetime',
         ];
     }
 

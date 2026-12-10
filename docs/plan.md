@@ -212,26 +212,26 @@ Endpoints: `POST /api/broadcasting/auth` y `POST /api/broadcasting/user-auth` (l
 
 **Martes 8**
 
-- [ ] `feat(rt): reconexión con espera exponencial y banner de conexión`: 1, 2, 4, 8, 16 y como máximo 30 s, y vuelve a 1 s al conectar. Banner limón con "Reconectando en 4 s…".
-- [ ] `feat(rt): presencia, última conexión y registro de sesiones`: canal `presence-en-linea` y tabla `sesiones_ws` con upsert atómico. El comando `presencia:sincronizar` corre cada 30 s en el scheduler: compara con los usuarios que Reverb tiene en el canal, guarda `ultima_conexion` y registra `ws.conectado` y `ws.desconectado`.
-- [ ] `feat(ui): avatar con punto de presencia y última conexión`: punto menta y "últ. vez hace 5 min". `x-avatar` ya trae el punto (`:en-linea="true"`, marcado con `data-presencia`).
+- [x] `feat(rt): reconexión con espera exponencial y banner de conexión`: 1, 2, 4, 8, 16 y como máximo 30 s, y vuelve a 1 s al conectar. Banner limón con "Reconectando en 4 s…".
+- [x] `feat(rt): presencia, última conexión y registro de sesiones`: canal `presence-en-linea` y tabla `sesiones_ws` con upsert atómico. El comando `presencia:sincronizar` corre cada 30 s en el scheduler: compara con los usuarios que Reverb tiene en el canal, guarda `ultima_conexion` y registra `ws.conectado` y `ws.desconectado`.
+- [x] `feat(ui): avatar con punto de presencia y última conexión`: punto menta y "últ. vez hace 5 min". `x-avatar` ya trae el punto (`:en-linea="true"`, marcado con `data-presencia`).
 
 **Miércoles 9**
 
-- [ ] `feat(rt): sincronización de pendientes al reconectar`: `GET /api/sync` recibe el último seq de cada conversación y devuelve hasta 500 mensajes en orden. Usa el repositorio de mensajes de Saray.
-- [ ] `feat(estados): eventos entregado y leído con cursores por participante`: los endpoints reciben `hastaSeq`; marcar como leído deja `no_leidos` en 0. Se difunde `mensaje.estado`.
-- [ ] `feat(estados): aviso de "escribiendo…" con whisper`: `client-escribiendo` en `private-conversacion.{id}`, como máximo uno cada 2 s, y se apaga a los 5 s.
+- [x] `feat(rt): sincronización de pendientes al reconectar`: `GET /api/sync` recibe el último seq de cada conversación y devuelve hasta 500 mensajes en orden. Usa el repositorio de mensajes de Saray.
+- [x] `feat(estados): eventos entregado y leído con cursores por participante`: los endpoints reciben `hastaSeq`; marcar como leído deja `no_leidos` en 0. Se difunde `mensaje.estado`.
+- [x] `feat(estados): aviso de "escribiendo…" con whisper`: `client-escribiendo` en `private-conversacion.{id}`, como máximo uno cada 2 s, y se apaga a los 5 s.
 
 **Jueves 10**
 
-- [ ] `feat(ui): ticks de estado, "escribiendo…" y avisos de error`: ticks gris que pasan a menta al leerse, tres puntos animados, y toasts para el límite de envío (4301), el mensaje demasiado largo, la falta de conexión y la cuenta suspendida.
-- [ ] `feat(rt): cierre de conexiones con token vencido`: un comando programado cada 30 s cierra con `terminateUserConnections` las sesiones cuyo JWT venció y no se renovó, así que se cierran en 60 s o menos (RNF-04).
-- [ ] `chore(seguridad): HTTPS y WSS con Caddy y TLS 1.2+`: servicio `caddy` con `tls internal`. Redirige 80 a 443, envía `/app/*` a Reverb y el resto a `app`.
+- [x] `feat(ui): ticks de estado, "escribiendo…" y avisos de error`: ticks gris que pasan a menta al leerse, tres puntos animados, y toasts para el límite de envío (4301), el mensaje demasiado largo, la falta de conexión y la cuenta suspendida.
+- [x] `feat(rt): cierre de conexiones con token vencido`: un comando programado cada 30 s cierra con `terminateUserConnections` las sesiones cuyo JWT venció y no se renovó, así que se cierran en 60 s o menos (RNF-04).
+- [x] `chore(seguridad): HTTPS y WSS con Caddy y TLS 1.2+`: servicio `caddy` con `tls internal`. Redirige 80 a 443, envía `/app/*` a Reverb y el resto a `app`.
 
 **Viernes 11**
 
 - [ ] `test(rt): pruebas de estados, sincronización, sesiones y carga`: 1 000 conexiones y desconexiones simultáneas, un JSON malformado que no cierra la conexión, y un script en `tests/carga/` con 500 conexiones, 100 mensajes por segundo, 10 000 mensajes para medir la API y un corte de red de 2 min. Resultados en `docs/pruebas-carga.md`.
-- [ ] `docs(api): OpenAPI de estados y sincronización, y catálogo de eventos WebSocket`: el catálogo va en `docs/eventos-ws.md`.
+- [x] `docs(api): OpenAPI de estados y sincronización, y catálogo de eventos WebSocket`: el catálogo va en `docs/eventos-ws.md`.
 
 ## 5. Cronograma y cortes
 
