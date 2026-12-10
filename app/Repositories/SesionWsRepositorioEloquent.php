@@ -50,6 +50,22 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
         });
     }
 
+    public function estadoDe(array $usuarioIds): array
+    {
+        // Una sola consulta: users con su fila de sesiones_ws, si la tiene
+        return User::query()
+            ->leftJoin('sesiones_ws', 'sesiones_ws.user_id', '=', 'users.id')
+            ->whereIn('users.id', $usuarioIds)
+            ->orderBy('users.id')
+            ->get(['users.id', 'users.ultima_conexion', 'sesiones_ws.en_linea'])
+            ->map(fn (User $usuario) => [
+                'usuarioId' => $usuario->id,
+                'enLinea' => (bool) $usuario->en_linea,
+                'ultimaConexion' => $usuario->ultima_conexion,
+            ])
+            ->all();
+    }
+
     /** @param  list<int>  $ids */
     private function registrarEnBitacora(string $tipo, string $descripcion, array $ids, CarbonInterface $momento): void
     {

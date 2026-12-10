@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Contracts\Autenticador;
+use App\Contracts\ConsultaPresencia;
 use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
 use App\Contracts\FuentePresencia;
@@ -47,6 +48,7 @@ class AppServiceProvider extends ServiceProvider
         // Danny: conversaciones, acceso y bitácora
 
         // Jeancarlo: tiempo real, presencia y estados
+        ConsultaPresencia::class => PresenciaService::class,
         FuentePresencia::class => PresenciaReverb::class,
         SesionWsRepositorio::class => SesionWsRepositorioEloquent::class,
         SincronizadorPresencia::class => PresenciaService::class,

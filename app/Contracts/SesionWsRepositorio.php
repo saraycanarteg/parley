@@ -21,4 +21,12 @@ interface SesionWsRepositorio
      * @param  list<int>  $desconectados
      */
     public function registrarCambios(array $conectados, array $desconectados, CarbonInterface $momento): void;
+
+    /**
+     * Presencia guardada de los usuarios que existen entre los ids pedidos.
+     *
+     * @param  list<int>  $usuarioIds
+     * @return list<array{usuarioId: int, enLinea: bool, ultimaConexion: ?CarbonInterface}>
+     */
+    public function estadoDe(array $usuarioIds): array;
 }

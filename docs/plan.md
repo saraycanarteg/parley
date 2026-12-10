@@ -214,7 +214,7 @@ Endpoints: `POST /api/broadcasting/auth` y `POST /api/broadcasting/user-auth` (l
 
 - [x] `feat(rt): reconexión con espera exponencial y banner de conexión`: 1, 2, 4, 8, 16 y como máximo 30 s, y vuelve a 1 s al conectar. Banner limón con "Reconectando en 4 s…".
 - [x] `feat(rt): presencia, última conexión y registro de sesiones`: canal `presence-en-linea` y tabla `sesiones_ws` con upsert atómico. El comando `presencia:sincronizar` corre cada 30 s en el scheduler: compara con los usuarios que Reverb tiene en el canal, guarda `ultima_conexion` y registra `ws.conectado` y `ws.desconectado`.
-- [ ] `feat(ui): avatar con punto de presencia y última conexión`: punto menta y "últ. vez hace 5 min". `x-avatar` ya trae el punto (`:en-linea="true"`, marcado con `data-presencia`).
+- [x] `feat(ui): avatar con punto de presencia y última conexión`: punto menta y "últ. vez hace 5 min". `x-avatar` ya trae el punto (`:en-linea="true"`, marcado con `data-presencia`).
 
 **Miércoles 9**
 
