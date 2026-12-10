@@ -5,12 +5,15 @@
 //   const dejar = realtime.on('mensaje.nuevo', (payload, sobre) => { ... });
 //   realtime.escucharConversacion(7);   // eventos de private-conversacion.7
 //   dejar();                            // deja de escuchar
+//   realtime.on('conexion.restablecida', () => { ... });  // tras una caída (para sincronizar)
 //
 // Todos los eventos llegan con el sobre de EventoTiempoReal: {v, type, id, timestamp, payload}.
 
 import Echo from 'laravel-echo';
 import Pusher from 'pusher-js';
 import { sesion } from './api';
+import { bannerConexion } from './banner-conexion';
+import { vigilarReconexion } from './reconexion';
 
 const VERSION_SOBRE = 1;
 const MAX_IDS_RECORDADOS = 500;
@@ -20,6 +23,7 @@ const idsRecibidos = new Set(); // para descartar el mismo evento si llega dos v
 const canales = new Map(); // nombre -> canal de Echo
 
 let echo = null;
+let dejarDeVigilar = () => {};
 
 function cabeceras() {
     const token = sesion.token();
@@ -55,12 +59,15 @@ function despachar(sobre) {
     }
 
     recordar(sobre.id);
+    avisar(sobre.type, sobre.payload, sobre);
+}
 
-    for (const fn of oyentes.get(sobre.type) ?? []) {
+function avisar(tipo, payload, sobre = null) {
+    for (const fn of oyentes.get(tipo) ?? []) {
         try {
-            fn(sobre.payload, sobre);
+            fn(payload, sobre);
         } catch (error) {
-            console.error(`[realtime] error en un oyente de "${sobre.type}"`, error);
+            console.error(`[realtime] error en un oyente de "${tipo}"`, error);
         }
     }
 }
@@ -113,6 +120,15 @@ export const realtime = {
         // api.js lee window.Echo.socketId() para enviar X-Socket-ID (toOthers)
         window.Echo = echo;
 
+        dejarDeVigilar = vigilarReconexion(echo.connector.pusher, {
+            alEsperar: (segundos) => bannerConexion.esperar(segundos),
+            alIntentar: () => bannerConexion.intentando(),
+            alReconectar: () => {
+                bannerConexion.ocultar();
+                avisar('conexion.restablecida', {});
+            },
+        });
+
         echo.connector.signin();
         suscribirPrivado(`usuario.${usuario.id}`);
     },
@@ -149,6 +165,9 @@ export const realtime = {
 
     /** Cierra la conexión (por ejemplo, al cerrar sesión). */
     desconectar() {
+        // Primero se deja de vigilar: esta desconexión es a propósito y no se reintenta
+        dejarDeVigilar();
+        bannerConexion.ocultar();
         echo?.disconnect();
         echo = null;
         window.Echo = undefined;
