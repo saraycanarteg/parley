@@ -231,7 +231,7 @@ Endpoints: `POST /api/broadcasting/auth` y `POST /api/broadcasting/user-auth` (l
 **Viernes 11**
 
 - [ ] `test(rt): pruebas de estados, sincronización, sesiones y carga`: 1 000 conexiones y desconexiones simultáneas, un JSON malformado que no cierra la conexión, y un script en `tests/carga/` con 500 conexiones, 100 mensajes por segundo, 10 000 mensajes para medir la API y un corte de red de 2 min. Resultados en `docs/pruebas-carga.md`.
-- [ ] `docs(api): OpenAPI de estados y sincronización, y catálogo de eventos WebSocket`: el catálogo va en `docs/eventos-ws.md`.
+- [x] `docs(api): OpenAPI de estados y sincronización, y catálogo de eventos WebSocket`: el catálogo va en `docs/eventos-ws.md`.
 
 ## 5. Cronograma y cortes
 

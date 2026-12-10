@@ -1,0 +1,262 @@
+openapi: 3.1.0
+info:
+  title: Parley API
+  version: 1.0.0
+  description: |
+    API REST de Parley. Todas las rutas llevan el prefijo /api y, salvo el registro y el login,
+    piden el JWT en `Authorization: Bearer <token>`.
+    Cada módulo tiene su tag y cada dueño edita solo sus rutas.
+servers:
+  - url: https://localhost/api
+    description: Con Caddy (HTTPS)
+  - url: http://localhost:8000/api
+    description: Desarrollo
+security:
+  - jwt: []
+
+tags:
+  - name: Tiempo real
+    description: Presencia, estados de los mensajes, sincronización y autorización del WebSocket (Jeancarlo).
+
+paths:
+  /broadcasting/auth:
+    post:
+      tags: [Tiempo real]
+      summary: Autoriza la suscripción a un canal privado o de presencia
+      description: La llama pusher-js al suscribirse; no se usa a mano.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id: { type: string, example: "1234.5678" }
+                channel_name: { type: string, example: presence-en-linea }
+      responses:
+        '200':
+          description: Firma para el canal. En los de presencia, también los datos del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auth: { type: string }
+                  channel_data: { type: string, description: JSON con user_id y user_info (solo presencia) }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+  /broadcasting/user-auth:
+    post:
+      tags: [Tiempo real]
+      summary: Identifica al usuario en la conexión WebSocket
+      description: |
+        Además anota hasta cuándo vale el JWT. Si vence sin renovarse, el servidor cierra el
+        socket en 60 s o menos (RNF-04). realtime.js la vuelve a llamar al renovar el token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id]
+              properties:
+                socket_id: { type: string, example: "1234.5678" }
+      responses:
+        '200':
+          description: Firma de la identificación y datos públicos del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auth: { type: string }
+                  user_data: { type: string, description: 'JSON: {"id":"4","user_info":{nombre, nombreUsuario, fotoUrl, colorAvatar}}' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /presencia:
+    get:
+      tags: [Tiempo real]
+      summary: Estado inicial de presencia de varios usuarios
+      description: Una consulta por pantalla; después lo actualiza el canal presence-en-linea.
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Ids separados por comas, como máximo 100.
+          schema: { type: string, pattern: '^\d+(,\d+){0,99}$', example: '2,4,7' }
+      responses:
+        '200':
+          description: Los ids que no existen no aparecen.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Presencia' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /conversaciones/{conversacion}/entregado:
+    post:
+      tags: [Tiempo real]
+      summary: Marca como entregados los mensajes hasta hastaSeq
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+      requestBody: { $ref: '#/components/requestBodies/HastaSeq' }
+      responses:
+        '200': { $ref: '#/components/responses/Cursores' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /conversaciones/{conversacion}/leido:
+    post:
+      tags: [Tiempo real]
+      summary: Marca como leídos los mensajes hasta hastaSeq
+      description: |
+        Leer también marca como entregado y deja no_leidos en 0. Los cursores nunca retroceden;
+        si hastaSeq pasa del último mensaje, se usa el último. Si el cursor cambió, se difunde
+        mensaje.estado (ver docs/eventos-ws.md).
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+      requestBody: { $ref: '#/components/requestBodies/HastaSeq' }
+      responses:
+        '200': { $ref: '#/components/responses/Cursores' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /sync:
+    get:
+      tags: [Tiempo real]
+      summary: Mensajes pendientes al reconectar
+      description: |
+        Recibe el último seq que el cliente tiene de cada conversación y devuelve lo que falta,
+        ordenado por conversación y seq, hasta 500 mensajes. Si quedó algo afuera responde
+        hayMas: true y el cliente vuelve a pedir desde el último seq recibido.
+        Solo incluye conversaciones donde el usuario sigue.
+      parameters:
+        - name: desde
+          in: query
+          required: true
+          style: deepObject
+          explode: true
+          description: 'desde[conversacionId]=últimoSeq, como máximo 100 conversaciones. Ejemplo: desde[5]=40&desde[9]=3'
+          schema:
+            type: object
+            additionalProperties: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Pendientes en orden.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mensajes, hayMas]
+                properties:
+                  mensajes:
+                    type: array
+                    maxItems: 500
+                    items: { $ref: '#/components/schemas/MensajePendiente' }
+                  hayMas: { type: boolean }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+components:
+  securitySchemes:
+    jwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Conversacion:
+      name: conversacion
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+
+  requestBodies:
+    HastaSeq:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [hastaSeq]
+            properties:
+              hastaSeq: { type: integer, minimum: 1, example: 12 }
+
+  schemas:
+    Presencia:
+      type: object
+      required: [usuarioId, enLinea, ultimaConexion]
+      properties:
+        usuarioId: { type: integer }
+        enLinea: { type: boolean }
+        ultimaConexion: { type: [string, 'null'], format: date-time, example: '2026-12-10T08:30:00Z' }
+
+    MensajePendiente:
+      type: object
+      required: [id, conversacionId, seq, emisorId, clientMessageId, contenido, creadoEn]
+      properties:
+        id: { type: integer }
+        conversacionId: { type: integer }
+        seq: { type: integer }
+        emisorId: { type: integer }
+        clientMessageId: { type: string, format: uuid }
+        contenido: { type: string, maxLength: 2000 }
+        creadoEn: { type: string, format: date-time, example: '2026-12-10T15:30:45.123Z' }
+
+    Error:
+      type: object
+      description: Respuesta de error. El formato estándar {codigo, mensaje, timestamp, traceId} lo define el manejador central (Danny).
+      properties:
+        message: { type: string }
+        codigo: { type: string }
+        mensaje: { type: string }
+        timestamp: { type: string, format: date-time }
+        traceId: { type: string }
+
+  responses:
+    Cursores:
+      description: Cursores del usuario después de marcar.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [conversacionId, entregadoHastaSeq, leidoHastaSeq]
+            properties:
+              conversacionId: { type: integer }
+              entregadoHastaSeq: { type: integer }
+              leidoHastaSeq: { type: integer }
+    NoAutenticado:
+      description: Falta el JWT, es inválido o venció, o la cuenta está suspendida.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Prohibido:
+      description: El usuario no participa en la conversación (o ya salió).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NoEncontrado:
+      description: La conversación no existe.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Validacion:
+      description: Datos inválidos; el detalle va por campo en errors.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                properties:
+                  errors:
+                    type: object
+                    additionalProperties: { type: array, items: { type: string } }
