@@ -60,6 +60,19 @@ services:
     ports:
       - "5173:5173"
 
+  # Jeancarlo: HTTPS y WSS con TLS 1.2+ (RNF-05). https://localhost y wss://localhost/app
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # Guarda la CA local: así el certificado no cambia en cada arranque
+      - caddy-data:/data
+    depends_on:
+      - app
+
   # Calidad (RNF-10). No arrancan con "docker compose up"; ver README.
   sonarqube:
     image: sonarqube:community
@@ -86,3 +99,4 @@ services:
 volumes:
   db-data:
   sonar-data:
+  caddy-data:
