@@ -9,12 +9,15 @@ use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
 use App\Contracts\FuentePresencia;
 use App\Contracts\MarcadorEstados;
+use App\Contracts\PendientesRepositorio;
 use App\Contracts\RefreshTokenRepositorio;
 use App\Contracts\SesionWsRepositorio;
+use App\Contracts\Sincronizador;
 use App\Contracts\SincronizadorPresencia;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
 use App\Repositories\CursoresRepositorioEloquent;
+use App\Repositories\PendientesRepositorioEloquent;
 use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
@@ -25,6 +28,7 @@ use App\Services\JwtService;
 use App\Services\PresenciaReverb;
 use App\Services\PresenciaService;
 use App\Services\SaludService;
+use App\Services\SincronizacionService;
 use App\Services\UsuarioService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -56,7 +60,9 @@ class AppServiceProvider extends ServiceProvider
         CursoresRepositorio::class => CursoresRepositorioEloquent::class,
         FuentePresencia::class => PresenciaReverb::class,
         MarcadorEstados::class => EstadosService::class,
+        PendientesRepositorio::class => PendientesRepositorioEloquent::class,
         SesionWsRepositorio::class => SesionWsRepositorioEloquent::class,
+        Sincronizador::class => SincronizacionService::class,
         SincronizadorPresencia::class => PresenciaService::class,
     ];
 

@@ -3,6 +3,7 @@ import './realtime';
 import './presencia'; // Jeancarlo
 import './estados'; // Jeancarlo
 import './escribiendo'; // Jeancarlo
+import './sincronizacion'; // Jeancarlo
 import './componentes';
 import './api'; // Dome
 import './auth'; // Dome

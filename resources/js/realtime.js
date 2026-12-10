@@ -185,6 +185,11 @@ export const realtime = {
         return canal;
     },
 
+    /** Avisa a los oyentes de esta pestaña sin pasar por el servidor (por ejemplo, mensajes.sincronizados). */
+    emitir(tipo, payload) {
+        avisar(tipo, payload);
+    },
+
     /** Envía un whisper (evento client-*) a los demás que tienen abierta la conversación. */
     susurrar(conversacionId, evento, datos) {
         canales.get(`conversacion.${conversacionId}`)?.whisper(evento, datos);
