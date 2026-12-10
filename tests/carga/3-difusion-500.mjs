@@ -36,6 +36,19 @@ const conexiones = await Promise.all(Array.from({ length: CONEXIONES }, async (_
 
 const msPublicacion = [];
 const erroresPublicacion = [];
+
+/** Publica sin detener el ritmo y anota cuánto tardó o el error. */
+async function publicarYMedir(canales, sobre) {
+    const t = performance.now();
+
+    try {
+        await publicar(canales, 'mensaje.enviado', sobre);
+        msPublicacion.push(performance.now() - t);
+    } catch (error) {
+        erroresPublicacion.push(error.message);
+    }
+}
+
 const inicio = performance.now();
 
 for (let n = 0; n < TOTAL; n++) {
@@ -55,11 +68,9 @@ for (let n = 0; n < TOTAL; n++) {
         timestamp: new Date().toISOString(),
         payload: { conversacionId: n, seq: n, texto: 'hola '.repeat(10), publicadoEn: performance.now() },
     };
-    const t = performance.now();
 
-    publicar([`private-usuario.${ID_BASE + a}`, `private-usuario.${ID_BASE + b}`], 'mensaje.enviado', sobre)
-        .then(() => msPublicacion.push(performance.now() - t))
-        .catch((error) => erroresPublicacion.push(error.message));
+    // Sin await a propósito: si se esperara cada respuesta, no se llegaría a 100 por segundo
+    publicarYMedir([`private-usuario.${ID_BASE + a}`, `private-usuario.${ID_BASE + b}`], sobre);
 }
 
 const msEnviando = performance.now() - inicio;

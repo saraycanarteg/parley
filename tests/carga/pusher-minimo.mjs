@@ -29,7 +29,8 @@ export const config = {
     secret: env.REVERB_APP_SECRET ?? 'parley-local-secret',
     host: process.env.REVERB_HOST_CARGA ?? 'reverb',
     port: Number(process.env.REVERB_PORT_CARGA ?? 8080),
-    api: process.env.API_CARGA ?? 'http://app:8000/api',
+    // Tráfico dentro de la red de Docker; el TLS lo termina Caddy hacia afuera (docker/caddy/Caddyfile)
+    api: process.env.API_CARGA ?? 'http://app:8000/api', // NOSONAR
     // Reverb solo acepta los orígenes de REVERB_ALLOWED_ORIGINS (4009 si no): se envía el del navegador
     origen: process.env.ORIGEN_CARGA ?? 'http://localhost',
 };
@@ -109,7 +110,9 @@ export async function publicar(canales, nombre, datos) {
         auth_key: config.key,
         auth_timestamp: Math.floor(Date.now() / 1000).toString(),
         auth_version: '1.0',
-        body_md5: createHash('md5').update(cuerpo).digest('hex'),
+        // El protocolo de Pusher exige body_md5 y Reverb lo vuelve a calcular con md5() para verificar.
+        // No protege nada por sí solo: la autenticidad la da la firma HMAC-SHA256 de abajo.
+        body_md5: createHash('md5').update(cuerpo).digest('hex'), // NOSONAR
     });
     parametros.sort();
     const firma = createHmac('sha256', config.secret).update(`POST\n${ruta}\n${parametros}`).digest('hex');

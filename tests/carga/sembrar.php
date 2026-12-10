@@ -1,7 +1,7 @@
 <?php
 
 // Datos para las pruebas 4 y 5 (Jeancarlo). Crea dos usuarios de prueba, una conversación individual entre
-// ellos y N mensajes; al terminar, `limpiar` borra todo lo creado. Escribe JSON en la salida.
+// ellos y N mensajes; al terminar, `limpiar` borra lo que se creó. Escribe JSON en la salida.
 //
 //   docker compose exec app php tests/carga/sembrar.php sembrar 10000
 //   docker compose exec app php tests/carga/sembrar.php agregar <conversacionId> <emisorId> <mensajes>
