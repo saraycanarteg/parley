@@ -112,4 +112,81 @@ class JwtServiceTest extends TestCase
             }
         }
     }
+
+    public function test_no_acepta_un_token_sin_firma_alg_none(): void
+    {
+        $base64 = fn (array $partes) => rtrim(strtr(base64_encode(json_encode($partes)), '+/', '-_'), '=');
+        $sinFirma = $base64(['typ' => 'JWT', 'alg' => 'none']).'.'.$base64(['sub' => '42', 'rol' => 'ADMIN', 'exp' => now()->addHour()->getTimestamp()]).'.';
+
+        $this->assertNull((new JwtService(self::SECRETO))->validar($sinFirma));
+    }
+
+    public function test_solo_acepta_hs256_aunque_el_otro_algoritmo_use_el_mismo_secreto(): void
+    {
+        // HS512 exige una clave de 64 bytes o más para poder firmar
+        $secreto = str_repeat('s', 64);
+        $datos = ['sub' => '42', 'rol' => 'USUARIO', 'exp' => now()->addHour()->getTimestamp()];
+        $servicio = new JwtService($secreto);
+
+        $this->assertNotNull($servicio->validar(JWT::encode($datos, $secreto, 'HS256')), 'Con HS256 sí valdría.');
+        $this->assertNull($servicio->validar(JWT::encode($datos, $secreto, 'HS512')));
+    }
+
+    public function test_rechaza_un_token_que_todavia_no_es_valido(): void
+    {
+        $futuro = JWT::encode([
+            'sub' => '42', 'rol' => 'USUARIO',
+            'nbf' => now()->addMinutes(5)->getTimestamp(),
+            'exp' => now()->addHour()->getTimestamp(),
+        ], self::SECRETO, 'HS256');
+
+        $this->assertNull((new JwtService(self::SECRETO))->validar($futuro));
+    }
+
+    public function test_el_token_deja_de_valer_en_el_segundo_exacto_de_su_expiracion(): void
+    {
+        Carbon::setTestNow('2026-12-11 10:00:00');
+        $servicio = new JwtService(self::SECRETO);
+        $token = $servicio->emitirAcceso($this->usuario());
+
+        Carbon::setTestNow('2026-12-11 10:14:59');
+        $this->assertNotNull($servicio->validar($token), 'Un segundo antes todavía sirve.');
+
+        Carbon::setTestNow('2026-12-11 10:15:00');
+        $this->assertNull($servicio->validar($token), 'En el segundo de su expiración ya no.');
+    }
+
+    public function test_rechaza_un_token_al_que_le_falta_el_usuario_o_el_rol(): void
+    {
+        $exp = now()->addHour()->getTimestamp();
+        $servicio = new JwtService(self::SECRETO);
+
+        foreach ([['rol' => 'USUARIO', 'exp' => $exp], ['sub' => '42', 'exp' => $exp]] as $datos) {
+            $this->assertNull($servicio->validar(JWT::encode($datos, self::SECRETO, 'HS256')));
+        }
+    }
+
+    public function test_la_duracion_sigue_a_la_configuracion(): void
+    {
+        Carbon::setTestNow('2026-12-11 10:00:00');
+        $servicio = new JwtService(self::SECRETO, minutos: 5);
+
+        $this->assertSame(300, $servicio->duracionSegundos());
+        $this->assertSame(now()->addMinutes(5)->getTimestamp(), $servicio->validar($servicio->emitirAcceso($this->usuario()))['exp']);
+    }
+
+    public function test_validar_tampoco_funciona_con_un_secreto_inseguro(): void
+    {
+        $this->expectException(RuntimeException::class);
+
+        (new JwtService('corto'))->validar('a.b.c');
+    }
+
+    public function test_validar_no_deja_congelado_el_reloj_de_la_libreria(): void
+    {
+        $servicio = new JwtService(self::SECRETO);
+        $servicio->validar($servicio->emitirAcceso($this->usuario()));
+
+        $this->assertNull(JWT::$timestamp);
+    }
 }
