@@ -20,6 +20,9 @@ interface UsuarioRepositorio
     /** @param array<string, mixed> $datos */
     public function crear(array $datos): User;
 
+    /** @param array<string, mixed> $datos Columnas de la tabla users. */
+    public function actualizar(User $usuario, array $datos): User;
+
     /** Vincula la cuenta de Google a un usuario que ya existía. La foto solo se usa si no tenía una. */
     public function vincularGoogle(User $usuario, string $googleId, ?string $fotoUrl): User;
 

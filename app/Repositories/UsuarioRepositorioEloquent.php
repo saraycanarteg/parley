@@ -40,6 +40,13 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
         return User::create($datos)->refresh();
     }
 
+    public function actualizar(User $usuario, array $datos): User
+    {
+        $usuario->update($datos);
+
+        return $usuario;
+    }
+
     public function vincularGoogle(User $usuario, string $googleId, ?string $fotoUrl): User
     {
         $usuario->google_id = $googleId;

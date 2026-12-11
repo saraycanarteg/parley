@@ -153,7 +153,7 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 **Jueves 10**
 
-- [ ] `feat(perfil): ver y editar perfil con foto y mensaje de estado`: foto de 2 MB como máximo, guardada con `storage:link`.
+- [x] `feat(perfil): ver y editar perfil con foto y mensaje de estado`: foto de 2 MB como máximo, guardada con `storage:link`.
 - [ ] `feat(ui): pantalla de perfil y buscador de usuarios`
 
 **Viernes 11**
