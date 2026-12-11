@@ -9,7 +9,9 @@ use App\Contracts\RefreshTokenRepositorio;
 use App\Contracts\UsuarioRepositorio;
 use App\Exceptions\Auth\CuentaDuplicada;
 use App\Exceptions\Auth\CuentaSuspendida;
+use App\Exceptions\Auth\SesionVencida;
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Container\Attributes\Config;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Str;
@@ -58,12 +60,59 @@ class AuthService implements Autenticador
 
         // El token de refresco es aleatorio (no es un JWT) y se guarda solo su hash
         $refresco = Str::random(64);
-        $this->refrescos->guardar($usuario, hash('sha256', $refresco), now()->addDays($this->diasRefresco), $ip, $userAgent);
+        $this->refrescos->guardar($usuario, hash('sha256', $refresco), $this->vencimientoRefresco(), $ip, $userAgent);
 
+        return $this->sesion($usuario, $refresco);
+    }
+
+    public function renovar(string $tokenRefresco, ?string $ip, ?string $userAgent): array
+    {
+        $hash = hash('sha256', $tokenRefresco);
+        $actual = $this->refrescos->buscarPorHash($hash);
+
+        if ($actual === null || ! $actual->estaVigente()) {
+            throw new SesionVencida;
+        }
+
+        $usuario = $this->usuarios->buscarPorId($actual->user_id) ?? throw new SesionVencida;
+
+        // Una cuenta suspendida no renueva, y su token de refresco deja de servir
+        if ($usuario->estaSuspendido()) {
+            $this->refrescos->revocar($hash);
+
+            throw new CuentaSuspendida;
+        }
+
+        // El token cambia en cada uso: el anterior queda revocado
+        $nuevo = Str::random(64);
+        $rotado = $this->refrescos->rotar($hash, hash('sha256', $nuevo), $this->vencimientoRefresco(), $ip, $userAgent);
+
+        // Otro pedido con el mismo token llegó primero
+        if ($rotado === null) {
+            throw new SesionVencida;
+        }
+
+        return $this->sesion($usuario, $nuevo);
+    }
+
+    public function cerrarSesion(string $tokenRefresco): void
+    {
+        // Si el token no existe o ya estaba revocado, la sesión igual queda cerrada
+        $this->refrescos->revocar(hash('sha256', $tokenRefresco));
+    }
+
+    private function vencimientoRefresco(): CarbonInterface
+    {
+        return now()->addDays($this->diasRefresco);
+    }
+
+    /** @return array{usuario: User, tokenAcceso: string, tokenRefresco: string, expiraEn: int} */
+    private function sesion(User $usuario, string $tokenRefresco): array
+    {
         return [
             'usuario' => $usuario,
             'tokenAcceso' => $this->tokens->emitirAcceso($usuario),
-            'tokenRefresco' => $refresco,
+            'tokenRefresco' => $tokenRefresco,
             'expiraEn' => $this->tokens->duracionSegundos(),
         ];
     }

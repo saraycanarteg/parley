@@ -69,7 +69,9 @@ function alEnviar(formulario, accion) {
 
 const login = document.getElementById('form-login');
 if (login) {
-    login.querySelector('[data-aviso-registro]').hidden = !new URLSearchParams(location.search).has('registrado');
+    // Avisos que llegan en la URL: ?aviso=registrado (cuenta creada) o ?aviso=vencida (se perdió la sesión)
+    const aviso = new URLSearchParams(location.search).get('aviso');
+    login.querySelectorAll('[data-aviso]').forEach((texto) => (texto.hidden = texto.dataset.aviso !== aviso));
 
     alEnviar(login, async (datos) => {
         api.sesion.guardar(await api.post('/auth/login', datos));
@@ -85,6 +87,6 @@ if (registro) {
 
     alEnviar(registro, async (datos) => {
         await api.post('/auth/registro', datos);
-        location.assign('/login?registrado=1');
+        location.assign('/login?aviso=registrado');
     });
 }

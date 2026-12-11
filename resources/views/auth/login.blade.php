@@ -10,8 +10,12 @@
     | el navegador no envía nada, ni con clic ni con Enter. method="post" evita la clave en la URL.
     --}}
     <form id="form-login" method="post" novalidate class="flex flex-col gap-4">
-        <p data-aviso-registro role="status" class="rounded-campo bg-menta px-4 py-3 text-pequeno font-normal" hidden>
+        {{-- auth.js muestra el que pida ?aviso= en la URL --}}
+        <p data-aviso="registrado" role="status" class="rounded-campo bg-menta px-4 py-3 text-pequeno font-normal" hidden>
             Tu cuenta está lista. Inicia sesión.
+        </p>
+        <p data-aviso="vencida" role="status" class="rounded-campo bg-limon px-4 py-3 text-pequeno font-normal" hidden>
+            Tu sesión venció. Inicia sesión otra vez.
         </p>
         <p data-error-general role="alert" class="rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden></p>
 
