@@ -149,7 +149,7 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 - [x] `feat(auth): renovación de token y cierre de sesión`: el refresco cambia en cada uso y el logout lo revoca. `api.js` renueva solo ante un 401, repite la petición y avisa del token nuevo a `realtime.js`.
 - [x] `feat(auth): bloqueo de 15 min tras 5 intentos fallidos en 10 min`: usa la tabla `intentos_login` y registra `login.exitoso` y `login.fallido` en la bitácora de Danny.
-- [ ] `feat(auth): inicio de sesión con Google (OAuth 2.0)`: Socialite en modo `stateless()`. Crea o vincula la cuenta; incluye el botón del login y la página de retorno.
+- [x] `feat(auth): inicio de sesión con Google (OAuth 2.0)`: Socialite en modo `stateless()`. Crea o vincula la cuenta; incluye el botón del login y la página de retorno.
 
 **Jueves 10**
 

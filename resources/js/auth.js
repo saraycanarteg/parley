@@ -79,6 +79,28 @@ if (login) {
     });
 }
 
+// Página adonde vuelve el navegador después de entrar con Google: GoogleController deja la sesión en el fragmento (#)
+const retornoGoogle = document.getElementById('retorno-google');
+if (retornoGoogle) {
+    const datos = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname); // los tokens no se quedan en la barra de direcciones
+
+    let usuario = null;
+    try {
+        usuario = JSON.parse(datos.get('usuario'));
+    } catch {
+        // sin usuario válido no hay sesión
+    }
+
+    if (datos.get('tokenAcceso') && datos.get('tokenRefresco') && usuario) {
+        api.sesion.guardar({ tokenAcceso: datos.get('tokenAcceso'), tokenRefresco: datos.get('tokenRefresco'), usuario });
+        location.replace(DESPUES_DE_ENTRAR);
+    } else {
+        retornoGoogle.querySelector('[data-retorno-espera]').hidden = true;
+        retornoGoogle.querySelectorAll('[data-retorno-error]').forEach((elemento) => (elemento.hidden = false));
+    }
+}
+
 const registro = document.getElementById('form-registro');
 if (registro) {
     const clave = registro.elements.password;

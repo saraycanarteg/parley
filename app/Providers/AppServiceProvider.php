@@ -14,6 +14,7 @@ use App\Contracts\IntentosLoginRepositorio;
 use App\Contracts\LimitadorLogin;
 use App\Contracts\MarcadorEstados;
 use App\Contracts\PendientesRepositorio;
+use App\Contracts\ProveedorGoogle;
 use App\Contracts\RefreshTokenRepositorio;
 use App\Contracts\SesionWsRepositorio;
 use App\Contracts\Sincronizador;
@@ -32,6 +33,7 @@ use App\Services\AuthService;
 use App\Services\BloqueoLoginService;
 use App\Services\ConexionesReverb;
 use App\Services\EstadosService;
+use App\Services\Google\GoogleSocialite;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
 use App\Services\PresenciaReverb;
@@ -63,6 +65,7 @@ class AppServiceProvider extends ServiceProvider
         EmisorTokens::class => JwtService::class,
         IntentosLoginRepositorio::class => IntentosLoginRepositorioEloquent::class,
         LimitadorLogin::class => BloqueoLoginService::class,
+        ProveedorGoogle::class => GoogleSocialite::class,
         RefreshTokenRepositorio::class => RefreshTokenRepositorioEloquent::class,
         UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 

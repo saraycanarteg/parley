@@ -19,6 +19,11 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
         return User::where('email', $email)->first();
     }
 
+    public function buscarPorGoogleId(string $googleId): ?User
+    {
+        return User::where('google_id', $googleId)->first();
+    }
+
     public function existeEmail(string $email): bool
     {
         return User::where('email', $email)->exists();
@@ -33,6 +38,15 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
     {
         // refresh() trae los valores por defecto de la base (rol y color del avatar)
         return User::create($datos)->refresh();
+    }
+
+    public function vincularGoogle(User $usuario, string $googleId, ?string $fotoUrl): User
+    {
+        $usuario->google_id = $googleId;
+        $usuario->foto_url ??= $fotoUrl;
+        $usuario->save();
+
+        return $usuario;
     }
 
     public function buscar(string $texto, int $excluirId, int $limite): Collection

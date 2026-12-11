@@ -24,6 +24,33 @@ class PaginasAuthTest extends TestCase
             ->assertSee(route('registro'), false);
     }
 
+    public function test_el_login_ofrece_entrar_con_google(): void
+    {
+        $this->get('/login')
+            ->assertOk()
+            ->assertSee('data-google', false)
+            ->assertSee('href="/api/auth/google/redirect"', false)
+            ->assertSee('Continuar con Google');
+    }
+
+    public function test_el_login_tiene_un_aviso_para_cada_motivo_de_la_url(): void
+    {
+        $respuesta = $this->get('/login')->assertOk();
+
+        foreach (['registrado', 'vencida', 'google-cancelado', 'google-error', 'google-suspendida'] as $aviso) {
+            $respuesta->assertSee("data-aviso=\"{$aviso}\"", false);
+        }
+    }
+
+    public function test_la_pagina_de_retorno_de_google_la_completa_auth_js(): void
+    {
+        $this->get('/auth/google/retorno')
+            ->assertOk()
+            ->assertSee('id="retorno-google"', false)
+            ->assertSee('data-retorno-espera', false)
+            ->assertSee(route('login'), false);
+    }
+
     public function test_muestra_el_registro_con_los_requisitos_de_la_clave(): void
     {
         $respuesta = $this->get('/registro')

@@ -10,3 +10,5 @@ Route::view('/estilo', 'estilo')->name('estilo');
 // Dome: pantallas de acceso. Los formularios llaman a la API desde resources/js/auth.js
 Route::view('/login', 'auth.login')->name('login');
 Route::view('/registro', 'auth.registro')->name('registro');
+// Adonde vuelve el navegador después de entrar con Google (ver GoogleController)
+Route::view('/auth/google/retorno', 'auth.google-retorno')->name('google.retorno');

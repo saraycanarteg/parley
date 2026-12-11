@@ -17,6 +17,15 @@
         <p data-aviso="vencida" role="status" class="rounded-campo bg-limon px-4 py-3 text-pequeno font-normal" hidden>
             Tu sesión venció. Inicia sesión otra vez.
         </p>
+        <p data-aviso="google-cancelado" role="status" class="rounded-campo bg-limon px-4 py-3 text-pequeno font-normal" hidden>
+            Cancelaste el inicio de sesión con Google.
+        </p>
+        <p data-aviso="google-error" role="alert" class="rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden>
+            No pudimos iniciar sesión con Google. Intenta otra vez.
+        </p>
+        <p data-aviso="google-suspendida" role="alert" class="rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden>
+            La cuenta está suspendida.
+        </p>
         <p data-error-general role="alert" class="rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden></p>
 
         <x-campo etiqueta="Correo" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
@@ -24,6 +33,15 @@
 
         <x-boton type="submit" class="mt-2 self-start" disabled>Iniciar sesión</x-boton>
     </form>
+
+    <div class="mt-6 flex items-center gap-3 text-pequeno text-gris" aria-hidden="true">
+        <span class="h-px flex-1 bg-borde"></span>
+        o
+        <span class="h-px flex-1 bg-borde"></span>
+    </div>
+
+    {{-- Es un enlace, no un fetch: el navegador va a Google y vuelve a /auth/google/retorno --}}
+    <x-boton variante="secundario" :flecha="false" href="/api/auth/google/redirect" data-google class="mt-6 w-full">Continuar con Google</x-boton>
 @endsection
 
 @section('pie')
