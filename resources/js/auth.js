@@ -1,8 +1,9 @@
 // Pantallas de inicio de sesión y registro (Dome).
 import { api } from './api';
+import { alEnviar } from './formularios';
 
-// Todavía no hay pantalla de chats: cambiar aquí cuando llegue el panel
-const DESPUES_DE_ENTRAR = '/';
+// Todavía no hay pantalla de chats: se entra al perfil. Cambiar aquí cuando llegue el panel.
+const DESPUES_DE_ENTRAR = '/perfil';
 
 // Las mismas reglas que valida el servidor (RegistroRequest)
 const REGLAS = {
@@ -17,54 +18,6 @@ function marcarReglas(formulario, clave) {
         item.dataset.cumplida = cumplida;
         item.querySelector('[data-estado]').textContent = cumplida ? 'cumplido' : 'pendiente';
     });
-}
-
-function limpiarErrores(formulario) {
-    formulario.querySelectorAll('[data-error-de], [data-error-general]').forEach((mensaje) => (mensaje.hidden = true));
-    formulario.querySelectorAll('[aria-invalid]').forEach((campo) => campo.removeAttribute('aria-invalid'));
-}
-
-// Cada error va bajo su campo (ver x-campo); si no pertenece a ninguno, va arriba
-function mostrarErrores(formulario, error) {
-    const conCampo = Object.entries(error.errores ?? {}).filter(([nombre, textos]) => {
-        const mensaje = formulario.querySelector(`[data-error-de="${nombre}"]`);
-        if (!mensaje) return false;
-
-        mensaje.querySelector('[data-texto]').textContent = textos[0];
-        mensaje.hidden = false;
-        formulario.elements[nombre].setAttribute('aria-invalid', 'true');
-        return true;
-    });
-
-    if (conCampo.length > 0) {
-        formulario.querySelector('[aria-invalid="true"]').focus();
-        return;
-    }
-
-    const general = formulario.querySelector('[data-error-general]');
-    general.textContent = error.message;
-    general.hidden = false;
-}
-
-function alEnviar(formulario, accion) {
-    const boton = formulario.querySelector('[type="submit"]');
-
-    formulario.addEventListener('submit', async (evento) => {
-        evento.preventDefault();
-        limpiarErrores(formulario);
-
-        boton.disabled = true; // evita el doble envío
-
-        try {
-            await accion(Object.fromEntries(new FormData(formulario)));
-        } catch (error) {
-            mostrarErrores(formulario, error);
-            boton.disabled = false;
-        }
-    });
-
-    // Llega deshabilitado desde Blade: hasta aquí un envío habría ido al servidor sin JS (405)
-    boton.disabled = false;
 }
 
 const login = document.getElementById('form-login');

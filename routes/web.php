@@ -12,3 +12,7 @@ Route::view('/login', 'auth.login')->name('login');
 Route::view('/registro', 'auth.registro')->name('registro');
 // Adonde vuelve el navegador después de entrar con Google (ver GoogleController)
 Route::view('/auth/google/retorno', 'auth.google-retorno')->name('google.retorno');
+
+// Dome: perfil y buscador de usuarios. La sesión vive en el navegador (JWT), así que perfil.js
+// lleva a /login si no hay.
+Route::view('/perfil', 'perfil')->name('perfil');
