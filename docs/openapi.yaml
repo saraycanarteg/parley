@@ -3,7 +3,7 @@ info:
   title: Parley API
   version: 1.0.0
   description: |
-    API REST de Parley. Todas las rutas llevan el prefijo /api y, salvo el registro y el login,
+    API REST de Parley. Todas las rutas llevan el prefijo /api y, salvo las de `/auth`,
     piden el JWT en `Authorization: Bearer <token>`.
     Cada módulo tiene su tag y cada dueño edita solo sus rutas.
 servers:
@@ -15,10 +15,280 @@ security:
   - jwt: []
 
 tags:
+  - name: Autenticación
+    description: |
+      Registro, inicio de sesión (correo o Google), renovación y cierre de sesión (Dome).
+      El token de acceso es un JWT HS256 que dura 15 minutos (`expiraEn`, en segundos). El de refresco
+      es un texto aleatorio que dura 7 días, solo sirve una vez (cada renovación entrega uno nuevo y
+      revoca el anterior) y en el servidor solo se guarda su hash.
+  - name: Perfil y usuarios
+    description: Ver y editar el propio perfil, cambiar la foto y buscar a otras personas (Dome).
   - name: Tiempo real
     description: Presencia, estados de los mensajes, sincronización y autorización del WebSocket (Jeancarlo).
 
 paths:
+  /auth/registro:
+    post:
+      tags: [Autenticación]
+      summary: Crea una cuenta
+      description: |
+        El correo y el nombre de usuario se guardan en minúsculas. El rol no se elige: toda cuenta
+        nueva es USUARIO. No inicia sesión: después hay que llamar a /auth/login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, nombreUsuario, email, password]
+              properties:
+                nombre: { type: string, maxLength: 80, example: Doménica Villagómez }
+                nombreUsuario:
+                  type: string
+                  minLength: 3
+                  maxLength: 30
+                  pattern: '^[a-z0-9_.]+$'
+                  description: Letras sin tilde, números, punto o guion bajo. Debe ser único.
+                  example: dome
+                email: { type: string, format: email, maxLength: 255, example: dome@parley.test }
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 72
+                  description: Al menos una mayúscula y un número.
+                  example: Parley123
+      responses:
+        '201':
+          description: Cuenta creada. Nunca devuelve la contraseña.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '409':
+          description: El correo o el nombre de usuario ya pertenecen a otra cuenta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: El correo ya está registrado. }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Inicia sesión con correo y contraseña
+      description: |
+        Tras 5 intentos fallidos en 10 minutos, ese correo queda bloqueado 15 minutos contados desde
+        el quinto fallo (RNF-05). El quinto fallo ya responde 429 y mientras dura el bloqueo ni siquiera
+        se revisa la contraseña. Un inicio de sesión exitoso reinicia la cuenta. Lo que se bloquea es el
+        correo, no la IP. Cada intento queda en la bitácora (`login.exitoso`, `login.fallido`, `login.bloqueado`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: dome@parley.test }
+                password: { type: string, format: password, example: Parley123 }
+      responses:
+        '200':
+          description: Sesión iniciada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+        '401':
+          description: Correo o contraseña incorrectos. No dice cuál de los dos falló, para no revelar qué cuentas existen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: Correo o contraseña incorrectos. }
+        '403':
+          description: Las credenciales son correctas pero un administrador suspendió la cuenta. No cuenta como intento fallido.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: La cuenta está suspendida. }
+        '422': { $ref: '#/components/responses/Validacion' }
+        '429': { $ref: '#/components/responses/Bloqueada' }
+
+  /auth/refresh:
+    post:
+      tags: [Autenticación]
+      summary: Cambia un token de refresco por una sesión nueva
+      description: |
+        No pide el token de acceso: se usa justo cuando ese ya venció, y el token de refresco es la
+        credencial. api.js la llama sola ante un 401 y un minuto antes de que venza el token.
+        El token de refresco recibido queda revocado; si se vuelve a usar, responde 401.
+        Una cuenta suspendida no renueva y pierde su token.
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/TokenRefresco' }
+      responses:
+        '200':
+          description: Tokens nuevos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+        '401':
+          description: El token de refresco no existe, ya se usó, se revocó o venció. Hay que iniciar sesión otra vez.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: La sesión venció. Inicia sesión otra vez. }
+        '403':
+          description: La cuenta está suspendida.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      summary: Cierra la sesión de este dispositivo
+      description: |
+        Revoca el token de refresco recibido y solo ese: las sesiones de otros dispositivos siguen.
+        Es idempotente: si el token no existe o ya estaba revocado, también responde 204.
+        El token de acceso sigue siendo válido hasta que venza (máximo 15 minutos).
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/TokenRefresco' }
+      responses:
+        '204': { description: Sesión cerrada. }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /auth/google/redirect:
+    get:
+      tags: [Autenticación]
+      summary: Manda al navegador a iniciar sesión con Google (OAuth 2.0)
+      description: |
+        No es una llamada fetch: el navegador navega a esta dirección. Redirige a accounts.google.com
+        con los permisos `openid profile email`, y deja la cookie `parley_google_estado` (HttpOnly,
+        SameSite=Lax, 10 minutos, solo para /api/auth/google) con el valor `state` que Google devolverá,
+        para que el callback descarte enlaces armados por otra persona.
+      security: []
+      responses:
+        '302':
+          description: Redirección a Google.
+          headers:
+            Location: { schema: { type: string, format: uri }, description: URL de autorización de Google. }
+            Set-Cookie: { schema: { type: string }, description: 'parley_google_estado=<aleatorio>; HttpOnly; SameSite=Lax; Path=/api/auth/google' }
+
+  /auth/google/callback:
+    get:
+      tags: [Autenticación]
+      summary: Adonde vuelve el navegador después de Google
+      description: |
+        Es la URI de redirección registrada en Google Cloud Console (`GOOGLE_REDIRECT_URI`) y debe
+        coincidir exactamente. Solo se acepta si `state` coincide con la cookie. Si la cuenta de Google
+        no tiene el correo verificado, no entra. Si el correo ya tenía cuenta, se vincula; si no, se crea.
+        Siempre responde con una redirección y borra la cookie de estado.
+      security: []
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string }, description: Código de autorización que manda Google. }
+        - { name: state, in: query, required: false, schema: { type: string }, description: Debe ser el mismo de la cookie. }
+        - { name: error, in: query, required: false, schema: { type: string }, description: Lo manda Google si la persona canceló. }
+      responses:
+        '302':
+          description: |
+            - **Bien:** `/auth/google/retorno#tokenAcceso=…&tokenRefresco=…&usuario=<json>`. Los tokens van en el
+              fragmento (#) para que no viajen a ningún servidor; la página los guarda y lo borra de la barra
+              de direcciones. Lleva `Cache-Control: no-store`.
+            - **Falló:** `/login?aviso=google-cancelado` (la persona canceló), `google-suspendida` (cuenta
+              suspendida) o `google-error` (estado inválido, falta el código o Google no pudo verificar la cuenta).
+          headers:
+            Location: { schema: { type: string } }
+            Cache-Control: { schema: { type: string, example: no-store } }
+
+  /perfil:
+    get:
+      tags: [Perfil y usuarios]
+      summary: Perfil de quien tiene el token
+      responses:
+        '200':
+          description: Los datos de la propia cuenta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    put:
+      tags: [Perfil y usuarios]
+      summary: Edita el nombre, el mensaje de estado o el color del avatar
+      description: |
+        Solo cambia lo que llega; lo demás queda igual. El correo, el nombre de usuario y el rol no se
+        pueden cambiar por aquí: si llegan, se ignoran. Un `mensajeEstado` vacío o null borra el mensaje.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 80, example: Doménica Villagómez }
+                mensajeEstado: { type: [string, 'null'], maxLength: 140, example: En clase hasta las 5 }
+                colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+      responses:
+        '200':
+          description: El perfil ya actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /perfil/foto:
+    post:
+      tags: [Perfil y usuarios]
+      summary: Cambia la foto de perfil
+      description: |
+        Solo JPG, PNG o WebP de hasta 2 MB; se revisa el contenido, no solo la extensión (el SVG no entra).
+        El archivo se guarda con un nombre aleatorio, nunca con el que manda el navegador, y se sirve desde
+        `/storage/fotos/…` (requiere `php artisan storage:link`). Se borra la foto anterior si era propia;
+        la foto que vino de Google es una URL de afuera y no se toca.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto: { type: string, format: binary }
+      responses:
+        '200':
+          description: El perfil con la `fotoUrl` nueva.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /usuarios:
+    get:
+      tags: [Perfil y usuarios]
+      summary: Busca personas por nombre de usuario o correo
+      description: |
+        Coincidencia parcial sin distinguir mayúsculas (`%` y `_` se buscan como texto). Ordena por nombre de
+        usuario, devuelve hasta 20 y no incluye a quien pregunta ni a las cuentas suspendidas.
+        La usa el modal de nuevo chat y grupo. No devuelve el correo de nadie.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 50, example: da }
+      responses:
+        '200':
+          description: Sin coincidencias es una lista vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items: { $ref: '#/components/schemas/UsuarioPublico' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
   /broadcasting/auth:
     post:
       tags: [Tiempo real]
@@ -180,6 +450,15 @@ components:
       schema: { type: integer, minimum: 1 }
 
   requestBodies:
+    TokenRefresco:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [tokenRefresco]
+            properties:
+              tokenRefresco: { type: string, maxLength: 255, description: El que entregó /auth/login o la última renovación. }
     HastaSeq:
       required: true
       content:
@@ -191,6 +470,49 @@ components:
               hastaSeq: { type: integer, minimum: 1, example: 12 }
 
   schemas:
+    ColorAvatar:
+      type: string
+      enum: [limon, rosa, menta, cielo]
+      description: Color pastel de la mancha del avatar cuando no hay foto.
+
+    Usuario:
+      type: object
+      description: Los datos de la propia cuenta. A otras personas se les muestra UsuarioPublico (sin correo).
+      required: [id, nombre, nombreUsuario, email, rol, colorAvatar, fotoUrl, mensajeEstado]
+      properties:
+        id: { type: integer, example: 2 }
+        nombre: { type: string, example: Doménica Villagómez }
+        nombreUsuario: { type: string, example: dome }
+        email: { type: string, format: email, example: dome@parley.test }
+        rol: { type: string, enum: [USUARIO, ADMINISTRADOR] }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl:
+          type: [string, 'null']
+          description: Ruta propia (/storage/fotos/…) o URL de la foto de Google. null si no tiene.
+          example: /storage/fotos/Zq3k8.png
+        mensajeEstado: { type: [string, 'null'], maxLength: 140, example: En clase hasta las 5 }
+
+    UsuarioPublico:
+      type: object
+      description: Lo que ven las demás personas. No incluye correo ni rol.
+      required: [id, nombre, nombreUsuario, colorAvatar, fotoUrl]
+      properties:
+        id: { type: integer, example: 3 }
+        nombre: { type: string, example: Danny Ayuquina }
+        nombreUsuario: { type: string, example: danny }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl: { type: [string, 'null'] }
+
+    Sesion:
+      type: object
+      required: [tokenAcceso, tokenRefresco, tipo, expiraEn, usuario]
+      properties:
+        tokenAcceso: { type: string, description: 'JWT HS256 con sub, rol, iat y exp. Va en Authorization: Bearer.' }
+        tokenRefresco: { type: string, minLength: 64, maxLength: 64, description: 'Aleatorio y de un solo uso. Guardarlo y no mostrarlo.' }
+        tipo: { type: string, enum: [Bearer] }
+        expiraEn: { type: integer, description: Segundos de vida del token de acceso., example: 900 }
+        usuario: { $ref: '#/components/schemas/Usuario' }
+
     Presencia:
       type: object
       required: [usuarioId, enLinea, ultimaConexion]
@@ -222,6 +544,16 @@ components:
         traceId: { type: string }
 
   responses:
+    Bloqueada:
+      description: |
+        Demasiados intentos fallidos con ese correo. `Retry-After` dice cuántos segundos faltan
+        y el mensaje, cuántos minutos.
+      headers:
+        Retry-After: { schema: { type: integer, minimum: 1, example: 840 }, description: Segundos hasta poder intentar otra vez. }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { message: Demasiados intentos fallidos. Intenta de nuevo en 14 minutos. }
     Cursores:
       description: Cursores del usuario después de marcar.
       content:

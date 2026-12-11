@@ -159,7 +159,7 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 **Viernes 11**
 
 - [x] `test(auth): pruebas de JwtService, AuthService y del bloqueo`: cobertura de 70 % o más.
-- [ ] `docs(api): OpenAPI de autenticación, perfil y usuarios`
+- [x] `docs(api): OpenAPI de autenticación, perfil y usuarios`
 
 ### Danny: conversaciones, acceso y administración
 
