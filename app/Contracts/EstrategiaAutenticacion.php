@@ -11,6 +11,16 @@ use App\Models\User;
  */
 interface EstrategiaAutenticacion
 {
+    /** Cómo se llama la forma de entrar, para la bitácora: "correo" o "google". */
+    public function metodo(): string;
+
+    /**
+     * Con qué se cuentan los intentos fallidos (el correo escrito), o null si no hay nada que adivinar.
+     *
+     * @param  array<string, mixed>  $credenciales
+     */
+    public function identificador(array $credenciales): ?string;
+
     /**
      * @param  array<string, mixed>  $credenciales
      *

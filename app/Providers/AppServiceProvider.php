@@ -3,12 +3,15 @@
 namespace App\Providers;
 
 use App\Contracts\Autenticador;
+use App\Contracts\BitacoraAccesos;
 use App\Contracts\CerradorConexiones;
 use App\Contracts\ConsultaPresencia;
 use App\Contracts\CursoresRepositorio;
 use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
 use App\Contracts\FuentePresencia;
+use App\Contracts\IntentosLoginRepositorio;
+use App\Contracts\LimitadorLogin;
 use App\Contracts\MarcadorEstados;
 use App\Contracts\PendientesRepositorio;
 use App\Contracts\RefreshTokenRepositorio;
@@ -18,12 +21,15 @@ use App\Contracts\SincronizadorPresencia;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
 use App\Contracts\VigilanteTokens;
+use App\Repositories\BitacoraAccesosEloquent;
 use App\Repositories\CursoresRepositorioEloquent;
+use App\Repositories\IntentosLoginRepositorioEloquent;
 use App\Repositories\PendientesRepositorioEloquent;
 use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AuthService;
+use App\Services\BloqueoLoginService;
 use App\Services\ConexionesReverb;
 use App\Services\EstadosService;
 use App\Services\GuardJwt;
@@ -52,8 +58,11 @@ class AppServiceProvider extends ServiceProvider
 
         // Dome: identidad y cuentas
         Autenticador::class => AuthService::class,
+        BitacoraAccesos::class => BitacoraAccesosEloquent::class,
         DirectorioUsuarios::class => UsuarioService::class,
         EmisorTokens::class => JwtService::class,
+        IntentosLoginRepositorio::class => IntentosLoginRepositorioEloquent::class,
+        LimitadorLogin::class => BloqueoLoginService::class,
         RefreshTokenRepositorio::class => RefreshTokenRepositorioEloquent::class,
         UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 

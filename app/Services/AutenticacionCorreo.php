@@ -12,6 +12,16 @@ class AutenticacionCorreo implements EstrategiaAutenticacion
 {
     public function __construct(private readonly UsuarioRepositorio $usuarios) {}
 
+    public function metodo(): string
+    {
+        return 'correo';
+    }
+
+    public function identificador(array $credenciales): ?string
+    {
+        return mb_strtolower($credenciales['email']);
+    }
+
     public function autenticar(array $credenciales): User
     {
         $usuario = $this->usuarios->buscarPorEmail($credenciales['email']);

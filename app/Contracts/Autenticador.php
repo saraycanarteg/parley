@@ -3,6 +3,7 @@
 namespace App\Contracts;
 
 use App\Exceptions\Auth\CredencialesInvalidas;
+use App\Exceptions\Auth\CuentaBloqueada;
 use App\Exceptions\Auth\CuentaDuplicada;
 use App\Exceptions\Auth\CuentaSuspendida;
 use App\Exceptions\Auth\SesionVencida;
@@ -23,7 +24,7 @@ interface Autenticador
      * @param  array<string, mixed>  $credenciales
      * @return array{usuario: User, tokenAcceso: string, tokenRefresco: string, expiraEn: int}
      *
-     * @throws CredencialesInvalidas|CuentaSuspendida
+     * @throws CredencialesInvalidas|CuentaBloqueada|CuentaSuspendida
      */
     public function iniciarSesion(EstrategiaAutenticacion $estrategia, array $credenciales, ?string $ip, ?string $userAgent): array;
 
