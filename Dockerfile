@@ -9,6 +9,10 @@ RUN apt-get update \
 # PCOV mide la cobertura de las pruebas (RNF-10)
 RUN pecl install pcov && docker-php-ext-enable pcov
 
+# Jeancarlo: bucle de eventos ev para Reverb. Sin él, ReactPHP usa stream_select, que no pasa de
+# 1 024 descriptores (FD_SETSIZE) y el servidor cae con "Too many open files" (RNF-01, 1 000 conexiones)
+RUN pecl install ev && docker-php-ext-enable ev
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1
 

@@ -34,7 +34,15 @@ services:
     build: .
     volumes:
       - .:/var/www/html
-    command: php artisan reverb:start --host=0.0.0.0 --port=8080 --debug
+    # Jeancarlo: sin --debug. Ese modo pinta cada frame en consola y retiene memoria: con 500
+    # conexiones y 100 mensajes/s Reverb agotó incluso 512 MB y se cayó (docs/pruebas-carga.md).
+    # Para depurar a mano: docker compose run --rm --service-ports reverb php artisan reverb:start --host=0.0.0.0 --debug
+    command: php artisan reverb:start --host=0.0.0.0 --port=8080
+    # Jeancarlo: cada conexión es un descriptor; el límite por defecto (1 024) no alcanza para RNF-01
+    ulimits:
+      nofile:
+        soft: 10000
+        hard: 10000
     ports:
       - "8080:8080"
     depends_on:
