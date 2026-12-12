@@ -113,8 +113,8 @@ class BusquedaMensajesTest extends TestCase
 
     public function test_valida_el_texto(): void
     {
-        $this->buscar($this->ana, 'a')->assertUnprocessable()->assertJsonValidationErrors('q');
-        $this->buscar($this->ana, str_repeat('a', 101))->assertUnprocessable()->assertJsonValidationErrors('q');
+        $this->buscar($this->ana, 'a')->assertUnprocessable()->assertJsonValidationErrors('q', 'errores');
+        $this->buscar($this->ana, str_repeat('a', 101))->assertUnprocessable()->assertJsonValidationErrors('q', 'errores');
     }
 
     public function test_solo_palabras_vacias_no_encuentra_nada(): void

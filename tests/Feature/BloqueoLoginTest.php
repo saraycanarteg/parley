@@ -63,7 +63,7 @@ class BloqueoLoginTest extends TestCase
         $this->entrar(password: 'Incorrecta1')
             ->assertStatus(429)
             ->assertHeader('Retry-After', '900')
-            ->assertJson(['message' => 'Demasiados intentos fallidos. Intenta de nuevo en 15 minutos.']);
+            ->assertJson(['mensaje' => 'Demasiados intentos fallidos. Intenta de nuevo en 15 minutos.']);
     }
 
     public function test_bloqueado_no_entra_ni_con_la_clave_correcta(): void
@@ -84,11 +84,11 @@ class BloqueoLoginTest extends TestCase
         $this->entrar()
             ->assertStatus(429)
             ->assertHeader('Retry-After', '300')
-            ->assertJson(['message' => 'Demasiados intentos fallidos. Intenta de nuevo en 5 minutos.']);
+            ->assertJson(['mensaje' => 'Demasiados intentos fallidos. Intenta de nuevo en 5 minutos.']);
 
         $this->travel(4)->minutes();
         $this->travel(30)->seconds();
-        $this->entrar()->assertJson(['message' => 'Demasiados intentos fallidos. Intenta de nuevo en 1 minuto.']);
+        $this->entrar()->assertJson(['mensaje' => 'Demasiados intentos fallidos. Intenta de nuevo en 1 minuto.']);
     }
 
     public function test_pasados_15_minutos_vuelve_a_entrar(): void

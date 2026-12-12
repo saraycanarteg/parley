@@ -81,7 +81,7 @@ class LoginTest extends TestCase
 
         $this->entrar(password: 'Otra12345')
             ->assertUnauthorized()
-            ->assertJson(['message' => 'Correo o contraseña incorrectos.']);
+            ->assertJson(['mensaje' => 'Correo o contraseña incorrectos.']);
 
         $this->assertDatabaseCount('refresh_tokens', 0);
     }
@@ -90,7 +90,7 @@ class LoginTest extends TestCase
     {
         $this->entrar('nadie@parley.test')
             ->assertUnauthorized()
-            ->assertJson(['message' => 'Correo o contraseña incorrectos.']);
+            ->assertJson(['mensaje' => 'Correo o contraseña incorrectos.']);
     }
 
     public function test_una_cuenta_sin_contrasena_no_entra_con_correo(): void
@@ -106,7 +106,7 @@ class LoginTest extends TestCase
 
         $this->entrar()
             ->assertForbidden()
-            ->assertJson(['message' => 'La cuenta está suspendida.']);
+            ->assertJson(['mensaje' => 'La cuenta está suspendida.']);
 
         $this->assertDatabaseCount('refresh_tokens', 0);
     }
@@ -122,6 +122,6 @@ class LoginTest extends TestCase
     {
         $this->postJson('/api/auth/login', ['email' => 'no-es-correo'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['email', 'password']);
+            ->assertJsonValidationErrors(['email', 'password'], 'errores');
     }
 }

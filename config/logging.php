@@ -131,6 +131,15 @@ return [
             'handler' => NullHandler::class,
         ],
 
+        // Danny: log de la app (errores 5xx y bitácora). Cada línea lleva el traceId de la petición.
+        'parley' => [
+            'driver' => 'daily',
+            'path' => storage_path('logs/parley.log'),
+            'level' => env('LOG_LEVEL', 'debug'),
+            'days' => env('LOG_DAILY_DAYS', 14),
+            'replace_placeholders' => true,
+        ],
+
         'emergency' => [
             'path' => storage_path('logs/laravel.log'),
         ],
