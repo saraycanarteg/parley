@@ -77,6 +77,24 @@ Los cursores nunca retroceden. Si llega un aviso atrasado, el cliente se queda c
 
 Sus payloads los documenta cada dueño en esta sección.
 
+#### `mensaje.nuevo` (Saray)
+
+Se difunde después del commit de `POST /api/conversaciones/{id}/mensajes`, al canal personal de cada participante activo (también al del emisor, para sus otros dispositivos). Va con `toOthers()`: el socket que envió (`X-Socket-ID`) no lo recibe, porque ya tiene el ACK. Si es un reintento con el mismo `clientMessageId`, no se difunde otra vez.
+
+```json
+{
+  "id": 8,
+  "conversacionId": 1,
+  "seq": 4,
+  "emisorId": 1,
+  "clientMessageId": "19062f08-a32b-4ccb-83e9-76a5da1f2144",
+  "contenido": "Hola, ¿cómo vas?",
+  "creadoEn": "2026-12-10T15:30:45.123Z"
+}
+```
+
+Es la misma forma del ACK, del historial y de `/api/sync`. El cliente inserta por `seq` y descarta el que ya tiene (`chat.js`); si `emisorId` es el propio, confirma la burbuja con ese `clientMessageId`.
+
 ## 4. Eventos del cliente (whispers)
 
 Van de navegador a navegador por Reverb, sin pasar por Laravel ni guardarse. Reverb solo los acepta de miembros del canal (`accept_client_events_from: members`).
