@@ -155,15 +155,20 @@ function registrar(mensaje) {
     pintar();
 }
 
+/** Abre el chat. La promesa termina cuando cargó su primera página de mensajes. */
 function abrir(id) {
     const conversacion = conversaciones.get(id);
-    if (!conversacion) return;
+    if (!conversacion) return Promise.resolve();
 
     conversacion.noLeidos = 0;
-    chat.abrir(conversacion);
+    const carga = chat.abrir(conversacion);
     history.replaceState(null, '', `#c=${id}`);
     pintar();
+
+    return carga;
 }
+
+export const listaChats = { abrir };
 
 if (pantalla && sesion.token()) {
     lista.addEventListener('click', (evento) => {

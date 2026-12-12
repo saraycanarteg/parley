@@ -6,6 +6,7 @@ use App\Contracts\Autenticador;
 use App\Contracts\Bandeja;
 use App\Contracts\BandejaRepositorio;
 use App\Contracts\BitacoraAccesos;
+use App\Contracts\BuscadorRepositorio;
 use App\Contracts\CerradorConexiones;
 use App\Contracts\ConsultaPresencia;
 use App\Contracts\CursoresRepositorio;
@@ -29,6 +30,7 @@ use App\Contracts\VerificadorSalud;
 use App\Contracts\VigilanteTokens;
 use App\Repositories\BandejaRepositorioEloquent;
 use App\Repositories\BitacoraAccesosEloquent;
+use App\Repositories\BuscadorRepositorioPostgres;
 use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\IntentosLoginRepositorioEloquent;
 use App\Repositories\MensajeRepositorioEloquent;
@@ -70,6 +72,7 @@ class AppServiceProvider extends ServiceProvider
         // Saray: base y mensajes
         Bandeja::class => BandejaService::class,
         BandejaRepositorio::class => BandejaRepositorioEloquent::class,
+        BuscadorRepositorio::class => BuscadorRepositorioPostgres::class,
         Mensajeria::class => MensajeService::class,
         MensajeRepositorio::class => MensajeRepositorioEloquent::class,
         VerificadorSalud::class => SaludService::class,

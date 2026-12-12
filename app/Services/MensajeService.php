@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Contracts\BuscadorRepositorio;
 use App\Contracts\MensajeRepositorio;
 use App\Contracts\Mensajeria;
 use App\Events\MensajeNuevo;
@@ -16,6 +17,7 @@ use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\LostConnectionDetector;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
 use PDOException;
 
 /**
@@ -28,8 +30,11 @@ class MensajeService implements Mensajeria
 {
     public const POR_PAGINA = 50;
 
+    public const MAXIMO_RESULTADOS = 30;
+
     public function __construct(
         private readonly MensajeRepositorio $mensajes,
+        private readonly BuscadorRepositorio $buscador,
         private readonly ConnectionInterface $db,
     ) {}
 
@@ -82,6 +87,23 @@ class MensajeService implements Mensajeria
                     'leidoHastaSeq' => $p->leido_hasta_seq,
                 ])->values()->all(),
         ];
+    }
+
+    public function buscar(User $usuario, string $texto): array
+    {
+        return $this->buscador->buscar($usuario->id, $texto, self::MAXIMO_RESULTADOS)
+            ->map(fn (object $fila) => [
+                'id' => (int) $fila->id,
+                'conversacionId' => (int) $fila->conversacion_id,
+                'conversacionNombre' => $fila->tipo === 'INDIVIDUAL' ? ($fila->otro_nombre ?? 'Chat') : $fila->grupo_nombre,
+                'tipo' => $fila->tipo,
+                'seq' => (int) $fila->seq,
+                'emisorId' => (int) $fila->emisor_id,
+                'emisorNombre' => $fila->emisor_nombre,
+                // Las coincidencias van entre \u0002 y \u0003 (ver BuscadorRepositorioPostgres)
+                'fragmento' => $fila->fragmento,
+                'creadoEn' => Carbon::parse($fila->created_at, 'UTC')->toIso8601ZuluString('millisecond'),
+            ])->values()->all();
     }
 
     private function exigirParticipante(User $usuario, int $conversacionId): void

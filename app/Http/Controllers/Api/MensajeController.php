@@ -43,4 +43,19 @@ class MensajeController extends Controller
             $this->mensajeria->historial($request->user(), $conversacion, $antesDeSeq === null ? null : (int) $antesDeSeq),
         );
     }
+
+    /** GET /api/mensajes/buscar?q=: búsqueda por palabra clave en los chats del usuario. */
+    public function buscar(Request $request): JsonResponse
+    {
+        $texto = $request->validate(
+            ['q' => ['required', 'string', 'min:2', 'max:100']],
+            [
+                'q.required' => 'Escribe qué quieres buscar.',
+                'q.min' => 'Escribe al menos 2 caracteres.',
+                'q.max' => 'Usa como máximo 100 caracteres.',
+            ],
+        )['q'];
+
+        return response()->json(['resultados' => $this->mensajeria->buscar($request->user(), $texto)]);
+    }
 }

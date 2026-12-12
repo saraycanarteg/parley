@@ -2,6 +2,7 @@
 //
 //   chat.abrir(conversacion);   // { id, tipo, nombre, otroUsuario, ultimoSeq } como llega de GET /conversaciones
 //   chat.abierta();             // id de la conversación abierta, o null
+//   chat.irA(seq);              // lleva hasta ese mensaje (por ejemplo, desde la búsqueda)
 //
 // Al abrir se pide la última página del historial (GET /conversaciones/{id}/mensajes) y, al subir
 // hasta arriba, las anteriores con ?antesDeSeq=. Entre días distintos va un separador de fecha.
@@ -40,6 +41,7 @@ let porClientId = new Map(); // "emisorId:clientMessageId" -> <li>, también los
 let participantes = new Map(); // usuarioId -> { nombre, ... } del chat abierto
 let hayMas = false; // quedan mensajes más atrás
 let cargandoAnteriores = null;
+let cargaInicial = Promise.resolve();
 
 const yo = () => sesion.usuario()?.id;
 const escritorio = () => window.matchMedia('(min-width: 768px)').matches;
@@ -431,7 +433,7 @@ function abrir(conversacion) {
 
     if (abierta?.id === conversacion.id) {
         marcarVistos();
-        return;
+        return cargaInicial;
     }
 
     if (abierta) {
@@ -455,16 +457,37 @@ function abrir(conversacion) {
     realtime.escucharConversacion(conversacion.id);
     realtime.emitir('chat.abierto', { conversacionId: conversacion.id });
 
-    cargarHistorial(conversacion);
+    cargaInicial = cargarHistorial(conversacion);
 
     // En el celular el teclado taparía la conversación: ahí se enfoca solo al tocar el campo
     if (escritorio()) campo.focus();
+
+    return cargaInicial;
+}
+
+const MAXIMO_PAGINAS_HACIA_ATRAS = 20;
+
+/** Carga páginas anteriores hasta tener el mensaje, lo centra y lo marca un momento. */
+async function irA(seq) {
+    await cargaInicial;
+
+    for (let i = 0; i < MAXIMO_PAGINAS_HACIA_ATRAS && !porSeq.has(seq) && hayMas; i++) {
+        await cargarAnteriores();
+    }
+
+    const burbuja = porSeq.get(seq)?.querySelector('[data-burbuja]');
+    if (!burbuja) return;
+
+    burbuja.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    burbuja.classList.add('ring-2', 'ring-tinta', 'ring-offset-2');
+    setTimeout(() => burbuja.classList.remove('ring-2', 'ring-tinta', 'ring-offset-2'), 2000);
 }
 
 export const chat = {
     abrir,
     abierta: () => abierta?.id ?? null,
     aLaVista: chatALaVista,
+    irA,
     ultimoSeq,
 };
 

@@ -31,14 +31,31 @@
             </nav>
         </header>
 
-        <div class="flex items-center justify-between px-5 pt-3 pb-2">
+        {{-- Búsqueda de mensajes: mientras hay texto, los resultados reemplazan a la lista --}}
+        <form data-buscador role="search" class="px-5 pb-1" novalidate>
+            <label for="buscar-mensajes" class="sr-only">Buscar en tus mensajes</label>
+            <div class="flex items-center gap-2 rounded-full border border-borde bg-papel px-4 text-gris focus-within:border-tinta">
+                <x-icono nombre="buscar" class="size-4 shrink-0" />
+                <input id="buscar-mensajes" name="q" type="search" maxlength="100" autocomplete="off" placeholder="Buscar mensajes…" class="h-10 min-w-0 flex-1 bg-transparent text-pequeno font-normal text-tinta outline-none placeholder:text-gris">
+            </div>
+        </form>
+
+        <div data-solo-lista class="flex items-center justify-between px-5 pt-3 pb-2">
             <h2 class="etiqueta text-gris">Conversaciones</h2>
             {{-- Danny: aquí va el botón del modal de nuevo chat y nuevo grupo --}}
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
-            <p data-lista-estado class="px-2 py-6 text-center text-pequeno text-gris">Cargando tus conversaciones…</p>
-            <ul data-lista-chats class="flex flex-col gap-1"></ul>
+            <div data-solo-lista>
+                <p data-lista-estado class="px-2 py-6 text-center text-pequeno text-gris">Cargando tus conversaciones…</p>
+                <ul data-lista-chats class="flex flex-col gap-1"></ul>
+            </div>
+
+            <div data-zona-busqueda aria-live="polite" class="pt-3" hidden>
+                <h2 class="etiqueta px-2 pb-2 text-gris">Mensajes encontrados</h2>
+                <p data-busqueda-estado class="px-2 py-6 text-center text-pequeno text-gris"></p>
+                <ul data-resultados class="flex flex-col gap-1.5"></ul>
+            </div>
         </div>
     </aside>
 

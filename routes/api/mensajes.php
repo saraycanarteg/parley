@@ -16,4 +16,6 @@ Route::middleware('auth:jwt')->group(function () {
         ->middleware('throttle:mensajes');
 
     Route::get('/conversaciones/{conversacion}/mensajes', [MensajeController::class, 'historial'])->whereNumber('conversacion');
+
+    Route::get('/mensajes/buscar', [MensajeController::class, 'buscar']);
 });

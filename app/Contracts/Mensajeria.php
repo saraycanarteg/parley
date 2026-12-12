@@ -22,4 +22,11 @@ interface Mensajeria
      * @return array{mensajes: list<array<string, mixed>>, hayMas: bool, participantes: list<array<string, mixed>>}
      */
     public function historial(User $usuario, int $conversacionId, ?int $antesDeSeq): array;
+
+    /**
+     * Hasta 30 mensajes de los chats del usuario con esas palabras, del más reciente al más antiguo.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function buscar(User $usuario, string $texto): array;
 }
