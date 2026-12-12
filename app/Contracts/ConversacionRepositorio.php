@@ -42,6 +42,30 @@ interface ConversacionRepositorio
     /** La conversación con sus participantes activos (y sus usuarios), o null si no existe. */
     public function conParticipantes(int $conversacionId): ?Conversacion;
 
+    /**
+     * Bloquea la fila de la conversación hasta el fin de la transacción (lockForUpdate), para que dos
+     * cambios de participantes del mismo grupo no se pisen. Devuelve null si no existe.
+     */
+    public function bloquear(int $conversacionId): ?Conversacion;
+
+    /**
+     * Agrega a quienes no están y reincorpora a quienes habían salido. Sus cursores empiezan en el
+     * último seq: así los mensajes viejos no les cuentan como no leídos ni bajan los ticks de los
+     * demás. Debe llamarse dentro de una transacción, con la conversación bloqueada.
+     *
+     * @param  list<int>  $usuarioIds
+     * @return list<int> los que entraron (sin los que ya estaban)
+     */
+    public function incorporar(int $conversacionId, array $usuarioIds): array;
+
+    /** Marca la salida (salio_en). Devuelve false si no estaba en la conversación. */
+    public function marcarSalida(int $conversacionId, int $usuarioId): bool;
+
+    public function cambiarCreador(int $conversacionId, int $usuarioId): void;
+
+    /** El participante activo más antiguo (para heredar el grupo), o null si no queda nadie. */
+    public function participanteMasAntiguo(int $conversacionId): ?int;
+
     /** @return list<int> ids de quienes siguen en la conversación */
     public function participantesActivos(int $conversacionId): array;
 }

@@ -9,7 +9,10 @@ use App\Contracts\UsuarioRepositorio;
 use App\Events\ConversacionActualizada;
 use App\Exceptions\Conversaciones\AccesoDenegado;
 use App\Exceptions\Conversaciones\ChatConUnoMismo;
+use App\Exceptions\Conversaciones\NoEsGrupo;
+use App\Exceptions\Conversaciones\NoEsMiembro;
 use App\Exceptions\Conversaciones\ParticipantesInsuficientes;
+use App\Exceptions\Conversaciones\RetirarseASiMismo;
 use App\Exceptions\Conversaciones\UsuarioNoDisponible;
 use App\Exceptions\TiempoReal\ConversacionNoEncontrada;
 use App\Exceptions\TiempoReal\NoEsParticipante;
@@ -111,6 +114,124 @@ class ConversacionesService implements ConversacionService
         $this->exigir('ver', $usuario, $conversacionId);
 
         return $this->detalle($conversacionId, $usuario);
+    }
+
+    public function agregarParticipantes(User $creador, int $grupoId, array $usuarioIds): array
+    {
+        $this->exigirGrupo($creador, $grupoId, 'administrar');
+
+        $nuevos = array_values(array_diff(array_unique($usuarioIds), [$creador->id]));
+
+        if (count($this->conversaciones->usuariosActivos($nuevos)) !== count($nuevos)) {
+            throw new UsuarioNoDisponible;
+        }
+
+        $entraron = $this->db->transaction(function () use ($grupoId, $nuevos) {
+            $this->conversaciones->bloquear($grupoId);
+
+            return $this->conversaciones->incorporar($grupoId, $nuevos);
+        });
+
+        // Si todos ya estaban, no cambió nada y no hay nada que avisar
+        if ($entraron !== []) {
+            $this->bitacora->info('grupo.participantes_agregados', 'Agregó personas al grupo', $creador->id, [
+                'conversacionId' => $grupoId,
+                'usuarioIds' => $entraron,
+            ]);
+            $this->avisar(new ConversacionActualizada(
+                $grupoId,
+                ConversacionActualizada::PARTICIPANTES_AGREGADOS,
+                $this->conversaciones->participantesActivos($grupoId),
+                $entraron,
+            ));
+        }
+
+        return $this->detalle($grupoId, $creador);
+    }
+
+    public function retirarParticipante(User $creador, int $grupoId, int $usuarioId): array
+    {
+        $this->exigirGrupo($creador, $grupoId, 'administrar');
+
+        if ($usuarioId === $creador->id) {
+            throw new RetirarseASiMismo;
+        }
+
+        $this->db->transaction(function () use ($grupoId, $usuarioId) {
+            $this->conversaciones->bloquear($grupoId);
+
+            if (! $this->conversaciones->marcarSalida($grupoId, $usuarioId)) {
+                throw new NoEsMiembro;
+            }
+        });
+
+        $this->bitacora->info('grupo.participante_retirado', 'Retiró a una persona del grupo', $creador->id, [
+            'conversacionId' => $grupoId,
+            'usuarioId' => $usuarioId,
+        ]);
+
+        // También a quien retiraron: así el grupo desaparece de su lista
+        $this->avisar(new ConversacionActualizada(
+            $grupoId,
+            ConversacionActualizada::PARTICIPANTE_RETIRADO,
+            [...$this->conversaciones->participantesActivos($grupoId), $usuarioId],
+            [$usuarioId],
+        ));
+
+        return $this->detalle($grupoId, $creador);
+    }
+
+    public function salir(User $usuario, int $grupoId): void
+    {
+        $this->exigirGrupo($usuario, $grupoId, 'ver');
+
+        $nuevoCreador = $this->db->transaction(function () use ($usuario, $grupoId) {
+            $grupo = $this->conversaciones->bloquear($grupoId);
+
+            if (! $this->conversaciones->marcarSalida($grupoId, $usuario->id)) {
+                throw new NoEsParticipante; // otra pestaña ya lo sacó
+            }
+
+            // Si se va el creador, el grupo pasa a quien lleva más tiempo en él
+            if ($grupo->creador_id !== $usuario->id) {
+                return null;
+            }
+
+            $heredero = $this->conversaciones->participanteMasAntiguo($grupoId);
+
+            if ($heredero !== null) {
+                $this->conversaciones->cambiarCreador($grupoId, $heredero);
+            }
+
+            return $heredero;
+        });
+
+        $this->bitacora->info('grupo.salida', 'Salió del grupo', $usuario->id, array_filter([
+            'conversacionId' => $grupoId,
+            'nuevoCreadorId' => $nuevoCreador,
+        ], fn ($valor) => $valor !== null));
+
+        $this->avisar(new ConversacionActualizada(
+            $grupoId,
+            ConversacionActualizada::PARTICIPANTE_SALIO,
+            [...$this->conversaciones->participantesActivos($grupoId), $usuario->id],
+            [$usuario->id],
+        ));
+    }
+
+    /**
+     * Como exigir(), y además la conversación tiene que ser un grupo. Primero se revisa que participe:
+     * así quien no está en la conversación no se entera de si es un grupo o un chat.
+     */
+    private function exigirGrupo(User $usuario, int $grupoId, string $permiso): Conversacion
+    {
+        $conversacion = $this->exigir('ver', $usuario, $grupoId);
+
+        if (! $conversacion->esGrupo()) {
+            throw new NoEsGrupo;
+        }
+
+        return $permiso === 'ver' ? $conversacion : $this->exigir($permiso, $usuario, $grupoId);
     }
 
     /**
