@@ -13,6 +13,12 @@ class BloqueoLoginTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const EMAIL = 'ana@parley.test';
+
+    private const EMAIL_AJENO = 'nadie@parley.test';
+
+    private const IP = '127.0.0.1';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -20,18 +26,18 @@ class BloqueoLoginTest extends TestCase
         $this->freezeSecond();
     }
 
-    private function usuario(string $email = 'ana@parley.test'): User
+    private function usuario(string $email = self::EMAIL): User
     {
         return User::factory()->create(['email' => $email]);
     }
 
     /** La contraseña de la factory es Parley123. */
-    private function entrar(string $email = 'ana@parley.test', string $password = 'Parley123')
+    private function entrar(string $email = self::EMAIL, string $password = 'Parley123')
     {
         return $this->postJson('/api/auth/login', ['email' => $email, 'password' => $password]);
     }
 
-    private function fallar(int $veces, string $email = 'ana@parley.test'): void
+    private function fallar(int $veces, string $email = self::EMAIL): void
     {
         for ($i = 0; $i < $veces; $i++) {
             $this->entrar($email, 'Incorrecta1');
@@ -177,9 +183,9 @@ class BloqueoLoginTest extends TestCase
 
     public function test_un_correo_que_no_existe_se_bloquea_igual(): void
     {
-        $this->fallar(5, 'nadie@parley.test');
+        $this->fallar(5, self::EMAIL_AJENO);
 
-        $this->entrar('nadie@parley.test')->assertStatus(429);
+        $this->entrar(self::EMAIL_AJENO)->assertStatus(429);
     }
 
     public function test_el_correo_no_distingue_mayusculas(): void
@@ -197,7 +203,7 @@ class BloqueoLoginTest extends TestCase
         $this->usuario();
 
         for ($i = 0; $i < 6; $i++) {
-            $this->postJson('/api/auth/login', ['email' => 'ana@parley.test'])->assertUnprocessable();
+            $this->postJson('/api/auth/login', ['email' => self::EMAIL])->assertUnprocessable();
         }
 
         $this->entrar()->assertOk();
@@ -211,13 +217,13 @@ class BloqueoLoginTest extends TestCase
         $this->fallar(1);
         $this->entrar();
 
-        $this->assertDatabaseHas('intentos_login', ['identificador' => 'ana@parley.test', 'exitoso' => false, 'ip' => '127.0.0.1']);
-        $this->assertDatabaseHas('intentos_login', ['identificador' => 'ana@parley.test', 'exitoso' => true, 'ip' => '127.0.0.1']);
+        $this->assertDatabaseHas('intentos_login', ['identificador' => self::EMAIL, 'exitoso' => false, 'ip' => self::IP]);
+        $this->assertDatabaseHas('intentos_login', ['identificador' => self::EMAIL, 'exitoso' => true, 'ip' => self::IP]);
     }
 
     public function test_una_cuenta_suspendida_no_cuenta_para_el_bloqueo(): void
     {
-        User::factory()->suspendido()->create(['email' => 'ana@parley.test']);
+        User::factory()->suspendido()->create(['email' => self::EMAIL]);
 
         for ($i = 0; $i < 6; $i++) {
             $this->entrar()->assertForbidden();
@@ -235,19 +241,19 @@ class BloqueoLoginTest extends TestCase
         $evento = EventoSistema::where('tipo', 'login.exitoso')->sole();
         $this->assertSame('INFO', $evento->nivel->value);
         $this->assertSame($usuario->id, $evento->user_id);
-        $this->assertSame('127.0.0.1', $evento->ip);
+        $this->assertSame(self::IP, $evento->ip);
         $this->assertSame(['metodo' => 'correo'], $evento->datos);
     }
 
     public function test_cada_fallo_queda_en_la_bitacora_con_el_correo_que_se_intento(): void
     {
-        $this->fallar(2, 'nadie@parley.test');
+        $this->fallar(2, self::EMAIL_AJENO);
 
         $eventos = EventoSistema::where('tipo', 'login.fallido')->get();
         $this->assertCount(2, $eventos);
         $this->assertSame('ADVERTENCIA', $eventos[0]->nivel->value);
         // jsonb no conserva el orden de las claves
-        $this->assertEquals(['identificador' => 'nadie@parley.test', 'motivo' => 'credenciales'], $eventos[0]->datos);
+        $this->assertEquals(['identificador' => self::EMAIL_AJENO, 'motivo' => 'credenciales'], $eventos[0]->datos);
         $this->assertNull($eventos[0]->user_id);
     }
 
@@ -260,13 +266,13 @@ class BloqueoLoginTest extends TestCase
 
         $evento = EventoSistema::where('tipo', 'login.bloqueado')->sole();
         $this->assertSame('ERROR', $evento->nivel->value);
-        $this->assertSame('ana@parley.test', $evento->datos['identificador']);
+        $this->assertSame(self::EMAIL, $evento->datos['identificador']);
         $this->assertSame(now()->addMinutes(15)->toIso8601String(), $evento->datos['hasta']);
     }
 
     public function test_una_cuenta_suspendida_queda_en_la_bitacora_como_fallida(): void
     {
-        $usuario = User::factory()->suspendido()->create(['email' => 'ana@parley.test']);
+        $usuario = User::factory()->suspendido()->create(['email' => self::EMAIL]);
 
         $this->entrar()->assertForbidden();
 

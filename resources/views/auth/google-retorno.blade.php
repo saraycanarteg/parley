@@ -10,7 +10,7 @@
 
 @section('formulario')
     <div id="retorno-google" class="flex flex-col gap-4">
-        <p data-retorno-espera role="status" class="text-cuerpo">Entrando con Google…</p>
+        <output data-retorno-espera class="block text-cuerpo">Entrando con Google…</output>
 
         <p data-retorno-error role="alert" class="rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden>
             No pudimos terminar el inicio de sesión con Google.

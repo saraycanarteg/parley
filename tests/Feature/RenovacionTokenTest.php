@@ -12,6 +12,10 @@ class RenovacionTokenTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const EMAIL = 'ana@parley.test';
+
+    private const RUTA_LOGOUT = '/api/auth/logout';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -21,7 +25,7 @@ class RenovacionTokenTest extends TestCase
     /** Inicia sesión y devuelve la respuesta completa del login. */
     private function sesion(?User $usuario = null): array
     {
-        $usuario ??= User::factory()->create(['email' => 'ana@parley.test']);
+        $usuario ??= User::factory()->create(['email' => self::EMAIL]);
 
         return $this->postJson('/api/auth/login', ['email' => $usuario->email, 'password' => 'Parley123'])->json();
     }
@@ -125,7 +129,7 @@ class RenovacionTokenTest extends TestCase
 
     public function test_una_cuenta_suspendida_no_renueva_y_pierde_el_token(): void
     {
-        $usuario = User::factory()->create(['email' => 'ana@parley.test']);
+        $usuario = User::factory()->create(['email' => self::EMAIL]);
         $inicial = $this->sesion($usuario);
         $usuario->forceFill(['suspendido_en' => now()])->save();
 
@@ -164,7 +168,7 @@ class RenovacionTokenTest extends TestCase
     {
         $inicial = $this->sesion();
 
-        $this->postJson('/api/auth/logout', ['tokenRefresco' => $inicial['tokenRefresco']])->assertNoContent();
+        $this->postJson(self::RUTA_LOGOUT, ['tokenRefresco' => $inicial['tokenRefresco']])->assertNoContent();
 
         $this->assertNotNull(RefreshToken::sole()->revocado_en);
         $this->renovar($inicial['tokenRefresco'])->assertUnauthorized();
@@ -172,11 +176,11 @@ class RenovacionTokenTest extends TestCase
 
     public function test_cerrar_sesion_solo_revoca_ese_dispositivo(): void
     {
-        $usuario = User::factory()->create(['email' => 'ana@parley.test']);
+        $usuario = User::factory()->create(['email' => self::EMAIL]);
         $celular = $this->sesion($usuario);
         $laptop = $this->sesion($usuario);
 
-        $this->postJson('/api/auth/logout', ['tokenRefresco' => $celular['tokenRefresco']])->assertNoContent();
+        $this->postJson(self::RUTA_LOGOUT, ['tokenRefresco' => $celular['tokenRefresco']])->assertNoContent();
 
         $this->renovar($laptop['tokenRefresco'])->assertOk();
     }
@@ -185,13 +189,13 @@ class RenovacionTokenTest extends TestCase
     {
         $inicial = $this->sesion();
 
-        $this->postJson('/api/auth/logout', ['tokenRefresco' => $inicial['tokenRefresco']])->assertNoContent();
-        $this->postJson('/api/auth/logout', ['tokenRefresco' => $inicial['tokenRefresco']])->assertNoContent();
-        $this->postJson('/api/auth/logout', ['tokenRefresco' => Str::random(64)])->assertNoContent();
+        $this->postJson(self::RUTA_LOGOUT, ['tokenRefresco' => $inicial['tokenRefresco']])->assertNoContent();
+        $this->postJson(self::RUTA_LOGOUT, ['tokenRefresco' => $inicial['tokenRefresco']])->assertNoContent();
+        $this->postJson(self::RUTA_LOGOUT, ['tokenRefresco' => Str::random(64)])->assertNoContent();
     }
 
     public function test_cerrar_sesion_pide_el_token_de_refresco(): void
     {
-        $this->postJson('/api/auth/logout', [])->assertUnprocessable()->assertJsonValidationErrors('tokenRefresco');
+        $this->postJson(self::RUTA_LOGOUT, [])->assertUnprocessable()->assertJsonValidationErrors('tokenRefresco');
     }
 }

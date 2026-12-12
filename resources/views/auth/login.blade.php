@@ -11,15 +11,15 @@
     --}}
     <form id="form-login" method="post" novalidate class="flex flex-col gap-4">
         {{-- auth.js muestra el que pida ?aviso= en la URL --}}
-        <p data-aviso="registrado" role="status" class="rounded-campo bg-menta px-4 py-3 text-pequeno font-normal" hidden>
+        <output data-aviso="registrado" class="block rounded-campo bg-menta px-4 py-3 text-pequeno font-normal" hidden>
             Tu cuenta está lista. Inicia sesión.
-        </p>
-        <p data-aviso="vencida" role="status" class="rounded-campo bg-limon px-4 py-3 text-pequeno font-normal" hidden>
+        </output>
+        <output data-aviso="vencida" class="block rounded-campo bg-limon px-4 py-3 text-pequeno font-normal" hidden>
             Tu sesión venció. Inicia sesión otra vez.
-        </p>
-        <p data-aviso="google-cancelado" role="status" class="rounded-campo bg-limon px-4 py-3 text-pequeno font-normal" hidden>
+        </output>
+        <output data-aviso="google-cancelado" class="block rounded-campo bg-limon px-4 py-3 text-pequeno font-normal" hidden>
             Cancelaste el inicio de sesión con Google.
-        </p>
+        </output>
         <p data-aviso="google-error" role="alert" class="rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden>
             No pudimos iniciar sesión con Google. Intenta otra vez.
         </p>
