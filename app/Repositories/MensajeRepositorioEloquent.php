@@ -6,6 +6,7 @@ use App\Contracts\MensajeRepositorio;
 use App\Models\Conversacion;
 use App\Models\Mensaje;
 use App\Models\Participante;
+use Illuminate\Support\Collection;
 
 class MensajeRepositorioEloquent implements MensajeRepositorio
 {
@@ -16,6 +17,11 @@ class MensajeRepositorioEloquent implements MensajeRepositorio
         $seq = Conversacion::whereKey($conversacionId)->lockForUpdate()->value('ultimo_seq');
 
         return $seq === null ? null : (int) $seq;
+    }
+
+    public function existeConversacion(int $conversacionId): bool
+    {
+        return Conversacion::whereKey($conversacionId)->exists();
     }
 
     public function esParticipanteActivo(int $conversacionId, int $usuarioId): bool
@@ -34,6 +40,27 @@ class MensajeRepositorioEloquent implements MensajeRepositorio
             ->pluck('user_id')
             ->map(fn ($id) => (int) $id)
             ->all();
+    }
+
+    public function participantesConCursores(int $conversacionId): Collection
+    {
+        return Participante::where('conversacion_id', $conversacionId)
+            ->whereNull('salio_en')
+            ->with('usuario:id,nombre,nombre_usuario,color_avatar,foto_url')
+            ->orderBy('user_id')
+            ->get(['user_id', 'entregado_hasta_seq', 'leido_hasta_seq']);
+    }
+
+    public function anteriores(int $conversacionId, ?int $antesDeSeq, int $limite): Collection
+    {
+        // Recorre el índice único (conversacion_id, seq) de atrás hacia adelante: no hace falta OFFSET
+        return Mensaje::where('conversacion_id', $conversacionId)
+            ->when($antesDeSeq !== null, fn ($q) => $q->where('seq', '<', $antesDeSeq))
+            ->orderByDesc('seq')
+            ->limit($limite)
+            ->get()
+            ->reverse()
+            ->values();
     }
 
     public function porClientMessageId(int $emisorId, string $clientMessageId): ?Mensaje

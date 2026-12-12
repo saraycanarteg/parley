@@ -3,6 +3,8 @@
 namespace App\Contracts;
 
 use App\Models\Mensaje;
+use App\Models\Participante;
+use Illuminate\Support\Collection;
 
 interface MensajeRepositorio
 {
@@ -12,6 +14,8 @@ interface MensajeRepositorio
      */
     public function bloquearConversacion(int $conversacionId): ?int;
 
+    public function existeConversacion(int $conversacionId): bool;
+
     public function esParticipanteActivo(int $conversacionId, int $usuarioId): bool;
 
     /**
@@ -20,6 +24,21 @@ interface MensajeRepositorio
      * @return list<int>
      */
     public function participantesActivos(int $conversacionId): array;
+
+    /**
+     * Participantes activos con sus datos públicos y sus cursores de entregado y leído.
+     *
+     * @return Collection<int, Participante>
+     */
+    public function participantesConCursores(int $conversacionId): Collection;
+
+    /**
+     * Hasta $limite mensajes con seq menor que $antesDeSeq (o los últimos, si es null),
+     * ordenados por seq de menor a mayor.
+     *
+     * @return Collection<int, Mensaje>
+     */
+    public function anteriores(int $conversacionId, ?int $antesDeSeq, int $limite): Collection;
 
     /** El mensaje que este emisor ya envió con ese clientMessageId, si existe. */
     public function porClientMessageId(int $emisorId, string $clientMessageId): ?Mensaje;

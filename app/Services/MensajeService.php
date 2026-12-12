@@ -10,6 +10,7 @@ use App\Exceptions\Mensajes\ClientMessageIdEnUso;
 use App\Exceptions\TiempoReal\ConversacionNoEncontrada;
 use App\Exceptions\TiempoReal\NoEsParticipante;
 use App\Models\Mensaje;
+use App\Models\Participante;
 use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\ConnectionInterface;
@@ -25,6 +26,8 @@ use PDOException;
  */
 class MensajeService implements Mensajeria
 {
+    public const POR_PAGINA = 50;
+
     public function __construct(
         private readonly MensajeRepositorio $mensajes,
         private readonly ConnectionInterface $db,
@@ -55,6 +58,41 @@ class MensajeService implements Mensajeria
         $this->difundir($mensaje);
 
         return ['mensaje' => $mensaje, 'nuevo' => true];
+    }
+
+    public function historial(User $usuario, int $conversacionId, ?int $antesDeSeq): array
+    {
+        $this->exigirParticipante($usuario, $conversacionId);
+
+        // Se pide uno más para saber si quedan mensajes más atrás
+        $mensajes = $this->mensajes->anteriores($conversacionId, $antesDeSeq, self::POR_PAGINA + 1);
+        $hayMas = $mensajes->count() > self::POR_PAGINA;
+
+        return [
+            'mensajes' => $mensajes->slice($hayMas ? 1 : 0)->map(fn (Mensaje $m) => $m->paraCliente())->values()->all(),
+            'hayMas' => $hayMas,
+            'participantes' => $this->mensajes->participantesConCursores($conversacionId)
+                ->map(fn (Participante $p) => [
+                    'usuarioId' => $p->user_id,
+                    'nombre' => $p->usuario->nombre,
+                    'nombreUsuario' => $p->usuario->nombre_usuario,
+                    'colorAvatar' => $p->usuario->color_avatar->value,
+                    'fotoUrl' => $p->usuario->foto_url,
+                    'entregadoHastaSeq' => $p->entregado_hasta_seq,
+                    'leidoHastaSeq' => $p->leido_hasta_seq,
+                ])->values()->all(),
+        ];
+    }
+
+    private function exigirParticipante(User $usuario, int $conversacionId): void
+    {
+        if (! $this->mensajes->existeConversacion($conversacionId)) {
+            throw new ConversacionNoEncontrada;
+        }
+
+        if (! $this->mensajes->esParticipanteActivo($conversacionId, $usuario->id)) {
+            throw new NoEsParticipante;
+        }
     }
 
     private function guardar(User $emisor, int $conversacionId, string $clientMessageId, string $contenido): Mensaje

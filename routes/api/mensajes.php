@@ -14,4 +14,6 @@ Route::middleware('auth:jwt')->group(function () {
     Route::post('/conversaciones/{conversacion}/mensajes', [MensajeController::class, 'enviar'])
         ->whereNumber('conversacion')
         ->middleware('throttle:mensajes');
+
+    Route::get('/conversaciones/{conversacion}/mensajes', [MensajeController::class, 'historial'])->whereNumber('conversacion');
 });

@@ -14,4 +14,12 @@ interface Mensajeria
      * @return array{mensaje: Mensaje, nuevo: bool}
      */
     public function enviar(User $emisor, int $conversacionId, string $clientMessageId, string $contenido): array;
+
+    /**
+     * Una página del historial: hasta 50 mensajes anteriores a $antesDeSeq (o los últimos), en
+     * orden, si quedan más atrás, y los participantes con sus cursores (para los ticks).
+     *
+     * @return array{mensajes: list<array<string, mixed>>, hayMas: bool, participantes: list<array<string, mixed>>}
+     */
+    public function historial(User $usuario, int $conversacionId, ?int $antesDeSeq): array;
 }

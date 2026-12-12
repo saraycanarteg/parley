@@ -3,6 +3,9 @@
 //   chat.abrir(conversacion);   // { id, tipo, nombre, otroUsuario, ultimoSeq } como llega de GET /conversaciones
 //   chat.abierta();             // id de la conversación abierta, o null
 //
+// Al abrir se pide la última página del historial (GET /conversaciones/{id}/mensajes) y, al subir
+// hasta arriba, las anteriores con ?antesDeSeq=. Entre días distintos va un separador de fecha.
+//
 // Flujo de un mensaje (RF-06): la burbuja aparece "enviando" con un clientMessageId (UUID), se hace
 // POST /conversaciones/{id}/mensajes y con el ACK pasa a confirmada con su seq. Los mensajes se
 // ordenan por seq y nunca se repiten, lleguen por el ACK, por mensaje.nuevo o por /sync.
@@ -25,6 +28,8 @@ const AVISAR_DESDE = 1800; // desde aquí se muestra el contador
 const CERCA_DEL_FINAL_PX = 120;
 
 const formatoHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
+const formatoDia = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long' });
+const formatoDiaConAnio = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'long', year: 'numeric' });
 const formatoNumero = new Intl.NumberFormat('es');
 
 const pantalla = document.getElementById('pantalla-chats');
@@ -32,6 +37,9 @@ const pantalla = document.getElementById('pantalla-chats');
 let abierta = null; // conversación abierta
 let porSeq = new Map(); // seq -> <li>
 let porClientId = new Map(); // "emisorId:clientMessageId" -> <li>, también los que esperan el ACK
+let participantes = new Map(); // usuarioId -> { nombre, ... } del chat abierto
+let hayMas = false; // quedan mensajes más atrás
+let cargandoAnteriores = null;
 
 const yo = () => sesion.usuario()?.id;
 const escritorio = () => window.matchMedia('(min-width: 768px)').matches;
@@ -72,6 +80,15 @@ function crearBurbuja({ emisorId, contenido, creadoEn = null }) {
     burbuja.className = propio
         ? 'max-w-[85%] rounded-burbuja rounded-br-[6px] bg-limon px-4 py-2 sm:max-w-[70%]'
         : 'max-w-[85%] rounded-burbuja rounded-bl-[6px] border border-borde bg-papel px-4 py-2 sm:max-w-[70%]';
+
+    // En los grupos, el nombre de quien escribe va arriba de su primera burbuja seguida
+    if (!propio) {
+        const autor = document.createElement('p');
+        autor.dataset.autor = '';
+        autor.hidden = true;
+        autor.className = 'text-etiqueta font-medium text-gris';
+        burbuja.append(autor);
+    }
 
     const texto = document.createElement('p');
     texto.dataset.texto = '';
@@ -141,6 +158,65 @@ function colocar(fila) {
     lista.insertBefore(fila, siguiente ?? null);
 }
 
+/** "Hoy", "Ayer", "lunes, 7 de diciembre" o, de otro año, "7 de diciembre de 2025". */
+function nombreDelDia(fecha) {
+    const hoy = new Date();
+    const ayer = new Date(hoy);
+    ayer.setDate(hoy.getDate() - 1);
+
+    if (fecha.toDateString() === hoy.toDateString()) return 'Hoy';
+    if (fecha.toDateString() === ayer.toDateString()) return 'Ayer';
+
+    const texto = fecha.getFullYear() === hoy.getFullYear() ? formatoDia.format(fecha) : formatoDiaConAnio.format(fecha);
+
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+function crearSeparador(fecha) {
+    const separador = document.createElement('li');
+    separador.dataset.separador = '';
+    separador.className = 'my-3 flex justify-center';
+
+    const chip = document.createElement('span');
+    chip.className = 'rounded-full border border-borde bg-papel px-3.5 py-1 text-etiqueta font-medium';
+    chip.textContent = nombreDelDia(fecha);
+    separador.append(chip);
+
+    return separador;
+}
+
+/**
+ * Vuelve a poner los separadores de fecha y, en los grupos, el nombre de quien escribe en la
+ * primera burbuja de cada racha. Se llama después de agregar mensajes.
+ */
+function organizar() {
+    lista.querySelectorAll('[data-separador]').forEach((el) => el.remove());
+
+    let diaAnterior = null;
+    let emisorAnterior = null;
+
+    lista.querySelectorAll('[data-mensaje]').forEach((fila) => {
+        // Los que esperan el ACK todavía no tienen hora del servidor: son de hoy
+        const fecha = fila.dataset.creadoEn ? new Date(fila.dataset.creadoEn) : new Date();
+        const dia = fecha.toDateString();
+
+        if (dia !== diaAnterior) {
+            fila.before(crearSeparador(fecha));
+            diaAnterior = dia;
+            emisorAnterior = null;
+        }
+
+        const autor = fila.querySelector('[data-autor]');
+        if (autor) {
+            const nombre = participantes.get(Number(fila.dataset.emisor))?.nombre;
+            autor.textContent = nombre ?? '';
+            autor.hidden = abierta?.tipo !== 'GRUPO' || !nombre || fila.dataset.emisor === emisorAnterior;
+        }
+
+        emisorAnterior = fila.dataset.emisor;
+    });
+}
+
 function cercaDelFinal() {
     return desplazable.scrollHeight - desplazable.scrollTop - desplazable.clientHeight < CERCA_DEL_FINAL_PX;
 }
@@ -173,6 +249,7 @@ function mostrar(mensaje) {
 function mostrarVarios(mensajes) {
     const estabaAbajo = cercaDelFinal();
     mensajes.forEach(mostrar);
+    organizar();
     if (estabaAbajo) bajarAlFinal();
     marcarVistos();
 }
@@ -217,6 +294,7 @@ function enviarNuevo(contenido) {
 
     porClientId.set(`${yo()}:${clientMessageId}`, fila);
     lista.append(fila);
+    organizar();
     bajarAlFinal();
 
     enviar(fila, abierta.id, clientMessageId, contenido);
@@ -252,6 +330,72 @@ function alEnviarCompositor(evento) {
     campo.value = '';
     ajustarCampo();
     enviarNuevo(contenido);
+}
+
+// ---- Historial ------------------------------------------------------------------------------
+
+const anteriores = pantalla?.querySelector('[data-anteriores]');
+
+function usarParticipantes(conversacion, datos) {
+    participantes = new Map(datos.map((p) => [p.usuarioId, p]));
+    ticks.usarCursores(conversacion.id, datos);
+
+    if (conversacion.tipo === 'GRUPO') {
+        const nombres = datos.map((p) => (p.usuarioId === yo() ? 'Tú' : p.nombre));
+        zona.querySelector('[data-chat-detalle]').textContent = nombres.join(', ');
+    }
+}
+
+function mostrarBotonAnteriores() {
+    anteriores.hidden = !hayMas;
+}
+
+/** Primera página: los últimos 50 mensajes, con la vista abajo. */
+async function cargarHistorial(conversacion) {
+    lista.setAttribute('aria-busy', 'true');
+
+    try {
+        const pagina = await api.get(`/conversaciones/${conversacion.id}/mensajes`);
+        if (abierta?.id !== conversacion.id) return; // se cambió de chat mientras tanto
+
+        usarParticipantes(conversacion, pagina.participantes);
+        hayMas = pagina.hayMas;
+        pagina.mensajes.forEach(mostrar);
+        organizar();
+        bajarAlFinal();
+        marcarVistos();
+    } catch (error) {
+        if (abierta?.id === conversacion.id) avisos.desdeError(error);
+    } finally {
+        lista.removeAttribute('aria-busy');
+        mostrarBotonAnteriores();
+    }
+}
+
+/** La página anterior al mensaje más viejo que se ve, sin mover lo que el usuario está leyendo. */
+function cargarAnteriores() {
+    if (!abierta || !hayMas || cargandoAnteriores) return cargandoAnteriores;
+
+    const conversacion = abierta;
+    const antesDeSeq = Math.min(...porSeq.keys());
+
+    cargandoAnteriores = api.get(`/conversaciones/${conversacion.id}/mensajes?antesDeSeq=${antesDeSeq}`)
+        .then((pagina) => {
+            if (abierta?.id !== conversacion.id) return;
+
+            const desdeAbajo = desplazable.scrollHeight - desplazable.scrollTop;
+            hayMas = pagina.hayMas;
+            pagina.mensajes.forEach(mostrar);
+            organizar();
+            desplazable.scrollTop = desplazable.scrollHeight - desdeAbajo;
+        })
+        .catch((error) => avisos.desdeError(error))
+        .finally(() => {
+            cargandoAnteriores = null;
+            mostrarBotonAnteriores();
+        });
+
+    return cargandoAnteriores;
 }
 
 // ---- Abrir un chat --------------------------------------------------------------------------
@@ -298,7 +442,10 @@ function abrir(conversacion) {
     abierta = conversacion;
     porSeq = new Map();
     porClientId = new Map();
+    participantes = new Map();
+    hayMas = false;
     lista.replaceChildren();
+    anteriores.hidden = true;
 
     pantalla.querySelector('[data-chat-vacio]').hidden = true;
     zona.hidden = false;
@@ -308,7 +455,7 @@ function abrir(conversacion) {
     realtime.escucharConversacion(conversacion.id);
     realtime.emitir('chat.abierto', { conversacionId: conversacion.id });
 
-    if (conversacion.ultimoSeq > 0) estados.marcarLeido(conversacion.id, conversacion.ultimoSeq);
+    cargarHistorial(conversacion);
 
     // En el celular el teclado taparía la conversación: ahí se enfoca solo al tocar el campo
     if (escritorio()) campo.focus();
@@ -348,6 +495,13 @@ if (pantalla && api.sesion.exigir()) {
             escribiendo.avisar(abierta.id);
         }
     });
+
+    anteriores.querySelector('button').addEventListener('click', cargarAnteriores);
+
+    // Al llegar arriba de todo se cargan solos los mensajes anteriores
+    new IntersectionObserver((entradas) => {
+        if (entradas.some((e) => e.isIntersecting)) cargarAnteriores();
+    }, { root: desplazable, rootMargin: '200px 0px 0px 0px' }).observe(anteriores);
 
     lista.addEventListener('click', (evento) => {
         const boton = evento.target.closest('[data-reintentar]');

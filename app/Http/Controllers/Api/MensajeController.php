@@ -6,6 +6,7 @@ use App\Contracts\Mensajeria;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\EnviarMensajeRequest;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 
 class MensajeController extends Controller
 {
@@ -25,5 +26,21 @@ class MensajeController extends Controller
         );
 
         return response()->json($resultado['mensaje']->paraCliente(), $resultado['nuevo'] ? 201 : 200);
+    }
+
+    /** GET /api/conversaciones/{id}/mensajes?antesDeSeq=: páginas de 50, de los últimos hacia atrás. */
+    public function historial(Request $request, int $conversacion): JsonResponse
+    {
+        $antesDeSeq = $request->validate(
+            ['antesDeSeq' => ['nullable', 'integer', 'min:1']],
+            [
+                'antesDeSeq.integer' => 'antesDeSeq debe ser un número entero.',
+                'antesDeSeq.min' => 'antesDeSeq debe ser 1 o mayor.',
+            ],
+        )['antesDeSeq'] ?? null;
+
+        return response()->json(
+            $this->mensajeria->historial($request->user(), $conversacion, $antesDeSeq === null ? null : (int) $antesDeSeq),
+        );
     }
 }

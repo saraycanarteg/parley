@@ -65,6 +65,9 @@
 
             {{-- Mensajes: los lectores de pantalla anuncian los que llegan --}}
             <div data-chat-desplazable class="fondo-papel min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+                <div data-anteriores class="mb-3 flex justify-center" hidden>
+                    <x-boton variante="secundario" :flecha="false">Cargar mensajes anteriores</x-boton>
+                </div>
                 <ol data-mensajes aria-live="polite" aria-relevant="additions" class="flex flex-col gap-1.5"></ol>
             </div>
 
