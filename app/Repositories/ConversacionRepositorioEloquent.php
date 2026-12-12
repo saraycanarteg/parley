@@ -6,6 +6,7 @@ use App\Contracts\ConversacionRepositorio;
 use App\Enums\TipoConversacion;
 use App\Models\Conversacion;
 use App\Models\Participante;
+use App\Models\User;
 
 class ConversacionRepositorioEloquent implements ConversacionRepositorio
 {
@@ -25,6 +26,30 @@ class ConversacionRepositorioEloquent implements ConversacionRepositorio
         $this->insertarParticipantes($conversacion->id, [$usuarioA, $usuarioB]);
 
         return $conversacion;
+    }
+
+    public function crearGrupo(string $nombre, int $creadorId): Conversacion
+    {
+        return Conversacion::create([
+            'tipo' => TipoConversacion::Grupo,
+            'nombre' => $nombre,
+            'creador_id' => $creadorId,
+        ]);
+    }
+
+    public function agregarParticipantes(int $conversacionId, array $usuarioIds): void
+    {
+        $this->insertarParticipantes($conversacionId, $usuarioIds);
+    }
+
+    public function usuariosActivos(array $usuarioIds): array
+    {
+        return User::whereIn('id', $usuarioIds)
+            ->whereNull('suspendido_en')
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
     }
 
     public function conParticipantes(int $conversacionId): ?Conversacion

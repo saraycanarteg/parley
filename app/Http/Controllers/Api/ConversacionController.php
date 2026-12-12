@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Contracts\ConversacionService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AbrirConversacionRequest;
+use App\Http\Requests\CrearGrupoRequest;
 use Illuminate\Http\JsonResponse;
 
 class ConversacionController extends Controller
@@ -17,5 +18,14 @@ class ConversacionController extends Controller
         $resultado = $this->conversaciones->abrirIndividual($request->user(), (int) $request->validated('usuarioId'));
 
         return response()->json($resultado['conversacion'], $resultado['nueva'] ? 201 : 200);
+    }
+
+    /** POST /api/grupos: crea el grupo con {nombre, participantes}. Quien lo crea entra como creador. */
+    public function crearGrupo(CrearGrupoRequest $request): JsonResponse
+    {
+        return response()->json(
+            $this->conversaciones->crearGrupo($request->user(), $request->validated('nombre'), array_map(intval(...), $request->validated('participantes'))),
+            201,
+        );
     }
 }

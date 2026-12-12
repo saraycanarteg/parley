@@ -17,6 +17,24 @@ interface ConversacionRepositorio
      */
     public function crearIndividual(int $usuarioA, int $usuarioB): Conversacion;
 
+    /** Crea el grupo, sin participantes. Debe llamarse dentro de una transacción. */
+    public function crearGrupo(string $nombre, int $creadorId): Conversacion;
+
+    /**
+     * Agrega participantes a la conversación. Debe llamarse dentro de una transacción.
+     *
+     * @param  list<int>  $usuarioIds
+     */
+    public function agregarParticipantes(int $conversacionId, array $usuarioIds): void;
+
+    /**
+     * De esos ids, los de usuarios que existen y no están suspendidos.
+     *
+     * @param  list<int>  $usuarioIds
+     * @return list<int>
+     */
+    public function usuariosActivos(array $usuarioIds): array;
+
     /** La conversación con sus participantes activos (y sus usuarios), o null si no existe. */
     public function conParticipantes(int $conversacionId): ?Conversacion;
 

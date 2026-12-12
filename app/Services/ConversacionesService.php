@@ -7,6 +7,7 @@ use App\Contracts\ConversacionService;
 use App\Contracts\UsuarioRepositorio;
 use App\Events\ConversacionActualizada;
 use App\Exceptions\Conversaciones\ChatConUnoMismo;
+use App\Exceptions\Conversaciones\ParticipantesInsuficientes;
 use App\Exceptions\Conversaciones\UsuarioNoDisponible;
 use App\Models\Conversacion;
 use App\Models\Participante;
@@ -61,6 +62,33 @@ class ConversacionesService implements ConversacionService
         $this->avisar(new ConversacionActualizada($creada->id, ConversacionActualizada::CREADA, [$usuario->id, $otro->id]));
 
         return ['conversacion' => $this->detalle($creada->id, $usuario), 'nueva' => true];
+    }
+
+    public function crearGrupo(User $creador, string $nombre, array $participantes): array
+    {
+        $otros = array_values(array_diff(array_unique($participantes), [$creador->id]));
+
+        if (count($otros) < 2) {
+            throw new ParticipantesInsuficientes;
+        }
+
+        if (count($this->conversaciones->usuariosActivos($otros)) !== count($otros)) {
+            throw new UsuarioNoDisponible;
+        }
+
+        $miembros = [$creador->id, ...$otros];
+
+        // Todo o nada: si falla un participante, tampoco queda el grupo (RNF-06)
+        $grupo = $this->db->transaction(function () use ($nombre, $creador, $miembros) {
+            $grupo = $this->conversaciones->crearGrupo($nombre, $creador->id);
+            $this->conversaciones->agregarParticipantes($grupo->id, $miembros);
+
+            return $grupo;
+        });
+
+        $this->avisar(new ConversacionActualizada($grupo->id, ConversacionActualizada::CREADA, $miembros, $otros));
+
+        return $this->detalle($grupo->id, $creador);
     }
 
     /**

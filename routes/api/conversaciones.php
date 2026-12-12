@@ -8,4 +8,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('auth:jwt')->group(function () {
     Route::post('/conversaciones', [ConversacionController::class, 'abrirIndividual']);
+
+    Route::post('/grupos', [ConversacionController::class, 'crearGrupo']);
 });
