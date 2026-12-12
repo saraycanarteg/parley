@@ -25,6 +25,11 @@ tags:
     description: Ver y editar el propio perfil, cambiar la foto y buscar a otras personas (Dome).
   - name: Tiempo real
     description: Presencia, estados de los mensajes, sincronización y autorización del WebSocket (Jeancarlo).
+  - name: Mensajes
+    description: |
+      Envío de mensajes con garantías ACID, lista de chats, historial paginado y búsqueda (Saray).
+      Los mensajes se envían por HTTPS y se reciben por WebSocket con el evento mensaje.nuevo
+      (ver docs/eventos-ws.md).
 
 paths:
   /auth/registro:
@@ -435,6 +440,163 @@ paths:
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Validacion' }
 
+  # ---- Saray: mensajes, historial y búsqueda ------------------------------------------------
+
+  /conversaciones:
+    get:
+      tags: [Mensajes]
+      summary: Lista de chats con vista previa y no leídos
+      description: |
+        Los chats donde el usuario sigue, del de actividad más reciente al más antiguo (un chat sin
+        mensajes cuenta desde que se creó). Sale de una sola consulta, sin N+1. En los chats
+        individuales, `nombre` es el de la otra persona y `otroUsuario` trae sus datos; en los
+        grupos, `otroUsuario` es null.
+      responses:
+        '200':
+          description: Chats del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversaciones]
+                properties:
+                  conversaciones:
+                    type: array
+                    items: { $ref: '#/components/schemas/ConversacionResumen' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /conversaciones/{conversacion}/mensajes:
+    post:
+      tags: [Mensajes]
+      summary: Envía un mensaje (la respuesta es el ACK)
+      description: |
+        En una sola transacción ACID: bloquea la conversación (SELECT … FOR UPDATE), asigna
+        `seq = ultimo_seq + 1`, guarda el mensaje y actualiza el último mensaje y los no leídos.
+        La respuesta llega después del commit. Luego difunde `mensaje.nuevo` a los participantes
+        con toOthers(): el socket de `X-Socket-ID` no lo recibe, porque ya tiene el ACK.
+
+        Es idempotente por `clientMessageId`: reintentar con el mismo devuelve el mismo mensaje
+        (200) sin duplicarlo. Límite: 20 mensajes por segundo por `X-Socket-ID` (429).
+        Si la base de datos no responde devuelve 503 y no guarda nada (CAP: consistencia).
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+        - name: X-Socket-ID
+          in: header
+          required: false
+          description: socket_id de Reverb de este dispositivo (window.Echo.socketId()). Lo envía api.js.
+          schema: { type: string, example: '123456789.987654321' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientMessageId, contenido]
+              properties:
+                clientMessageId: { type: string, format: uuid, description: Lo genera el cliente antes de mostrar la burbuja. }
+                contenido: { type: string, minLength: 1, maxLength: 2000, description: 'Se recortan los espacios de los extremos. Cuenta caracteres, no bytes.' }
+      responses:
+        '201':
+          description: ACK. El mensaje se guardó ahora; `creadoEn` es la hora (timestamp) que asignó el servidor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+        '200':
+          description: Reintento con un clientMessageId que ya se usó en esta conversación. Es el mismo mensaje.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: Ese clientMessageId ya se usó para un mensaje de otra conversación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Validacion' }
+        '429':
+          description: Más de 20 mensajes por segundo desde el mismo socket.
+          headers:
+            Retry-After: { schema: { type: integer }, description: Segundos hasta poder enviar otra vez. }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: La base de datos no respondió. No se guardó nada; se puede reintentar con el mismo clientMessageId.
+          headers:
+            Retry-After: { schema: { type: integer, example: 5 } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+    get:
+      tags: [Mensajes]
+      summary: Historial paginado
+      description: |
+        Sin `antesDeSeq`, los últimos 50 mensajes. Con `antesDeSeq`, los 50 anteriores a ese seq.
+        Siempre en orden de seq creciente. `hayMas` dice si quedan mensajes más atrás: la página
+        siguiente se pide con `antesDeSeq` = el seq del primer mensaje recibido.
+        Trae también los participantes activos con sus cursores, para los ticks y los nombres.
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+        - name: antesDeSeq
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, example: 71 }
+      responses:
+        '200':
+          description: Una página del historial.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mensajes, hayMas, participantes]
+                properties:
+                  mensajes:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: '#/components/schemas/Mensaje' }
+                  hayMas: { type: boolean }
+                  participantes:
+                    type: array
+                    items: { $ref: '#/components/schemas/ParticipanteCursores' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /mensajes/buscar:
+    get:
+      tags: [Mensajes]
+      summary: Busca mensajes por palabra clave
+      description: |
+        Búsqueda de texto completo de PostgreSQL en español sobre el índice GIN
+        `to_tsvector('spanish', contenido)`: encuentra las palabras por su raíz ("reuniones"
+        encuentra "reunión"). Acepta varias palabras, "frases entre comillas" y -palabras excluidas.
+        Solo busca en los chats donde el usuario sigue. Hasta 30 resultados, del más reciente al
+        más antiguo.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 100, example: reunión }
+      responses:
+        '200':
+          description: Mensajes encontrados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resultados]
+                properties:
+                  resultados:
+                    type: array
+                    maxItems: 30
+                    items: { $ref: '#/components/schemas/ResultadoBusqueda' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
 components:
   securitySchemes:
     jwt:
@@ -532,6 +694,71 @@ components:
         clientMessageId: { type: string, format: uuid }
         contenido: { type: string, maxLength: 2000 }
         creadoEn: { type: string, format: date-time, example: '2026-12-10T15:30:45.123Z' }
+
+    Mensaje:
+      description: Un mensaje como lo recibe el cliente en el ACK, en mensaje.nuevo, en el historial y en /sync.
+      allOf:
+        - $ref: '#/components/schemas/MensajePendiente'
+
+    ConversacionResumen:
+      type: object
+      required: [id, tipo, nombre, otroUsuario, ultimoSeq, noLeidos, leidoHastaSeq, ultimoMensaje, creadaEn]
+      properties:
+        id: { type: integer, example: 1 }
+        tipo: { type: string, enum: [INDIVIDUAL, GRUPO] }
+        nombre: { type: string, description: El del grupo o, en un chat individual, el de la otra persona., example: Doménica Villagómez }
+        otroUsuario:
+          oneOf:
+            - $ref: '#/components/schemas/UsuarioPublico'
+            - type: 'null'
+        ultimoSeq: { type: integer, example: 12 }
+        noLeidos: { type: integer, example: 2 }
+        leidoHastaSeq: { type: integer, example: 10 }
+        ultimoMensaje:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, seq, emisorId, emisorNombre, contenido, creadoEn]
+              properties:
+                id: { type: integer }
+                seq: { type: integer }
+                emisorId: { type: integer }
+                emisorNombre: { type: string }
+                contenido: { type: string, maxLength: 120, description: Los primeros 120 caracteres. }
+                creadoEn: { type: string, format: date-time }
+        creadaEn: { type: string, format: date-time }
+
+    ParticipanteCursores:
+      type: object
+      required: [usuarioId, nombre, nombreUsuario, colorAvatar, fotoUrl, entregadoHastaSeq, leidoHastaSeq]
+      properties:
+        usuarioId: { type: integer }
+        nombre: { type: string }
+        nombreUsuario: { type: string }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl: { type: [string, 'null'] }
+        entregadoHastaSeq: { type: integer }
+        leidoHastaSeq: { type: integer }
+
+    ResultadoBusqueda:
+      type: object
+      required: [id, conversacionId, conversacionNombre, tipo, seq, emisorId, emisorNombre, fragmento, creadoEn]
+      properties:
+        id: { type: integer }
+        conversacionId: { type: integer }
+        conversacionNombre: { type: string }
+        tipo: { type: string, enum: [INDIVIDUAL, GRUPO] }
+        seq: { type: integer, description: Para ir hasta el mensaje cargando el historial con antesDeSeq. }
+        emisorId: { type: integer }
+        emisorNombre: { type: string }
+        fragmento:
+          type: string
+          description: |
+            Parte del mensaje alrededor de las coincidencias. Cada coincidencia va entre los caracteres
+            de control U+0002 y U+0003. No es HTML: el cliente lo pone como texto y envuelve en <mark>
+            solo lo que está entre esos caracteres.
+          example: "Mañana a las 9 la \u0002reunión\u0003"
+        creadoEn: { type: string, format: date-time }
 
     Error:
       type: object
