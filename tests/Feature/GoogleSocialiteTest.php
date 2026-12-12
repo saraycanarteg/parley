@@ -14,6 +14,8 @@ use Tests\TestCase;
 /** El adaptador real de Google, con las respuestas de Google simuladas: no sale a internet. */
 class GoogleSocialiteTest extends TestCase
 {
+    private const EMAIL = 'ana@gmail.com';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -61,7 +63,7 @@ class GoogleSocialiteTest extends TestCase
         $cuenta = $this->app->make(ProveedorGoogle::class)->cuentaConCodigo('codigo');
 
         $this->assertSame('1122', $cuenta->id);
-        $this->assertSame('ana@gmail.com', $cuenta->email);
+        $this->assertSame(self::EMAIL, $cuenta->email);
         $this->assertTrue($cuenta->emailVerificado);
         $this->assertSame('Ana Pérez', $cuenta->nombre);
         $this->assertSame('https://foto.test/a', $cuenta->fotoUrl);
@@ -71,13 +73,13 @@ class GoogleSocialiteTest extends TestCase
     {
         $this->responder([
             $this->respuestaJson(['access_token' => 'token-de-acceso']),
-            $this->respuestaJson(['sub' => '1122', 'email' => 'ana@gmail.com']),
+            $this->respuestaJson(['sub' => '1122', 'email' => self::EMAIL]),
         ]);
 
         $cuenta = $this->app->make(ProveedorGoogle::class)->cuentaConCodigo('codigo');
 
         $this->assertFalse($cuenta->emailVerificado);
-        $this->assertSame('ana@gmail.com', $cuenta->nombre);
+        $this->assertSame(self::EMAIL, $cuenta->nombre);
         $this->assertNull($cuenta->fotoUrl);
     }
 

@@ -41,23 +41,36 @@ class GoogleController extends Controller
 
     public function callback(Request $request, AutenticacionGoogle $estrategia): RedirectResponse
     {
-        $esperado = (string) $request->cookie(self::COOKIE_ESTADO);
-
-        if ($request->filled('error')) {
-            return $this->aLogin('google-cancelado');
-        }
-
-        if ($esperado === '' || ! hash_equals($esperado, (string) $request->query('state')) || ! $request->filled('code')) {
-            return $this->aLogin('google-error');
-        }
-
         try {
-            $sesion = $this->autenticador->iniciarSesion($estrategia, ['codigo' => (string) $request->query('code')], $request->ip(), $request->userAgent());
+            $destino = $this->rechazo($request) ?? $this->entrar($request, $estrategia);
         } catch (CuentaSuspendida) {
-            return $this->aLogin('google-suspendida');
+            $destino = $this->urlLogin('google-suspendida');
         } catch (CredencialesInvalidas) {
-            return $this->aLogin('google-error');
+            $destino = $this->urlLogin('google-error');
         }
+
+        return $this->sinEstado(redirect($destino));
+    }
+
+    /** A dónde mandar si Google devolvió un error o el estado no coincide con la cookie; null si se puede seguir. */
+    private function rechazo(Request $request): ?string
+    {
+        if ($request->filled('error')) {
+            return $this->urlLogin('google-cancelado');
+        }
+
+        $esperado = (string) $request->cookie(self::COOKIE_ESTADO);
+        $valido = $esperado !== ''
+            && hash_equals($esperado, (string) $request->query('state'))
+            && $request->filled('code');
+
+        return $valido ? null : $this->urlLogin('google-error');
+    }
+
+    /** Inicia la sesión con el código de Google y devuelve la página de retorno con los tokens. */
+    private function entrar(Request $request, AutenticacionGoogle $estrategia): string
+    {
+        $sesion = $this->autenticador->iniciarSesion($estrategia, ['codigo' => (string) $request->query('code')], $request->ip(), $request->userAgent());
 
         // Los tokens van en el fragmento (#): el navegador no lo envía a ningún servidor. La página de
         // retorno los guarda y lo borra de la barra de direcciones.
@@ -67,12 +80,12 @@ class GoogleController extends Controller
             'usuario' => json_encode(UsuarioResource::make($sesion['usuario'])->resolve($request)),
         ]);
 
-        return $this->sinEstado(redirect('/auth/google/retorno#'.$fragmento));
+        return '/auth/google/retorno#'.$fragmento;
     }
 
-    private function aLogin(string $aviso): RedirectResponse
+    private function urlLogin(string $aviso): string
     {
-        return $this->sinEstado(redirect('/login?aviso='.$aviso));
+        return '/login?aviso='.$aviso;
     }
 
     /** El estado sirve una sola vez; y la respuesta con los tokens no se guarda en ninguna caché. */

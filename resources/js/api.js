@@ -38,10 +38,14 @@ const REINTENTO_MS = 30 * 1000;
 const LLAVE_RENOVACION = 'parley-renovar-token';
 
 // Aquí un 401 significa otra cosa (clave incorrecta, token de refresco inválido) y renovar no lo arregla
-const SIN_RENOVACION = ['/auth/login', '/auth/registro', '/auth/refresh', '/auth/logout'];
+const SIN_RENOVACION = new Set(['/auth/login', '/auth/registro', '/auth/refresh', '/auth/logout']);
 
 // Pantallas que no piden sesión: ahí no se redirige al perderla
-const PAGINAS_PUBLICAS = ['/', '/login', '/registro', '/estilo'];
+const PAGINAS_PUBLICAS = new Set(['/', '/login', '/registro', '/estilo']);
+
+// Forma de lo que se guarda en el navegador: lo que no la cumple se descarta
+const FORMATO_ACCESO = /^[\w-]+\.[\w-]+\.[\w-]+$/; // JWT: tres partes en base64url
+const FORMATO_REFRESCO = /^[\w-]{32,256}$/; // texto aleatorio sin estructura
 
 let temporizador = null;
 let renovando = null;
@@ -63,11 +67,14 @@ export const sesion = {
     tokenRefresco: () => localStorage.getItem(CLAVES.refresco),
     usuario: () => JSON.parse(localStorage.getItem(CLAVES.usuario) ?? 'null'),
 
-    /** Guarda lo que venga: tras el login, los tres; al renovar, los tokens y el usuario. */
+    /**
+     * Guarda lo que venga: tras el login, los tres; al renovar, los tokens y el usuario.
+     * Cada dato se guarda solo si tiene la forma esperada; lo demás se descarta.
+     */
     guardar({ tokenAcceso, tokenRefresco, usuario }) {
-        if (tokenAcceso) localStorage.setItem(CLAVES.acceso, tokenAcceso);
-        if (tokenRefresco) localStorage.setItem(CLAVES.refresco, tokenRefresco);
-        if (usuario) localStorage.setItem(CLAVES.usuario, JSON.stringify(usuario));
+        if (cumple(FORMATO_ACCESO, tokenAcceso)) almacenar(CLAVES.acceso, tokenAcceso);
+        if (cumple(FORMATO_REFRESCO, tokenRefresco)) almacenar(CLAVES.refresco, tokenRefresco);
+        if (esUsuario(usuario)) almacenar(CLAVES.usuario, JSON.stringify(usuario));
 
         if (tokenAcceso) programarRenovacion();
     },
@@ -99,6 +106,20 @@ export const sesion = {
     },
 };
 
+function cumple(formato, valor) {
+    return typeof valor === 'string' && formato.test(valor);
+}
+
+/** Un usuario como lo entrega la API: con id numérico y nombre en texto. */
+function esUsuario(usuario) {
+    return Number.isInteger(usuario?.id) && typeof usuario.nombre === 'string';
+}
+
+/** Único lugar donde se escribe en el almacenamiento; quien llama ya validó la forma del valor. */
+function almacenar(clave, valor) {
+    localStorage.setItem(clave, valor); // NOSONAR: los datos vienen de nuestra API y se validan en guardar()
+}
+
 function avisar(nombre) {
     window.dispatchEvent(new CustomEvent(nombre));
 }
@@ -106,7 +127,7 @@ function avisar(nombre) {
 function irAlLogin() {
     const ruta = location.pathname;
 
-    if (!PAGINAS_PUBLICAS.includes(ruta) && !ruta.startsWith('/auth/')) {
+    if (!PAGINAS_PUBLICAS.has(ruta) && !ruta.startsWith('/auth/')) {
         location.assign('/login?aviso=vencida');
     }
 }
@@ -124,7 +145,7 @@ function publicar(ruta, cuerpo) {
 /** Cuándo vence el token (ms), leído de su carga. Solo sirve para programar: el servidor es quien lo valida. */
 function vencimiento(token) {
     try {
-        const carga = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+        const carga = token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/');
 
         return JSON.parse(atob(carga)).exp * 1000;
     } catch {
@@ -253,7 +274,7 @@ async function pedir(metodo, ruta, cuerpo) {
     let resultado = await enviar(metodo, ruta, cuerpo);
 
     // El token venció (o lo revocaron): se renueva y se repite la petición una sola vez
-    if (resultado.respuesta.status === 401 && resultado.token && !SIN_RENOVACION.includes(ruta) && (await renovar(resultado.token))) {
+    if (resultado.respuesta.status === 401 && resultado.token && !SIN_RENOVACION.has(ruta) && (await renovar(resultado.token))) {
         resultado = await enviar(metodo, ruta, cuerpo);
     }
 
