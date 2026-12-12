@@ -14,6 +14,20 @@ class PerfilTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const NOMBRE = 'Ana Pérez';
+
+    private const RUTA_PERFIL = '/api/perfil';
+
+    private const RUTA_FOTO = '/api/perfil/foto';
+
+    private const NOMBRE_CAMBIADO = 'Ana María';
+
+    private const ESTADO_CAMBIADO = 'En clase';
+
+    private const NOMBRE_NUEVO = 'Ana Nueva';
+
+    private const CARPETA_FOTOS = 'fotos/';
+
     /** Imágenes mínimas de verdad (la imagen de Docker no trae GD para fabricarlas). */
     private const IMAGENES = [
         'png' => 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
@@ -31,7 +45,7 @@ class PerfilTest extends TestCase
 
     private function usuario(array $datos = []): User
     {
-        return User::factory()->create($datos + ['nombre' => 'Ana Pérez', 'color_avatar' => 'limon', 'mensaje_estado' => 'Disponible']);
+        return User::factory()->create($datos + ['nombre' => self::NOMBRE, 'color_avatar' => 'limon', 'mensaje_estado' => 'Disponible']);
     }
 
     private function como(User $usuario)
@@ -61,7 +75,7 @@ class PerfilTest extends TestCase
 
     private function subir(User $usuario, UploadedFile $foto)
     {
-        return $this->como($usuario)->post('/api/perfil/foto', ['foto' => $foto], ['Accept' => 'application/json']);
+        return $this->como($usuario)->post(self::RUTA_FOTO, ['foto' => $foto], ['Accept' => 'application/json']);
     }
 
     // ---- Ver ----
@@ -70,11 +84,11 @@ class PerfilTest extends TestCase
     {
         $usuario = $this->usuario(['foto_url' => '/storage/fotos/ana.jpg']);
 
-        $this->como($usuario)->getJson('/api/perfil')
+        $this->como($usuario)->getJson(self::RUTA_PERFIL)
             ->assertOk()
             ->assertExactJson([
                 'id' => $usuario->id,
-                'nombre' => 'Ana Pérez',
+                'nombre' => self::NOMBRE,
                 'nombreUsuario' => $usuario->nombre_usuario,
                 'email' => $usuario->email,
                 'rol' => 'USUARIO',
@@ -86,9 +100,9 @@ class PerfilTest extends TestCase
 
     public function test_sin_token_no_hay_perfil(): void
     {
-        $this->getJson('/api/perfil')->assertUnauthorized();
-        $this->putJson('/api/perfil', ['nombre' => 'X'])->assertUnauthorized();
-        $this->postJson('/api/perfil/foto')->assertUnauthorized();
+        $this->getJson(self::RUTA_PERFIL)->assertUnauthorized();
+        $this->putJson(self::RUTA_PERFIL, ['nombre' => 'X'])->assertUnauthorized();
+        $this->postJson(self::RUTA_FOTO)->assertUnauthorized();
     }
 
     // ---- Editar ----
@@ -97,13 +111,13 @@ class PerfilTest extends TestCase
     {
         $usuario = $this->usuario();
 
-        $this->como($usuario)->putJson('/api/perfil', ['nombre' => 'Ana María', 'mensajeEstado' => 'En clase', 'colorAvatar' => 'cielo'])
+        $this->como($usuario)->putJson(self::RUTA_PERFIL, ['nombre' => self::NOMBRE_CAMBIADO, 'mensajeEstado' => self::ESTADO_CAMBIADO, 'colorAvatar' => 'cielo'])
             ->assertOk()
-            ->assertJson(['id' => $usuario->id, 'nombre' => 'Ana María', 'mensajeEstado' => 'En clase', 'colorAvatar' => 'cielo']);
+            ->assertJson(['id' => $usuario->id, 'nombre' => self::NOMBRE_CAMBIADO, 'mensajeEstado' => self::ESTADO_CAMBIADO, 'colorAvatar' => 'cielo']);
 
         $usuario->refresh();
-        $this->assertSame('Ana María', $usuario->nombre);
-        $this->assertSame('En clase', $usuario->mensaje_estado);
+        $this->assertSame(self::NOMBRE_CAMBIADO, $usuario->nombre);
+        $this->assertSame(self::ESTADO_CAMBIADO, $usuario->mensaje_estado);
         $this->assertSame('cielo', $usuario->color_avatar->value);
     }
 
@@ -111,11 +125,11 @@ class PerfilTest extends TestCase
     {
         $usuario = $this->usuario();
 
-        $this->como($usuario)->putJson('/api/perfil', ['mensajeEstado' => 'Ocupada'])->assertOk();
+        $this->como($usuario)->putJson(self::RUTA_PERFIL, ['mensajeEstado' => 'Ocupada'])->assertOk();
 
         $usuario->refresh();
         $this->assertSame('Ocupada', $usuario->mensaje_estado);
-        $this->assertSame('Ana Pérez', $usuario->nombre);
+        $this->assertSame(self::NOMBRE, $usuario->nombre);
         $this->assertSame('limon', $usuario->color_avatar->value);
     }
 
@@ -123,11 +137,11 @@ class PerfilTest extends TestCase
     {
         $usuario = $this->usuario();
 
-        $this->como($usuario)->putJson('/api/perfil', ['mensajeEstado' => ''])->assertOk()->assertJson(['mensajeEstado' => null]);
+        $this->como($usuario)->putJson(self::RUTA_PERFIL, ['mensajeEstado' => ''])->assertOk()->assertJson(['mensajeEstado' => null]);
         $this->assertNull($usuario->refresh()->mensaje_estado);
 
         $usuario->update(['mensaje_estado' => 'Otra vez']);
-        $this->como($usuario)->putJson('/api/perfil', ['mensajeEstado' => null])->assertOk();
+        $this->como($usuario)->putJson(self::RUTA_PERFIL, ['mensajeEstado' => null])->assertOk();
         $this->assertNull($usuario->refresh()->mensaje_estado);
     }
 
@@ -135,15 +149,15 @@ class PerfilTest extends TestCase
     {
         $usuario = $this->usuario();
 
-        $this->como($usuario)->putJson('/api/perfil', [])->assertOk()->assertJson(['nombre' => 'Ana Pérez', 'mensajeEstado' => 'Disponible']);
+        $this->como($usuario)->putJson(self::RUTA_PERFIL, [])->assertOk()->assertJson(['nombre' => self::NOMBRE, 'mensajeEstado' => 'Disponible']);
     }
 
     public function test_no_deja_cambiar_el_rol_el_correo_ni_el_nombre_de_usuario(): void
     {
         $usuario = $this->usuario(['email' => 'ana@parley.test', 'nombre_usuario' => 'ana']);
 
-        $this->como($usuario)->putJson('/api/perfil', [
-            'nombre' => 'Ana Nueva',
+        $this->como($usuario)->putJson(self::RUTA_PERFIL, [
+            'nombre' => self::NOMBRE_NUEVO,
             'rol' => 'ADMINISTRADOR',
             'email' => 'otro@parley.test',
             'nombreUsuario' => 'otro',
@@ -152,7 +166,7 @@ class PerfilTest extends TestCase
         ])->assertOk();
 
         $usuario->refresh();
-        $this->assertSame('Ana Nueva', $usuario->nombre);
+        $this->assertSame(self::NOMBRE_NUEVO, $usuario->nombre);
         $this->assertSame('USUARIO', $usuario->rol->value);
         $this->assertSame('ana@parley.test', $usuario->email);
         $this->assertSame('ana', $usuario->nombre_usuario);
@@ -164,14 +178,14 @@ class PerfilTest extends TestCase
         $ana = $this->usuario();
         $beto = $this->usuario(['nombre' => 'Beto']);
 
-        $this->como($ana)->putJson('/api/perfil', ['nombre' => 'Ana Nueva'])->assertOk();
+        $this->como($ana)->putJson(self::RUTA_PERFIL, ['nombre' => self::NOMBRE_NUEVO])->assertOk();
 
         $this->assertSame('Beto', $beto->refresh()->nombre);
     }
 
     public function test_valida_los_campos(): void
     {
-        $this->como($this->usuario())->putJson('/api/perfil', [
+        $this->como($this->usuario())->putJson(self::RUTA_PERFIL, [
             'nombre' => str_repeat('n', 81),
             'mensajeEstado' => str_repeat('m', 141),
             'colorAvatar' => 'fucsia',
@@ -182,14 +196,14 @@ class PerfilTest extends TestCase
 
     public function test_el_nombre_no_puede_quedar_vacio(): void
     {
-        $this->como($this->usuario())->putJson('/api/perfil', ['nombre' => ''])
+        $this->como($this->usuario())->putJson(self::RUTA_PERFIL, ['nombre' => ''])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('nombre');
     }
 
     public function test_acepta_el_limite_exacto_de_cada_campo(): void
     {
-        $this->como($this->usuario())->putJson('/api/perfil', [
+        $this->como($this->usuario())->putJson(self::RUTA_PERFIL, [
             'nombre' => str_repeat('n', 80),
             'mensajeEstado' => str_repeat('m', 140),
         ])->assertOk();
@@ -206,7 +220,7 @@ class PerfilTest extends TestCase
         $url = $respuesta->json('fotoUrl');
         $this->assertMatchesRegularExpression('#^/storage/fotos/[A-Za-z0-9]{40}\.png$#', $url);
         $this->assertSame($url, $usuario->refresh()->foto_url);
-        Storage::disk('public')->assertExists('fotos/'.basename($url));
+        Storage::disk('public')->assertExists(self::CARPETA_FOTOS.basename($url));
     }
 
     public function test_el_archivo_no_se_guarda_con_el_nombre_que_manda_el_navegador(): void
@@ -242,8 +256,8 @@ class PerfilTest extends TestCase
 
         $this->subir($usuario, $this->imagen('dos.png'))->assertOk();
 
-        Storage::disk('public')->assertMissing('fotos/'.$primera);
-        Storage::disk('public')->assertExists('fotos/'.basename($usuario->refresh()->foto_url));
+        Storage::disk('public')->assertMissing(self::CARPETA_FOTOS.$primera);
+        Storage::disk('public')->assertExists(self::CARPETA_FOTOS.basename($usuario->refresh()->foto_url));
         $this->assertCount(1, Storage::disk('public')->allFiles());
     }
 
@@ -313,14 +327,14 @@ class PerfilTest extends TestCase
 
     public function test_pide_la_foto(): void
     {
-        $this->como($this->usuario())->postJson('/api/perfil/foto', [])
+        $this->como($this->usuario())->postJson(self::RUTA_FOTO, [])
             ->assertUnprocessable()
             ->assertJsonValidationErrors(['foto' => 'Elige una foto.']);
     }
 
     public function test_un_texto_en_lugar_del_archivo_no_vale(): void
     {
-        $this->como($this->usuario())->postJson('/api/perfil/foto', ['foto' => 'https://malo.test/x.png'])
+        $this->como($this->usuario())->postJson(self::RUTA_FOTO, ['foto' => 'https://malo.test/x.png'])
             ->assertUnprocessable()
             ->assertJsonValidationErrors('foto');
     }

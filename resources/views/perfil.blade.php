@@ -46,14 +46,15 @@
                 </div>
 
                 <div class="min-w-0">
-                    <h2 data-perfil-nombre class="truncate text-subtitulo"></h2>
+                    {{-- perfil.js pone aquí el nombre; mientras tanto el encabezado ya tiene texto --}}
+                    <h2 data-perfil-nombre class="truncate text-subtitulo">Tu nombre</h2>
                     <p data-perfil-usuario class="text-pequeno text-gris"></p>
                     <x-chip color="cielo" data-perfil-estado class="mt-2 max-w-full whitespace-normal!" hidden></x-chip>
                 </div>
             </div>
 
             <p class="mt-4 text-pequeno text-gris">JPG, PNG o WebP, hasta 2 MB.</p>
-            <p data-estado-foto role="status" class="mt-2 text-pequeno" hidden>Subiendo la foto…</p>
+            <output data-estado-foto class="mt-2 block text-pequeno" hidden>Subiendo la foto…</output>
             <p data-error-foto role="alert" class="mt-2 rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden></p>
 
             <form id="form-perfil" method="post" novalidate class="mt-6 flex flex-col gap-4">

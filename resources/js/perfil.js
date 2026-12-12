@@ -17,15 +17,30 @@ const MANCHA = `
         <ellipse cx="32" cy="21.2" rx="2.2" ry="3.2" class="fill-tinta" transform="rotate(-5 32 21.2)"/>
     </svg>`;
 
+/** La foto solo puede ser una dirección http(s): se descarta cualquier otro esquema (javascript:, data:…). */
+function urlDeFoto(valor) {
+    if (typeof valor !== 'string' || valor === '') return null;
+
+    try {
+        const url = new URL(valor, location.origin);
+
+        return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : null;
+    } catch {
+        return null;
+    }
+}
+
 /** Dibuja la foto de la persona o, si no tiene, su mancha de color. Solo pone texto y constantes: nada de HTML ajeno. */
 function pintarAvatar(avatar, { nombre, colorAvatar, fotoUrl }) {
     avatar.setAttribute('role', 'img');
     avatar.setAttribute('aria-label', nombre);
     avatar.replaceChildren();
 
-    if (fotoUrl) {
+    const direccion = urlDeFoto(fotoUrl);
+
+    if (direccion) {
         const foto = document.createElement('img');
-        foto.src = fotoUrl;
+        foto.src = direccion; // NOSONAR: la dirección ya pasó por urlDeFoto(): solo http y https
         foto.alt = '';
         foto.className = 'size-full rounded-full object-cover';
         avatar.append(foto);
@@ -136,44 +151,51 @@ function iniciarPerfil(pantalla) {
 
 // ---- Buscador de usuarios -------------------------------------------------------------------
 
+/** Una persona de los resultados. Todo va como texto, nunca como HTML. */
+function filaDe(persona) {
+    const fila = document.createElement('li');
+    fila.className = 'flex items-center gap-3 rounded-campo bg-cielo px-4 py-3';
+
+    const foto = document.createElement('span');
+    foto.className = 'relative inline-block size-12 shrink-0';
+    pintarAvatar(foto, persona);
+
+    const textos = document.createElement('div');
+    textos.className = 'min-w-0';
+
+    const nombre = document.createElement('p');
+    nombre.className = 'truncate text-cuerpo font-medium';
+    nombre.textContent = persona.nombre;
+
+    const usuario = document.createElement('p');
+    usuario.className = 'truncate text-pequeno';
+    usuario.textContent = `@${persona.nombreUsuario}`;
+
+    textos.append(nombre, usuario);
+    fila.append(foto, textos);
+
+    return fila;
+}
+
+function resumenDe(texto, personas) {
+    if (personas.length === 0) return `No encontramos a nadie con «${texto}».`;
+
+    return `${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}`;
+}
+
 function iniciarBuscador(pantalla) {
     const formulario = pantalla.querySelector('#form-buscar');
     const campo = formulario.elements.q;
     const ayuda = pantalla.querySelector('[data-estado-busqueda]');
-    const error = pantalla.querySelector('[data-error-busqueda]');
+    const avisoError = pantalla.querySelector('[data-error-busqueda]');
     const lista = pantalla.querySelector('[data-resultados]');
     let espera = null;
     let busqueda = 0; // la respuesta que llegue de una búsqueda vieja se descarta
 
     function mostrarAyuda(texto) {
         mostrarTexto(ayuda, texto);
-        mostrarTexto(error, null);
+        mostrarTexto(avisoError, null);
         lista.replaceChildren();
-    }
-
-    function filaDe(persona) {
-        const fila = document.createElement('li');
-        fila.className = 'flex items-center gap-3 rounded-campo bg-cielo px-4 py-3';
-
-        const foto = document.createElement('span');
-        foto.className = 'relative inline-block size-12 shrink-0';
-        pintarAvatar(foto, persona);
-
-        const textos = document.createElement('div');
-        textos.className = 'min-w-0';
-
-        const nombre = document.createElement('p');
-        nombre.className = 'truncate text-cuerpo font-medium';
-        nombre.textContent = persona.nombre;
-
-        const usuario = document.createElement('p');
-        usuario.className = 'truncate text-pequeno';
-        usuario.textContent = `@${persona.nombreUsuario}`;
-
-        textos.append(nombre, usuario);
-        fila.append(foto, textos);
-
-        return fila;
     }
 
     async function buscar() {
@@ -191,13 +213,13 @@ function iniciarBuscador(pantalla) {
             const personas = await api.get(`/usuarios?q=${encodeURIComponent(texto)}`);
             if (actual !== busqueda) return;
 
-            mostrarTexto(ayuda, personas.length === 0 ? `No encontramos a nadie con «${texto}».` : `${personas.length} ${personas.length === 1 ? 'persona' : 'personas'}`);
+            mostrarTexto(ayuda, resumenDe(texto, personas));
             lista.replaceChildren(...personas.map(filaDe));
-        } catch (fallo) {
+        } catch (error) {
             if (actual !== busqueda) return;
 
             mostrarAyuda(null);
-            mostrarTexto(error, fallo.errores?.q?.[0] ?? fallo.message);
+            mostrarTexto(avisoError, error.errores?.q?.[0] ?? error.message);
         }
     }
 
@@ -210,7 +232,7 @@ function iniciarBuscador(pantalla) {
     formulario.addEventListener('submit', (evento) => {
         evento.preventDefault();
         clearTimeout(espera);
-        buscar();
+        void buscar(); // buscar() atrapa sus propios errores
     });
 }
 

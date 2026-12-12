@@ -31,6 +31,10 @@ class AuthServiceTest extends TestCase
 {
     private const IP = '203.0.113.7';
 
+    private const EMAIL = 'dome@parley.test';
+
+    private const NOMBRE = 'Domínica';
+
     private const NAVEGADOR = 'Firefox/130';
 
     private MockInterface&UsuarioRepositorio $usuarios;
@@ -81,7 +85,7 @@ class AuthServiceTest extends TestCase
     }
 
     /** @param  User|CredencialesInvalidas  $resultado  Lo que devuelve (o lanza) autenticar(). */
-    private function estrategia(User|CredencialesInvalidas $resultado, ?string $identificador = 'dome@parley.test', string $metodo = 'correo'): MockInterface&EstrategiaAutenticacion
+    private function estrategia(User|CredencialesInvalidas $resultado, ?string $identificador = self::EMAIL, string $metodo = 'correo'): MockInterface&EstrategiaAutenticacion
     {
         $estrategia = Mockery::mock(EstrategiaAutenticacion::class);
         $estrategia->shouldReceive('metodo')->andReturn($metodo);
@@ -109,16 +113,16 @@ class AuthServiceTest extends TestCase
     {
         $nuevo = $this->usuario();
 
-        $this->usuarios->shouldReceive('existeEmail')->with('dome@parley.test')->andReturn(false);
+        $this->usuarios->shouldReceive('existeEmail')->with(self::EMAIL)->andReturn(false);
         $this->usuarios->shouldReceive('existeNombreUsuario')->with('dome')->andReturn(false);
         $this->usuarios->shouldReceive('crear')->once()->with([
-            'nombre' => 'Domínica',
+            'nombre' => self::NOMBRE,
             'nombre_usuario' => 'dome',
-            'email' => 'dome@parley.test',
+            'email' => self::EMAIL,
             'password' => 'Parley123',
         ])->andReturn($nuevo);
 
-        $this->assertSame($nuevo, $this->servicio()->registrar('Domínica', 'dome', 'dome@parley.test', 'Parley123'));
+        $this->assertSame($nuevo, $this->servicio()->registrar(self::NOMBRE, 'dome', self::EMAIL, 'Parley123'));
     }
 
     public function test_registrar_rechaza_un_correo_repetido_sin_crear_nada(): void
@@ -129,7 +133,7 @@ class AuthServiceTest extends TestCase
         $this->expectException(CuentaDuplicada::class);
         $this->expectExceptionMessage('correo');
 
-        $this->servicio()->registrar('Domínica', 'dome', 'dome@parley.test', 'Parley123');
+        $this->servicio()->registrar(self::NOMBRE, 'dome', self::EMAIL, 'Parley123');
     }
 
     public function test_registrar_rechaza_un_nombre_de_usuario_repetido_sin_crear_nada(): void
@@ -141,7 +145,7 @@ class AuthServiceTest extends TestCase
         $this->expectException(CuentaDuplicada::class);
         $this->expectExceptionMessage('nombre de usuario');
 
-        $this->servicio()->registrar('Domínica', 'dome', 'dome@parley.test', 'Parley123');
+        $this->servicio()->registrar(self::NOMBRE, 'dome', self::EMAIL, 'Parley123');
     }
 
     public function test_registrar_decide_la_base_si_dos_peticiones_llegan_a_la_vez(): void
@@ -152,7 +156,7 @@ class AuthServiceTest extends TestCase
 
         $this->expectException(CuentaDuplicada::class);
 
-        $this->servicio()->registrar('Domínica', 'dome', 'dome@parley.test', 'Parley123');
+        $this->servicio()->registrar(self::NOMBRE, 'dome', self::EMAIL, 'Parley123');
     }
 
     // ---- iniciarSesion: lo que sale bien ----
@@ -162,8 +166,8 @@ class AuthServiceTest extends TestCase
         $usuario = $this->usuario();
         $guardado = null;
 
-        $this->limitador->shouldReceive('bloqueadoHasta')->with('dome@parley.test')->andReturn(null);
-        $this->limitador->shouldReceive('registrarExito')->once()->with('dome@parley.test', self::IP);
+        $this->limitador->shouldReceive('bloqueadoHasta')->with(self::EMAIL)->andReturn(null);
+        $this->limitador->shouldReceive('registrarExito')->once()->with(self::EMAIL, self::IP);
         $this->bitacora->shouldReceive('loginExitoso')->once()->with($usuario, 'correo', self::IP);
         $this->tokens->shouldReceive('emitirAcceso')->once()->with($usuario)->andReturn('jwt-de-prueba');
         $this->refrescos->shouldReceive('guardar')->once()->andReturnUsing(function (...$argumentos) use (&$guardado) {
@@ -172,7 +176,7 @@ class AuthServiceTest extends TestCase
             return new RefreshToken;
         });
 
-        $sesion = $this->servicio()->iniciarSesion($this->estrategia($usuario), ['email' => 'dome@parley.test'], self::IP, self::NAVEGADOR);
+        $sesion = $this->servicio()->iniciarSesion($this->estrategia($usuario), ['email' => self::EMAIL], self::IP, self::NAVEGADOR);
 
         $this->assertSame($usuario, $sesion['usuario']);
         $this->assertSame('jwt-de-prueba', $sesion['tokenAcceso']);
@@ -243,14 +247,14 @@ class AuthServiceTest extends TestCase
     {
         $hasta = Carbon::now()->addMinutes(9);
 
-        $this->limitador->shouldReceive('bloqueadoHasta')->with('dome@parley.test')->andReturn($hasta);
+        $this->limitador->shouldReceive('bloqueadoHasta')->with(self::EMAIL)->andReturn($hasta);
         $this->limitador->shouldNotReceive('registrarFallo', 'registrarExito');
         $this->bitacora->shouldNotReceive('loginExitoso', 'loginFallido', 'loginBloqueado');
         $this->refrescos->shouldNotReceive('guardar');
         $this->tokens->shouldNotReceive('emitirAcceso');
 
         $estrategia = Mockery::mock(EstrategiaAutenticacion::class);
-        $estrategia->shouldReceive('identificador')->andReturn('dome@parley.test');
+        $estrategia->shouldReceive('identificador')->andReturn(self::EMAIL);
         $estrategia->shouldNotReceive('autenticar');
 
         try {
@@ -266,10 +270,10 @@ class AuthServiceTest extends TestCase
     {
         $error = new CredencialesInvalidas;
 
-        $this->limitador->shouldReceive('bloqueadoHasta')->with('dome@parley.test')->twice()->andReturn(null);
-        $this->limitador->shouldReceive('registrarFallo')->once()->with('dome@parley.test', self::IP);
+        $this->limitador->shouldReceive('bloqueadoHasta')->with(self::EMAIL)->twice()->andReturn(null);
+        $this->limitador->shouldReceive('registrarFallo')->once()->with(self::EMAIL, self::IP);
         $this->limitador->shouldNotReceive('registrarExito');
-        $this->bitacora->shouldReceive('loginFallido')->once()->with('dome@parley.test', 'credenciales', self::IP);
+        $this->bitacora->shouldReceive('loginFallido')->once()->with(self::EMAIL, 'credenciales', self::IP);
         $this->bitacora->shouldNotReceive('loginBloqueado', 'loginExitoso');
         $this->refrescos->shouldNotReceive('guardar');
 
@@ -286,10 +290,10 @@ class AuthServiceTest extends TestCase
         $hasta = Carbon::now()->addMinutes(15);
 
         // Antes del fallo todavía se podía intentar; después del quinto, ya no
-        $this->limitador->shouldReceive('bloqueadoHasta')->with('dome@parley.test')->andReturn(null, $hasta);
+        $this->limitador->shouldReceive('bloqueadoHasta')->with(self::EMAIL)->andReturn(null, $hasta);
         $this->limitador->shouldReceive('registrarFallo')->once();
         $this->bitacora->shouldReceive('loginFallido')->once();
-        $this->bitacora->shouldReceive('loginBloqueado')->once()->with('dome@parley.test', $hasta, self::IP);
+        $this->bitacora->shouldReceive('loginBloqueado')->once()->with(self::EMAIL, $hasta, self::IP);
 
         try {
             $this->servicio()->iniciarSesion($this->estrategia(new CredencialesInvalidas), [], self::IP, null);
@@ -318,7 +322,7 @@ class AuthServiceTest extends TestCase
 
         $this->limitador->shouldReceive('bloqueadoHasta')->andReturn(null);
         $this->limitador->shouldNotReceive('registrarFallo', 'registrarExito');
-        $this->bitacora->shouldReceive('loginFallido')->once()->with('dome@parley.test', 'cuenta_suspendida', self::IP, $suspendida);
+        $this->bitacora->shouldReceive('loginFallido')->once()->with(self::EMAIL, 'cuenta_suspendida', self::IP, $suspendida);
         $this->bitacora->shouldNotReceive('loginExitoso');
         $this->refrescos->shouldNotReceive('guardar');
         $this->tokens->shouldNotReceive('emitirAcceso');

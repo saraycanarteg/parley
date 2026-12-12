@@ -8,6 +8,8 @@ use Tests\TestCase;
 
 class RefreshTokenTest extends TestCase
 {
+    private const VENCIMIENTO = '2026-12-18 10:00:00';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -33,12 +35,12 @@ class RefreshTokenTest extends TestCase
 
     public function test_un_token_sin_revocar_y_sin_vencer_esta_vigente(): void
     {
-        $this->assertTrue($this->token('2026-12-18 10:00:00')->estaVigente());
+        $this->assertTrue($this->token(self::VENCIMIENTO)->estaVigente());
     }
 
     public function test_un_token_revocado_ya_no_esta_vigente_aunque_no_haya_vencido(): void
     {
-        $this->assertFalse($this->token('2026-12-18 10:00:00', '2026-12-11 09:00:00')->estaVigente());
+        $this->assertFalse($this->token(self::VENCIMIENTO, '2026-12-11 09:00:00')->estaVigente());
     }
 
     public function test_un_token_vencido_ya_no_esta_vigente(): void
@@ -53,7 +55,7 @@ class RefreshTokenTest extends TestCase
 
     public function test_el_hash_no_sale_cuando_se_convierte_a_arreglo(): void
     {
-        $token = $this->token('2026-12-18 10:00:00');
+        $token = $this->token(self::VENCIMIENTO);
         $token->token_hash = hash('sha256', 'secreto');
 
         $this->assertArrayNotHasKey('token_hash', $token->toArray());
