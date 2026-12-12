@@ -48,8 +48,10 @@ use App\Services\SaludService;
 use App\Services\SincronizacionService;
 use App\Services\UsuarioService;
 use App\Services\VigilanciaTokensService;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -108,5 +110,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Dome: guard "jwt" declarado en config/auth.php
         Auth::viaRequest('jwt', fn (Request $request) => $this->app->make(GuardJwt::class)($request));
+
+        // Saray: 20 mensajes por segundo por conexión WebSocket (X-Socket-ID), como el límite de Reverb.
+        // Va junto al id del usuario, para que nadie gaste el cupo de otro mandando su socket.
+        // Al pasarse responde 429.
+        RateLimiter::for('mensajes', fn (Request $request) => Limit::perSecond(20)->by(
+            $request->user()?->id.'|'.$request->header('X-Socket-ID', ''),
+        ));
     }
 }

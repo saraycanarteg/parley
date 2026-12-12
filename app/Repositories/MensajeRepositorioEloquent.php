@@ -26,6 +26,16 @@ class MensajeRepositorioEloquent implements MensajeRepositorio
             ->exists();
     }
 
+    public function participantesActivos(int $conversacionId): array
+    {
+        return Participante::where('conversacion_id', $conversacionId)
+            ->whereNull('salio_en')
+            ->orderBy('user_id')
+            ->pluck('user_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+    }
+
     public function porClientMessageId(int $emisorId, string $clientMessageId): ?Mensaje
     {
         return Mensaje::where('emisor_id', $emisorId)->where('client_message_id', $clientMessageId)->first();

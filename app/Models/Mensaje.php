@@ -24,6 +24,25 @@ class Mensaje extends Model
         ];
     }
 
+    /**
+     * Forma en que el cliente recibe un mensaje: en el ACK, en mensaje.nuevo, en el historial
+     * y en la sincronización.
+     *
+     * @return array{id: int, conversacionId: int, seq: int, emisorId: int, clientMessageId: string, contenido: string, creadoEn: string}
+     */
+    public function paraCliente(): array
+    {
+        return [
+            'id' => $this->id,
+            'conversacionId' => $this->conversacion_id,
+            'seq' => $this->seq,
+            'emisorId' => $this->emisor_id,
+            'clientMessageId' => $this->client_message_id,
+            'contenido' => $this->contenido,
+            'creadoEn' => $this->created_at->toIso8601ZuluString('millisecond'),
+        ];
+    }
+
     /** @return BelongsTo<Conversacion, $this> */
     public function conversacion(): BelongsTo
     {

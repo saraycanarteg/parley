@@ -14,6 +14,13 @@ interface MensajeRepositorio
 
     public function esParticipanteActivo(int $conversacionId, int $usuarioId): bool;
 
+    /**
+     * Ids de quienes siguen en la conversación.
+     *
+     * @return list<int>
+     */
+    public function participantesActivos(int $conversacionId): array;
+
     /** El mensaje que este emisor ya envió con ese clientMessageId, si existe. */
     public function porClientMessageId(int $emisorId, string $clientMessageId): ?Mensaje;
 

@@ -4,12 +4,14 @@ namespace App\Services;
 
 use App\Contracts\MensajeRepositorio;
 use App\Contracts\Mensajeria;
+use App\Events\MensajeNuevo;
 use App\Exceptions\Mensajes\BaseDeDatosNoDisponible;
 use App\Exceptions\Mensajes\ClientMessageIdEnUso;
 use App\Exceptions\TiempoReal\ConversacionNoEncontrada;
 use App\Exceptions\TiempoReal\NoEsParticipante;
 use App\Models\Mensaje;
 use App\Models\User;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\LostConnectionDetector;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -41,8 +43,6 @@ class MensajeService implements Mensajeria
             $mensaje = $this->db->transaction(
                 fn () => $this->guardar($emisor, $conversacionId, $clientMessageId, $contenido),
             );
-
-            return ['mensaje' => $mensaje, 'nuevo' => true];
         } catch (UniqueConstraintViolationException) {
             // Dos reintentos llegaron a la vez: el segundo choca con el índice único y devuelve el primero
             return $this->repetido($this->mensajes->porClientMessageId($emisor->id, $clientMessageId), $conversacionId);
@@ -50,6 +50,11 @@ class MensajeService implements Mensajeria
             // QueryException hereda de PDOException: cubre la consulta que falla y la conexión que no abre
             throw $this->sinBaseDeDatos($e) ? new BaseDeDatosNoDisponible($e) : $e;
         }
+
+        // Solo después del commit: nadie recibe un mensaje que no quedó guardado
+        $this->difundir($mensaje);
+
+        return ['mensaje' => $mensaje, 'nuevo' => true];
     }
 
     private function guardar(User $emisor, int $conversacionId, string $clientMessageId, string $contenido): Mensaje
@@ -64,6 +69,23 @@ class MensajeService implements Mensajeria
         $this->mensajes->registrarComoUltimo($mensaje);
 
         return $mensaje;
+    }
+
+    /**
+     * mensaje.nuevo a todos los participantes menos al socket que lo envió (toOthers): ese ya
+     * tiene el ACK. Si Reverb no responde, el mensaje igual quedó guardado y los demás lo
+     * reciben al sincronizar, así que no se responde con error.
+     */
+    private function difundir(Mensaje $mensaje): void
+    {
+        $evento = (new MensajeNuevo($mensaje, $this->mensajes->participantesActivos($mensaje->conversacion_id)))
+            ->dontBroadcastToCurrentUser();
+
+        try {
+            event($evento);
+        } catch (BroadcastException $e) {
+            report($e);
+        }
     }
 
     /** @return array{mensaje: Mensaje, nuevo: bool} */
