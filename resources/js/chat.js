@@ -8,6 +8,7 @@
 // ordenan por seq y nunca se repiten, lleguen por el ACK, por mensaje.nuevo o por /sync.
 // Si el envío falla, la burbuja queda en rosa con "Reintentar", que usa el mismo clientMessageId.
 //
+// Los cursores de /sync los arma lista-chats.js con los chats de la lista y el abierto.
 // Avisa a los demás módulos de esta pestaña con realtime.emitir:
 //   'mensaje.enviado' (el ACK de un mensaje propio) y 'chat.abierto' ({ conversacionId }).
 
@@ -17,7 +18,6 @@ import { crearAvatar } from './avatar';
 import { escribiendo } from './escribiendo';
 import { estados } from './estados';
 import { realtime } from './realtime';
-import { sincronizacion } from './sincronizacion';
 import { ticks } from './ticks';
 
 const MAXIMO_CARACTERES = 2000;
@@ -317,6 +317,7 @@ function abrir(conversacion) {
 export const chat = {
     abrir,
     abierta: () => abierta?.id ?? null,
+    aLaVista: chatALaVista,
     ultimoSeq,
 };
 
@@ -378,8 +379,6 @@ if (pantalla && api.sesion.exigir()) {
     realtime.on('mensajes.sincronizados', ({ mensajes }) => {
         mostrarVarios(mensajes.filter((m) => m.conversacionId === abierta?.id));
     });
-
-    sincronizacion.usarCursores(() => (abierta ? { [abierta.id]: ultimoSeq() } : {}));
 
     // Al volver a la pestaña, lo que llegó mientras tanto queda leído
     document.addEventListener('visibilitychange', marcarVistos);

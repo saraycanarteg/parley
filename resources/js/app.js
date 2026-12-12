@@ -11,3 +11,4 @@ import './api'; // Dome
 import './auth'; // Dome
 import './perfil'; // Dome
 import './chat'; // Saray
+import './lista-chats'; // Saray

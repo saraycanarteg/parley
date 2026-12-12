@@ -3,6 +3,8 @@
 namespace App\Providers;
 
 use App\Contracts\Autenticador;
+use App\Contracts\Bandeja;
+use App\Contracts\BandejaRepositorio;
 use App\Contracts\BitacoraAccesos;
 use App\Contracts\CerradorConexiones;
 use App\Contracts\ConsultaPresencia;
@@ -25,6 +27,7 @@ use App\Contracts\SincronizadorPresencia;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
 use App\Contracts\VigilanteTokens;
+use App\Repositories\BandejaRepositorioEloquent;
 use App\Repositories\BitacoraAccesosEloquent;
 use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\IntentosLoginRepositorioEloquent;
@@ -34,6 +37,7 @@ use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AuthService;
+use App\Services\BandejaService;
 use App\Services\BloqueoLoginService;
 use App\Services\ConexionesReverb;
 use App\Services\EstadosService;
@@ -64,6 +68,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         // Saray: base y mensajes
+        Bandeja::class => BandejaService::class,
+        BandejaRepositorio::class => BandejaRepositorioEloquent::class,
         Mensajeria::class => MensajeService::class,
         MensajeRepositorio::class => MensajeRepositorioEloquent::class,
         VerificadorSalud::class => SaludService::class,
