@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Contracts\MensajeRepositorio;
 use App\Contracts\Mensajeria;
+use App\Events\MensajeNuevo;
 use App\Exceptions\Mensajes\BaseDeDatosNoDisponible;
 use App\Exceptions\Mensajes\ClientMessageIdEnUso;
 use App\Exceptions\TiempoReal\ConversacionNoEncontrada;
@@ -13,8 +14,11 @@ use App\Models\Mensaje;
 use App\Models\Participante;
 use App\Models\User;
 use App\Repositories\MensajeRepositorioEloquent;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use PDOException;
 use RuntimeException;
@@ -70,6 +74,32 @@ class MensajeServiceTest extends TestCase
         $this->assertNotNull($this->grupo->ultimo_mensaje_en);
     }
 
+    public function test_muchos_envios_quedan_en_orden_y_sin_huecos(): void
+    {
+        $emisores = [$this->ana, $this->beto, $this->carla];
+
+        foreach (range(1, 30) as $i) {
+            $this->enviar($emisores[$i % 3], "Mensaje {$i}");
+        }
+
+        $this->assertSame(range(1, 30), Mensaje::orderBy('id')->pluck('seq')->all());
+        $this->assertSame(30, $this->grupo->refresh()->ultimo_seq);
+    }
+
+    public function test_el_seq_se_asigna_con_la_conversacion_bloqueada(): void
+    {
+        $consultas = [];
+        DB::listen(function ($consulta) use (&$consultas) {
+            $consultas[] = $consulta->sql;
+        });
+
+        $this->enviar($this->ana);
+
+        $bloqueo = collect($consultas)->first(fn (string $sql) => str_contains($sql, 'for update'));
+        $this->assertNotNull($bloqueo, 'Debió usar SELECT ... FOR UPDATE');
+        $this->assertStringContainsString('"conversaciones"', $bloqueo);
+    }
+
     public function test_suma_no_leidos_a_los_demas_y_el_emisor_queda_al_dia(): void
     {
         $this->enviar($this->ana);
@@ -105,6 +135,49 @@ class MensajeServiceTest extends TestCase
         $this->assertTrue($primero['mensaje']->is($repetido['mensaje']));
         $this->assertSame(1, Mensaje::count());
         $this->assertSame(1, $this->participante($this->beto)->no_leidos);
+    }
+
+    public function test_dos_reintentos_a_la_vez_devuelven_el_mismo_mensaje(): void
+    {
+        $id = (string) Str::uuid();
+        $primero = $this->enviar($this->ana, 'Hola', $id)['mensaje'];
+
+        // El segundo reintento consultó antes de que el primero hiciera commit: no lo vio, intenta
+        // insertar y choca con el índice único (emisor_id, client_message_id)
+        $this->app->bind(MensajeRepositorio::class, fn () => new class extends MensajeRepositorioEloquent
+        {
+            private bool $primeraConsulta = true;
+
+            public function porClientMessageId(int $emisorId, string $clientMessageId): ?Mensaje
+            {
+                if ($this->primeraConsulta) {
+                    $this->primeraConsulta = false;
+
+                    return null;
+                }
+
+                return parent::porClientMessageId($emisorId, $clientMessageId);
+            }
+        });
+
+        $resultado = $this->enviar($this->ana, 'Hola', $id);
+
+        $this->assertFalse($resultado['nuevo']);
+        $this->assertTrue($primero->is($resultado['mensaje']));
+        $this->assertSame(1, Mensaje::count());
+        $this->assertSame(1, $this->grupo->refresh()->ultimo_seq);
+    }
+
+    public function test_si_reverb_falla_el_mensaje_igual_queda_guardado(): void
+    {
+        Event::listen(MensajeNuevo::class, function () {
+            throw new BroadcastException('Reverb no responde');
+        });
+
+        $resultado = $this->enviar($this->ana);
+
+        $this->assertTrue($resultado['nuevo']);
+        $this->assertSame(1, Mensaje::count());
     }
 
     public function test_el_mismo_client_message_id_de_otro_usuario_es_otro_mensaje(): void

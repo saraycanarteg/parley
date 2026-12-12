@@ -40,6 +40,9 @@ class EnvioMensajesTest extends TestCase
 
     private function enviar(User $emisor, array $datos = [], ?int $conversacionId = null, string $socket = '123.456')
     {
+        // El guard recuerda al usuario de la petición anterior: se olvida para cambiar de usuario
+        $this->app['auth']->forgetGuards();
+
         return $this->withToken($this->app->make(EmisorTokens::class)->emitirAcceso($emisor))
             ->withHeader('X-Socket-ID', $socket)
             ->postJson('/api/conversaciones/'.($conversacionId ?? $this->chat->id).'/mensajes', [
