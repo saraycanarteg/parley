@@ -129,7 +129,8 @@ if (formulario && sesion.token()) {
     formulario.addEventListener('submit', (evento) => {
         evento.preventDefault();
         clearTimeout(espera);
-        if (campo.value.trim().length >= MINIMO) buscar(campo.value.trim());
+        // buscar() atrapa sus propios errores
+        if (campo.value.trim().length >= MINIMO) void buscar(campo.value.trim());
     });
 
     // Escape borra la búsqueda y vuelve a la lista
@@ -145,6 +146,6 @@ if (formulario && sesion.token()) {
         if (!boton) return;
 
         await listaChats.abrir(Number(boton.dataset.conversacion));
-        chat.irA(Number(boton.dataset.seq));
+        await chat.irA(Number(boton.dataset.seq));
     });
 }

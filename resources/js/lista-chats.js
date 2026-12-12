@@ -173,7 +173,8 @@ export const listaChats = { abrir };
 if (pantalla && sesion.token()) {
     lista.addEventListener('click', (evento) => {
         const boton = evento.target.closest('[data-abrir-chat]');
-        if (boton) abrir(Number(boton.dataset.abrirChat));
+        // La carga del chat atrapa sus propios errores (chat.js)
+        if (boton) void abrir(Number(boton.dataset.abrirChat));
     });
 
     realtime.on('mensaje.nuevo', registrar);
@@ -205,9 +206,13 @@ if (pantalla && sesion.token()) {
         return cursores;
     });
 
-    cargar().then(() => {
-        // #c=5 en la dirección: reabre ese chat al recargar la página
-        const desdeDireccion = Number(new URLSearchParams(location.hash.slice(1)).get('c'));
-        if (desdeDireccion) abrir(desdeDireccion);
-    });
+    void iniciar(); // cargar() y abrir() atrapan sus propios errores
+}
+
+async function iniciar() {
+    await cargar();
+
+    // #c=5 en la dirección: reabre ese chat al recargar la página
+    const desdeDireccion = Number(new URLSearchParams(location.hash.slice(1)).get('c'));
+    if (desdeDireccion) await abrir(desdeDireccion);
 }

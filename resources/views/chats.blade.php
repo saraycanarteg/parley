@@ -74,7 +74,7 @@
                 <x-boton-icono icono="flecha-izquierda" etiqueta="Volver a la lista" variante="fantasma" tamano="sm" data-volver class="md:hidden" />
                 <span data-chat-avatar class="contents"></span>
                 <div class="min-w-0 flex-1">
-                    <h1 data-chat-nombre class="truncate text-subtitulo"></h1>
+                    <h1 data-chat-nombre class="truncate text-subtitulo">Chat</h1>
                     <p data-chat-detalle class="truncate text-pequeno text-gris"></p>
                     <x-escribiendo conversacion-id="" data-chat-escribiendo />
                 </div>

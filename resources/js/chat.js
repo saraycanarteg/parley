@@ -299,7 +299,7 @@ function enviarNuevo(contenido) {
     organizar();
     bajarAlFinal();
 
-    enviar(fila, abierta.id, clientMessageId, contenido);
+    void enviar(fila, abierta.id, clientMessageId, contenido); // enviar() atrapa sus propios errores
 }
 
 // ---- Compositor -----------------------------------------------------------------------------
@@ -467,13 +467,18 @@ function abrir(conversacion) {
 
 const MAXIMO_PAGINAS_HACIA_ATRAS = 20;
 
+/** Pide páginas anteriores, una tras otra, hasta tener el mensaje o llegar al límite. */
+async function cargarHasta(seq, paginasRestantes) {
+    if (porSeq.has(seq) || !hayMas || paginasRestantes === 0) return;
+
+    await cargarAnteriores();
+    await cargarHasta(seq, paginasRestantes - 1);
+}
+
 /** Carga páginas anteriores hasta tener el mensaje, lo centra y lo marca un momento. */
 async function irA(seq) {
     await cargaInicial;
-
-    for (let i = 0; i < MAXIMO_PAGINAS_HACIA_ATRAS && !porSeq.has(seq) && hayMas; i++) {
-        await cargarAnteriores();
-    }
+    await cargarHasta(seq, MAXIMO_PAGINAS_HACIA_ATRAS);
 
     const burbuja = porSeq.get(seq)?.querySelector('[data-burbuja]');
     if (!burbuja) return;
@@ -531,7 +536,7 @@ if (pantalla && api.sesion.exigir()) {
         if (!boton || !abierta) return;
 
         const fila = boton.closest('[data-mensaje]');
-        enviar(fila, abierta.id, fila.dataset.clientId, fila.querySelector('[data-texto]').textContent);
+        void enviar(fila, abierta.id, fila.dataset.clientId, fila.querySelector('[data-texto]').textContent);
     });
 
     pantalla.querySelector('[data-volver]').addEventListener('click', () => {

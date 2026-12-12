@@ -24,7 +24,7 @@ use PDOException;
  * Envío de mensajes con garantías ACID (RF-06, RNF-06).
  *
  * En una sola transacción: se bloquea la conversación, se asigna seq = ultimo_seq + 1, se guarda
- * el mensaje y se actualizan el último mensaje y los no leídos. O pasa todo, o no pasa nada.
+ * el mensaje y se actualizan el último mensaje y los no leídos. Se guarda completo o no se guarda nada.
  */
 class MensajeService implements Mensajeria
 {

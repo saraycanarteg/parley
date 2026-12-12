@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Str;
 use PDOException;
-use RuntimeException;
+use Tests\Support\FalloSimulado;
 use Tests\TestCase;
 
 class MensajeServiceTest extends TestCase
@@ -220,19 +220,19 @@ class MensajeServiceTest extends TestCase
 
     public function test_si_falla_a_la_mitad_no_queda_nada_guardado(): void
     {
-        // El mensaje se inserta, pero falla la actualización de la conversación: se revierte todo
+        // El mensaje se inserta, pero falla la actualización de la conversación: se revierte la transacción completa
         $this->app->bind(MensajeRepositorio::class, fn () => new class extends MensajeRepositorioEloquent
         {
             public function registrarComoUltimo(Mensaje $mensaje): void
             {
-                throw new RuntimeException('Fallo simulado');
+                throw new FalloSimulado('Fallo simulado');
             }
         });
 
         try {
             $this->enviar($this->ana);
             $this->fail('Debió propagar el fallo.');
-        } catch (RuntimeException $e) {
+        } catch (FalloSimulado $e) {
             $this->assertSame('Fallo simulado', $e->getMessage());
         }
 
