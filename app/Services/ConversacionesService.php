@@ -1,0 +1,117 @@
+<?php
+
+namespace App\Services;
+
+use App\Contracts\ConversacionRepositorio;
+use App\Contracts\ConversacionService;
+use App\Contracts\UsuarioRepositorio;
+use App\Events\ConversacionActualizada;
+use App\Exceptions\Conversaciones\ChatConUnoMismo;
+use App\Exceptions\Conversaciones\UsuarioNoDisponible;
+use App\Models\Conversacion;
+use App\Models\Participante;
+use App\Models\User;
+use Illuminate\Broadcasting\BroadcastException;
+use Illuminate\Database\ConnectionInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Carbon;
+
+/**
+ * Chats individuales y grupos (RF-03, RF-05).
+ *
+ * Los cambios se guardan en una transacción y, después del commit, se avisa a los afectados con
+ * conversacion.actualizada: así nadie recibe un aviso de algo que no quedó guardado.
+ */
+class ConversacionesService implements ConversacionService
+{
+    public function __construct(
+        private readonly ConversacionRepositorio $conversaciones,
+        private readonly UsuarioRepositorio $usuarios,
+        private readonly ConnectionInterface $db,
+    ) {}
+
+    public function abrirIndividual(User $usuario, int $otroId): array
+    {
+        if ($otroId === $usuario->id) {
+            throw new ChatConUnoMismo;
+        }
+
+        $otro = $this->usuarios->buscarPorId($otroId);
+
+        if ($otro === null || $otro->estaSuspendido()) {
+            throw new UsuarioNoDisponible;
+        }
+
+        $clave = Conversacion::claveIndividual($usuario->id, $otro->id);
+        $existente = $this->conversaciones->buscarPorClave($clave);
+
+        if ($existente !== null) {
+            return ['conversacion' => $this->detalle($existente->id, $usuario), 'nueva' => false];
+        }
+
+        try {
+            $creada = $this->db->transaction(fn () => $this->conversaciones->crearIndividual($usuario->id, $otro->id));
+        } catch (UniqueConstraintViolationException) {
+            // Las dos personas lo pidieron a la vez: la restricción única deja uno solo
+            $existente = $this->conversaciones->buscarPorClave($clave);
+
+            return ['conversacion' => $this->detalle($existente->id, $usuario), 'nueva' => false];
+        }
+
+        $this->avisar(new ConversacionActualizada($creada->id, ConversacionActualizada::CREADA, [$usuario->id, $otro->id]));
+
+        return ['conversacion' => $this->detalle($creada->id, $usuario), 'nueva' => true];
+    }
+
+    /**
+     * La conversación como la ve $usuario. En los chats individuales el nombre es el de la otra
+     * persona, igual que en GET /conversaciones, así el cliente la abre con los mismos datos.
+     *
+     * @return array<string, mixed>
+     */
+    private function detalle(int $conversacionId, User $usuario): array
+    {
+        $conversacion = $this->conversaciones->conParticipantes($conversacionId);
+
+        $participantes = $conversacion->participantes->map(fn (Participante $p) => [
+            'id' => $p->user_id,
+            'nombre' => $p->usuario->nombre,
+            'nombreUsuario' => $p->usuario->nombre_usuario,
+            'colorAvatar' => $p->usuario->color_avatar->value,
+            'fotoUrl' => $p->usuario->foto_url,
+            'esCreador' => $p->user_id === $conversacion->creador_id,
+            'unidoEn' => $this->iso($p->unido_en),
+        ])->values();
+
+        $otro = $conversacion->esGrupo() ? null : $participantes->firstWhere('id', '!==', $usuario->id);
+
+        return [
+            'id' => $conversacion->id,
+            'tipo' => $conversacion->tipo->value,
+            'nombre' => $conversacion->esGrupo() ? $conversacion->nombre : ($otro['nombre'] ?? 'Chat'),
+            'creadorId' => $conversacion->creador_id,
+            'otroUsuario' => $otro === null ? null : collect($otro)->only(['id', 'nombre', 'nombreUsuario', 'colorAvatar', 'fotoUrl'])->all(),
+            'participantes' => $participantes->all(),
+            'ultimoSeq' => $conversacion->ultimo_seq,
+            'creadaEn' => $this->iso($conversacion->created_at),
+        ];
+    }
+
+    /**
+     * Difunde después del commit. Si Reverb no responde, el cambio igual quedó guardado y los demás
+     * lo ven al recargar su lista, así que no se responde con error.
+     */
+    private function avisar(ConversacionActualizada $evento): void
+    {
+        try {
+            event($evento->dontBroadcastToCurrentUser());
+        } catch (BroadcastException $e) {
+            report($e);
+        }
+    }
+
+    private function iso(?Carbon $momento): ?string
+    {
+        return $momento?->clone()->utc()->toIso8601ZuluString('millisecond');
+    }
+}

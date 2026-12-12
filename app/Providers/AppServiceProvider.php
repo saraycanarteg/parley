@@ -9,6 +9,8 @@ use App\Contracts\BitacoraAccesos;
 use App\Contracts\BuscadorRepositorio;
 use App\Contracts\CerradorConexiones;
 use App\Contracts\ConsultaPresencia;
+use App\Contracts\ConversacionRepositorio;
+use App\Contracts\ConversacionService;
 use App\Contracts\CursoresRepositorio;
 use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
@@ -31,6 +33,7 @@ use App\Contracts\VigilanteTokens;
 use App\Repositories\BandejaRepositorioEloquent;
 use App\Repositories\BitacoraAccesosEloquent;
 use App\Repositories\BuscadorRepositorioPostgres;
+use App\Repositories\ConversacionRepositorioEloquent;
 use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\IntentosLoginRepositorioEloquent;
 use App\Repositories\MensajeRepositorioEloquent;
@@ -42,6 +45,7 @@ use App\Services\AuthService;
 use App\Services\BandejaService;
 use App\Services\BloqueoLoginService;
 use App\Services\ConexionesReverb;
+use App\Services\ConversacionesService;
 use App\Services\EstadosService;
 use App\Services\Google\GoogleSocialite;
 use App\Services\GuardJwt;
@@ -90,6 +94,8 @@ class AppServiceProvider extends ServiceProvider
         UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 
         // Danny: conversaciones, acceso y bitácora
+        ConversacionRepositorio::class => ConversacionRepositorioEloquent::class,
+        ConversacionService::class => ConversacionesService::class,
 
         // Jeancarlo: tiempo real, presencia y estados
         CerradorConexiones::class => ConexionesReverb::class,

@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Contracts;
+
+use App\Models\Conversacion;
+
+/** Acceso a las tablas conversaciones y participantes (Danny). */
+interface ConversacionRepositorio
+{
+    /** El chat individual con esa clave ("idMenor:idMayor"), si ya existe. */
+    public function buscarPorClave(string $clave): ?Conversacion;
+
+    /**
+     * Crea el chat individual y sus dos participantes. Debe llamarse dentro de una transacción.
+     * Si otra petición ya lo creó, la restricción única de clave_individual lanza
+     * UniqueConstraintViolationException.
+     */
+    public function crearIndividual(int $usuarioA, int $usuarioB): Conversacion;
+
+    /** La conversación con sus participantes activos (y sus usuarios), o null si no existe. */
+    public function conParticipantes(int $conversacionId): ?Conversacion;
+
+    /** @return list<int> ids de quienes siguen en la conversación */
+    public function participantesActivos(int $conversacionId): array;
+}
