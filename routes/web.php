@@ -16,3 +16,7 @@ Route::view('/auth/google/retorno', 'auth.google-retorno')->name('google.retorno
 // Dome: perfil y buscador de usuarios. La sesión vive en el navegador (JWT), así que perfil.js
 // lleva a /login si no hay.
 Route::view('/perfil', 'perfil')->name('perfil');
+
+// Saray: pantalla principal con la lista de chats y el chat abierto. Como el perfil, la sesión
+// vive en el navegador (JWT): chat.js lleva a /login si no hay.
+Route::view('/chats', 'chats')->name('chats');
