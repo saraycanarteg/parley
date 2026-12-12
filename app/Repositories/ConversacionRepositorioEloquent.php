@@ -52,6 +52,19 @@ class ConversacionRepositorioEloquent implements ConversacionRepositorio
             ->all();
     }
 
+    public function buscar(int $conversacionId): ?Conversacion
+    {
+        return Conversacion::find($conversacionId);
+    }
+
+    public function esParticipanteActivo(int $conversacionId, int $usuarioId): bool
+    {
+        return Participante::where('conversacion_id', $conversacionId)
+            ->where('user_id', $usuarioId)
+            ->whereNull('salio_en')
+            ->exists();
+    }
+
     public function conParticipantes(int $conversacionId): ?Conversacion
     {
         return Conversacion::with([

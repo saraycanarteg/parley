@@ -35,6 +35,10 @@ interface ConversacionRepositorio
      */
     public function usuariosActivos(array $usuarioIds): array;
 
+    public function buscar(int $conversacionId): ?Conversacion;
+
+    public function esParticipanteActivo(int $conversacionId, int $usuarioId): bool;
+
     /** La conversación con sus participantes activos (y sus usuarios), o null si no existe. */
     public function conParticipantes(int $conversacionId): ?Conversacion;
 

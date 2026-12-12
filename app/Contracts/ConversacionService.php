@@ -2,6 +2,8 @@
 
 namespace App\Contracts;
 
+use App\Exceptions\TiempoReal\ConversacionNoEncontrada;
+use App\Exceptions\TiempoReal\NoEsParticipante;
 use App\Models\User;
 
 /** Chats individuales y grupos (RF-03 y RF-05). */
@@ -23,4 +25,14 @@ interface ConversacionService
      * @return array<string, mixed>
      */
     public function crearGrupo(User $creador, string $nombre, array $participantes): array;
+
+    /**
+     * La conversación con sus participantes activos.
+     *
+     * @return array<string, mixed>
+     *
+     * @throws ConversacionNoEncontrada si no existe (404)
+     * @throws NoEsParticipante si el usuario no está en ella (403)
+     */
+    public function ver(User $usuario, int $conversacionId): array;
 }

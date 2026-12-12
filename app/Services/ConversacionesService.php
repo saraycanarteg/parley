@@ -6,13 +6,17 @@ use App\Contracts\ConversacionRepositorio;
 use App\Contracts\ConversacionService;
 use App\Contracts\UsuarioRepositorio;
 use App\Events\ConversacionActualizada;
+use App\Exceptions\Conversaciones\AccesoDenegado;
 use App\Exceptions\Conversaciones\ChatConUnoMismo;
 use App\Exceptions\Conversaciones\ParticipantesInsuficientes;
 use App\Exceptions\Conversaciones\UsuarioNoDisponible;
+use App\Exceptions\TiempoReal\ConversacionNoEncontrada;
+use App\Exceptions\TiempoReal\NoEsParticipante;
 use App\Models\Conversacion;
 use App\Models\Participante;
 use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
+use Illuminate\Contracts\Auth\Access\Gate;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
@@ -29,6 +33,7 @@ class ConversacionesService implements ConversacionService
         private readonly ConversacionRepositorio $conversaciones,
         private readonly UsuarioRepositorio $usuarios,
         private readonly ConnectionInterface $db,
+        private readonly Gate $gate,
     ) {}
 
     public function abrirIndividual(User $usuario, int $otroId): array
@@ -89,6 +94,29 @@ class ConversacionesService implements ConversacionService
         $this->avisar(new ConversacionActualizada($grupo->id, ConversacionActualizada::CREADA, $miembros, $otros));
 
         return $this->detalle($grupo->id, $creador);
+    }
+
+    public function ver(User $usuario, int $conversacionId): array
+    {
+        $this->exigir('ver', $usuario, $conversacionId);
+
+        return $this->detalle($conversacionId, $usuario);
+    }
+
+    /**
+     * Revisa la política y devuelve la conversación. Responde 404 si no existe y 403 si la
+     * política no lo permite, con el mensaje de la política.
+     */
+    private function exigir(string $permiso, User $usuario, int $conversacionId): Conversacion
+    {
+        $conversacion = $this->conversaciones->buscar($conversacionId) ?? throw new ConversacionNoEncontrada;
+        $decision = $this->gate->forUser($usuario)->inspect($permiso, $conversacion);
+
+        if ($decision->denied()) {
+            throw $permiso === 'ver' ? new NoEsParticipante : new AccesoDenegado((string) $decision->message());
+        }
+
+        return $conversacion;
     }
 
     /**
