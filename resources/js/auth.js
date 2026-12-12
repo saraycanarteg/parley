@@ -2,8 +2,8 @@
 import { api } from './api';
 import { alEnviar } from './formularios';
 
-// Todavía no hay pantalla de chats: se entra al perfil. Cambiar aquí cuando llegue el panel.
-const DESPUES_DE_ENTRAR = '/perfil';
+// Después de entrar se va a la pantalla de chats
+const DESPUES_DE_ENTRAR = '/chats';
 
 // Las mismas reglas que valida el servidor (RegistroRequest)
 const REGLAS = {

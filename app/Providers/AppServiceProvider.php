@@ -3,7 +3,10 @@
 namespace App\Providers;
 
 use App\Contracts\Autenticador;
+use App\Contracts\Bandeja;
+use App\Contracts\BandejaRepositorio;
 use App\Contracts\BitacoraAccesos;
+use App\Contracts\BuscadorRepositorio;
 use App\Contracts\CerradorConexiones;
 use App\Contracts\ConsultaPresencia;
 use App\Contracts\CursoresRepositorio;
@@ -14,6 +17,8 @@ use App\Contracts\GestorPerfil;
 use App\Contracts\IntentosLoginRepositorio;
 use App\Contracts\LimitadorLogin;
 use App\Contracts\MarcadorEstados;
+use App\Contracts\MensajeRepositorio;
+use App\Contracts\Mensajeria;
 use App\Contracts\PendientesRepositorio;
 use App\Contracts\ProveedorGoogle;
 use App\Contracts\RefreshTokenRepositorio;
@@ -23,20 +28,25 @@ use App\Contracts\SincronizadorPresencia;
 use App\Contracts\UsuarioRepositorio;
 use App\Contracts\VerificadorSalud;
 use App\Contracts\VigilanteTokens;
+use App\Repositories\BandejaRepositorioEloquent;
 use App\Repositories\BitacoraAccesosEloquent;
+use App\Repositories\BuscadorRepositorioPostgres;
 use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\IntentosLoginRepositorioEloquent;
+use App\Repositories\MensajeRepositorioEloquent;
 use App\Repositories\PendientesRepositorioEloquent;
 use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AuthService;
+use App\Services\BandejaService;
 use App\Services\BloqueoLoginService;
 use App\Services\ConexionesReverb;
 use App\Services\EstadosService;
 use App\Services\Google\GoogleSocialite;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
+use App\Services\MensajeService;
 use App\Services\PerfilService;
 use App\Services\PresenciaReverb;
 use App\Services\PresenciaService;
@@ -44,8 +54,10 @@ use App\Services\SaludService;
 use App\Services\SincronizacionService;
 use App\Services\UsuarioService;
 use App\Services\VigilanciaTokensService;
+use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -58,6 +70,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         // Saray: base y mensajes
+        Bandeja::class => BandejaService::class,
+        BandejaRepositorio::class => BandejaRepositorioEloquent::class,
+        BuscadorRepositorio::class => BuscadorRepositorioPostgres::class,
+        Mensajeria::class => MensajeService::class,
+        MensajeRepositorio::class => MensajeRepositorioEloquent::class,
         VerificadorSalud::class => SaludService::class,
 
         // Dome: identidad y cuentas
@@ -102,5 +119,12 @@ class AppServiceProvider extends ServiceProvider
     {
         // Dome: guard "jwt" declarado en config/auth.php
         Auth::viaRequest('jwt', fn (Request $request) => $this->app->make(GuardJwt::class)($request));
+
+        // Saray: 20 mensajes por segundo por conexión WebSocket (X-Socket-ID), como el límite de Reverb.
+        // Va junto al id del usuario, para que nadie gaste el cupo de otro mandando su socket.
+        // Al pasarse responde 429.
+        RateLimiter::for('mensajes', fn (Request $request) => Limit::perSecond(20)->by(
+            $request->user()?->id.'|'.$request->header('X-Socket-ID', ''),
+        ));
     }
 }

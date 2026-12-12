@@ -4,7 +4,7 @@ Aplicaciones Distribuidas · NRC 36882 · ESPE
 Equipo: Saray Cañarte, Domínica Villagómez (Dome), Danny Ayuquina y Jeancarlo Santi.
 **Entrega: viernes 11 de diciembre de 2026.**
 
-> Actualizado el domingo 6 de diciembre. Cada uno marca sus casillas (`- [x]`) en el mismo PR donde entrega la tarea. La tabla de estado la actualiza Saray en cada corte de las 21:00.
+> Actualizado el sábado 12 de diciembre. Cada uno marca sus casillas (`- [x]`) en el mismo PR donde entrega la tarea. La tabla de estado la actualiza Saray en cada corte de las 21:00.
 
 Parley es una app web de mensajería en tiempo real que cubre RF-01 a RF-09 y RNF-01 a RNF-10. Solo usa contenidos de las Unidades 1 y 2 del sílabo. Cada integrante hace **14 commits** (56 en total).
 
@@ -12,20 +12,20 @@ Parley es una app web de mensajería en tiempo real que cubre RF-01 a RF-09 y RN
 
 | Integrante | Módulo | Commits del plan | Situación |
 |---|---|---|---|
-| Saray | Base del proyecto, mensajes e historial | 6 de 14 | La base está lista: 1 commit en `develop` y 5 en el [PR #1](https://github.com/saraycanarteg/parley/pull/1), que espera revisión. Sigue con el envío de mensajes. |
-| Dome | Identidad y cuentas | 0 de 14 | Empieza el lunes con JWT. Hoy: credenciales de Google. |
-| Danny | Conversaciones, acceso y administración | 0 de 14 | Empieza el lunes con el manejador de errores. Le falta aceptar la invitación al repo. |
-| Jeancarlo | Tiempo real, presencia y estados | 0 de 14 | Empieza el lunes con la clase base de eventos. Le falta aceptar la invitación al repo y revisar el PR #1. |
+| Saray | Base del proyecto, mensajes e historial | 14 de 14 | La base está en `develop` (PR #1). Los 8 de mensajes van en el PR de `feat/saray-mensajes`, que espera la revisión de Jeancarlo. Revisó los PR de Dome (#3, #4, #8 y #9): están fusionados y `develop` pasa todas las pruebas. |
+| Dome | Identidad y cuentas | 14 de 14 | Todo en `develop` (PR #3, #4, #8 y #9). |
+| Danny | Conversaciones, acceso y administración | 0 de 14 | No hay ningún PR. **Bloquea el tiempo real y la demo** (ver abajo). |
+| Jeancarlo | Tiempo real, presencia y estados | 14 de 14 | 13 en `develop` (PR #2, #5 y #6). Las pruebas de carga están en el PR #7, que espera la revisión de Danny. |
 
-**Total: 6 de 56 commits.**
+**Total: 42 de 56 commits.**
 
-### Pendiente hoy, domingo 6
+### Bloqueos al sábado 12
 
-- [ ] **Danny y Jeancarlo:** aceptar la invitación al repositorio en GitHub. Sin eso no pueden subir ramas ni fusionar PR.
-- [ ] **Jeancarlo:** revisar el PR #1 (la base). Si no alcanza, Saray lo fusiona igual para que todos arranquen el lunes.
-- [ ] **Saray:** fusionar el PR #1 en `develop` y avisar al grupo.
-- [ ] **Todos:** configurar `git config user.email` con el correo de su cuenta de GitHub, clonar, levantar el proyecto con Docker (pasos en el [README](../README.md)) y abrir http://localhost:8000/estilo.
-- [x] **Dome:** crear las credenciales OAuth en Google Cloud Console con la URL de retorno `https://localhost/api/auth/google/callback`.
+- [ ] **Danny: autorización de `usuario.{id}` y `conversacion.{id}` en `routes/channels.php`.** Sin ella Reverb rechaza (403) la suscripción al canal personal, así que no llega ningún evento: ni `mensaje.nuevo` ni `mensaje.estado`, ni "escribiendo…". Los mensajes se guardan y se ven al abrir el chat o al recargar, pero no en tiempo real.
+- [ ] **Danny: crear chats y grupos.** Sin `POST /api/conversaciones` y `POST /api/grupos` solo existen los dos chats del seeder.
+- [ ] **Danny: manejador de errores.** Los errores todavía salen con el formato de Laravel (`message`), no con `{codigo, mensaje, timestamp, traceId}`, y con `APP_DEBUG=true` muestran el stack trace.
+- [ ] **Danny:** revisar el PR #7 de Jeancarlo. Si no responde, lo puede revisar otro integrante (sección 2).
+- [ ] **Todos:** el `.env` local necesita `JWT_SECRET` (`openssl rand -hex 32`); sin él el login responde 500.
 
 ## 2. Quién revisa los PR de quién
 
@@ -97,30 +97,26 @@ Commits extra, que no cuentan entre los 14: `fix(dev)` para que Docker no modifi
 
 **Lunes 7**
 
-- [ ] `feat(msg): enviar mensaje en una transacción ACID`: `lockForUpdate` sobre la conversación, `seq + 1`, y actualización del último mensaje y de los no leídos. Es idempotente por `clientMessageId`. Si la base de datos no responde, devuelve 503 y no guarda nada.
-  *Se puede adelantar ya: solo usa tablas que existen.*
-- [ ] `feat(msg): ACK, difusión y límites del mensaje`: 201 con id, seq y timestamp después del commit; `MensajeNuevo` con `toOthers()`; máximo 2 000 caracteres y 20 mensajes por segundo por `X-Socket-ID`.
-  *Espera el guard `jwt` (Dome), `EventoTiempoReal` (Jeancarlo) y el formato de error (Danny).*
+- [x] `feat(msg): enviar mensaje en una transacción ACID`: `lockForUpdate` sobre la conversación, `seq + 1`, y actualización del último mensaje y de los no leídos. Es idempotente por `clientMessageId`. Si la base de datos no responde, devuelve 503 y no guarda nada.
+- [x] `feat(msg): ACK, difusión y límites del mensaje`: 201 con id, seq y timestamp después del commit; `MensajeNuevo` con `toOthers()`; máximo 2 000 caracteres y 20 mensajes por segundo por `X-Socket-ID`.
 
 **Martes 8**
 
-- [ ] `feat(ui): panel de chat con burbujas, compositor y envío optimista`: la burbuja pasa de "enviando" a confirmada con el ACK, y los mensajes se insertan por seq sin duplicados.
-  *Espera `api.js` (Dome) y `realtime.js` (Jeancarlo).*
-- [ ] `feat(msg): lista de conversaciones con vista previa y no leídos`: la API usa una sola consulta (sin N+1) y la barra lateral se reordena en tiempo real.
-  *La consulta se puede adelantar; el endpoint espera el guard `jwt`.*
+- [x] `feat(ui): panel de chat con burbujas, compositor y envío optimista`: la burbuja pasa de "enviando" a confirmada con el ACK, y los mensajes se insertan por seq sin duplicados.
+- [x] `feat(msg): lista de conversaciones con vista previa y no leídos`: la API usa una sola consulta (sin N+1) y la barra lateral se reordena en tiempo real.
 
 **Miércoles 9**
 
-- [ ] `feat(msg): historial paginado y carga de mensajes anteriores`: parámetro `antesDeSeq`, páginas de 50 y separadores de fecha.
+- [x] `feat(msg): historial paginado y carga de mensajes anteriores`: parámetro `antesDeSeq`, páginas de 50 y separadores de fecha.
 
 **Jueves 10**
 
-- [ ] `feat(msg): búsqueda de mensajes por palabra clave`: índice GIN sobre `to_tsvector('spanish', contenido)` en una migración nueva, y buscador con los resultados resaltados.
+- [x] `feat(msg): búsqueda de mensajes por palabra clave`: índice GIN sobre `to_tsvector('spanish', contenido)` en una migración nueva, y buscador con los resultados resaltados.
 
 **Viernes 11**
 
-- [ ] `test(msg): pruebas de transacción, fallo simulado, orden y duplicados`: cobertura de 70 % o más en `MensajeService`.
-- [ ] `docs(api): OpenAPI de mensajes, historial y búsqueda`
+- [x] `test(msg): pruebas de transacción, fallo simulado, orden y duplicados`: cobertura de 70 % o más en `MensajeService` (quedó en 100 %).
+- [x] `docs(api): OpenAPI de mensajes, historial y búsqueda`
 
 ### Dome: identidad y cuentas
 
