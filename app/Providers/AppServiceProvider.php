@@ -14,6 +14,8 @@ use App\Contracts\GestorPerfil;
 use App\Contracts\IntentosLoginRepositorio;
 use App\Contracts\LimitadorLogin;
 use App\Contracts\MarcadorEstados;
+use App\Contracts\MensajeRepositorio;
+use App\Contracts\Mensajeria;
 use App\Contracts\PendientesRepositorio;
 use App\Contracts\ProveedorGoogle;
 use App\Contracts\RefreshTokenRepositorio;
@@ -26,6 +28,7 @@ use App\Contracts\VigilanteTokens;
 use App\Repositories\BitacoraAccesosEloquent;
 use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\IntentosLoginRepositorioEloquent;
+use App\Repositories\MensajeRepositorioEloquent;
 use App\Repositories\PendientesRepositorioEloquent;
 use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
@@ -37,6 +40,7 @@ use App\Services\EstadosService;
 use App\Services\Google\GoogleSocialite;
 use App\Services\GuardJwt;
 use App\Services\JwtService;
+use App\Services\MensajeService;
 use App\Services\PerfilService;
 use App\Services\PresenciaReverb;
 use App\Services\PresenciaService;
@@ -58,6 +62,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public array $bindings = [
         // Saray: base y mensajes
+        Mensajeria::class => MensajeService::class,
+        MensajeRepositorio::class => MensajeRepositorioEloquent::class,
         VerificadorSalud::class => SaludService::class,
 
         // Dome: identidad y cuentas
