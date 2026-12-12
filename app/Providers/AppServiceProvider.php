@@ -14,6 +14,7 @@ use App\Contracts\ConversacionService;
 use App\Contracts\CursoresRepositorio;
 use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
+use App\Contracts\EventoSistemaRepositorio;
 use App\Contracts\FuentePresencia;
 use App\Contracts\GestorPerfil;
 use App\Contracts\IntentosLoginRepositorio;
@@ -24,6 +25,7 @@ use App\Contracts\Mensajeria;
 use App\Contracts\PendientesRepositorio;
 use App\Contracts\ProveedorGoogle;
 use App\Contracts\RefreshTokenRepositorio;
+use App\Contracts\RegistroEventos;
 use App\Contracts\SesionWsRepositorio;
 use App\Contracts\Sincronizador;
 use App\Contracts\SincronizadorPresencia;
@@ -35,6 +37,7 @@ use App\Repositories\BitacoraAccesosEloquent;
 use App\Repositories\BuscadorRepositorioPostgres;
 use App\Repositories\ConversacionRepositorioEloquent;
 use App\Repositories\CursoresRepositorioEloquent;
+use App\Repositories\EventoSistemaRepositorioEloquent;
 use App\Repositories\IntentosLoginRepositorioEloquent;
 use App\Repositories\MensajeRepositorioEloquent;
 use App\Repositories\PendientesRepositorioEloquent;
@@ -54,6 +57,7 @@ use App\Services\MensajeService;
 use App\Services\PerfilService;
 use App\Services\PresenciaReverb;
 use App\Services\PresenciaService;
+use App\Services\RegistroEventosService;
 use App\Services\SaludService;
 use App\Services\SincronizacionService;
 use App\Services\UsuarioService;
@@ -96,6 +100,8 @@ class AppServiceProvider extends ServiceProvider
         // Danny: conversaciones, acceso y bitácora
         ConversacionRepositorio::class => ConversacionRepositorioEloquent::class,
         ConversacionService::class => ConversacionesService::class,
+        EventoSistemaRepositorio::class => EventoSistemaRepositorioEloquent::class,
+        RegistroEventos::class => RegistroEventosService::class,
 
         // Jeancarlo: tiempo real, presencia y estados
         CerradorConexiones::class => ConexionesReverb::class,

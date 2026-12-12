@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Contracts\ConversacionRepositorio;
 use App\Contracts\ConversacionService;
+use App\Contracts\RegistroEventos;
 use App\Contracts\UsuarioRepositorio;
 use App\Events\ConversacionActualizada;
 use App\Exceptions\Conversaciones\AccesoDenegado;
@@ -31,6 +32,7 @@ class ConversacionesService implements ConversacionService
 {
     public function __construct(
         private readonly ConversacionRepositorio $conversaciones,
+        private readonly RegistroEventos $bitacora,
         private readonly UsuarioRepositorio $usuarios,
         private readonly ConnectionInterface $db,
         private readonly Gate $gate,
@@ -64,6 +66,10 @@ class ConversacionesService implements ConversacionService
             return ['conversacion' => $this->detalle($existente->id, $usuario), 'nueva' => false];
         }
 
+        $this->bitacora->info('conversacion.creada', "Abrió un chat con @{$otro->nombre_usuario}", $usuario->id, [
+            'conversacionId' => $creada->id,
+            'conUsuarioId' => $otro->id,
+        ]);
         $this->avisar(new ConversacionActualizada($creada->id, ConversacionActualizada::CREADA, [$usuario->id, $otro->id]));
 
         return ['conversacion' => $this->detalle($creada->id, $usuario), 'nueva' => true];
@@ -91,6 +97,10 @@ class ConversacionesService implements ConversacionService
             return $grupo;
         });
 
+        $this->bitacora->info('grupo.creado', "Creó el grupo \"{$nombre}\"", $creador->id, [
+            'conversacionId' => $grupo->id,
+            'participantes' => $otros,
+        ]);
         $this->avisar(new ConversacionActualizada($grupo->id, ConversacionActualizada::CREADA, $miembros, $otros));
 
         return $this->detalle($grupo->id, $creador);
