@@ -6,9 +6,13 @@ use App\Contracts\Autenticador;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegistroRequest;
+use App\Http\Requests\TokenRefrescoRequest;
 use App\Http\Resources\UsuarioResource;
+use App\Models\User;
 use App\Services\AutenticacionCorreo;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class AuthController extends Controller
 {
@@ -32,6 +36,26 @@ class AuthController extends Controller
     {
         $sesion = $this->autenticador->iniciarSesion($estrategia, $request->validated(), $request->ip(), $request->userAgent());
 
+        return $this->respuestaDeSesion($sesion, $request);
+    }
+
+    public function refresh(TokenRefrescoRequest $request): JsonResponse
+    {
+        $sesion = $this->autenticador->renovar($request->validated('tokenRefresco'), $request->ip(), $request->userAgent());
+
+        return $this->respuestaDeSesion($sesion, $request);
+    }
+
+    public function logout(TokenRefrescoRequest $request): Response
+    {
+        $this->autenticador->cerrarSesion($request->validated('tokenRefresco'));
+
+        return response()->noContent();
+    }
+
+    /** @param  array{usuario: User, tokenAcceso: string, tokenRefresco: string, expiraEn: int}  $sesion */
+    private function respuestaDeSesion(array $sesion, Request $request): JsonResponse
+    {
         return response()->json([
             'tokenAcceso' => $sesion['tokenAcceso'],
             'tokenRefresco' => $sesion['tokenRefresco'],

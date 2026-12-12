@@ -9,3 +9,4 @@ import './avisos'; // Jeancarlo
 import './componentes';
 import './api'; // Dome
 import './auth'; // Dome
+import './perfil'; // Dome

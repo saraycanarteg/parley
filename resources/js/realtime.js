@@ -98,6 +98,9 @@ function avisarTokenRenovado() {
     });
 }
 
+// api.js avisa en cuanto renueva el token (o lo hace otra pestaña), sin esperar a la revisión periódica
+window.addEventListener('parley:token-renovado', avisarTokenRenovado);
+
 function suscribirPrivado(nombre) {
     if (!echo || canales.has(nombre)) {
         return canales.get(nombre) ?? null;

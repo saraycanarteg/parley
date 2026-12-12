@@ -30,6 +30,8 @@ docker compose run --rm app php artisan key:generate
 docker compose run --rm app php -r "echo bin2hex(random_bytes(32)), PHP_EOL;"
 docker compose up -d
 docker compose exec app php artisan migrate --seed
+# Publica las fotos de perfil en /storage (se hace una sola vez)
+docker compose exec app php artisan storage:link
 ```
 
 | Servicio | URL |

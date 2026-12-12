@@ -147,19 +147,19 @@ Endpoints, en `routes/api/auth.php`: `POST /api/auth/registro`, `POST /api/auth/
 
 **Miércoles 9**
 
-- [ ] `feat(auth): renovación de token y cierre de sesión`: el refresco cambia en cada uso y el logout lo revoca. `api.js` renueva solo ante un 401, repite la petición y avisa del token nuevo a `realtime.js`.
-- [ ] `feat(auth): bloqueo de 15 min tras 5 intentos fallidos en 10 min`: usa la tabla `intentos_login` y registra `login.exitoso` y `login.fallido` en la bitácora de Danny.
-- [ ] `feat(auth): inicio de sesión con Google (OAuth 2.0)`: Socialite en modo `stateless()`. Crea o vincula la cuenta; incluye el botón del login y la página de retorno.
+- [x] `feat(auth): renovación de token y cierre de sesión`: el refresco cambia en cada uso y el logout lo revoca. `api.js` renueva solo ante un 401, repite la petición y avisa del token nuevo a `realtime.js`.
+- [x] `feat(auth): bloqueo de 15 min tras 5 intentos fallidos en 10 min`: usa la tabla `intentos_login` y registra `login.exitoso` y `login.fallido` en la bitácora de Danny.
+- [x] `feat(auth): inicio de sesión con Google (OAuth 2.0)`: Socialite en modo `stateless()`. Crea o vincula la cuenta; incluye el botón del login y la página de retorno.
 
 **Jueves 10**
 
-- [ ] `feat(perfil): ver y editar perfil con foto y mensaje de estado`: foto de 2 MB como máximo, guardada con `storage:link`.
-- [ ] `feat(ui): pantalla de perfil y buscador de usuarios`
+- [x] `feat(perfil): ver y editar perfil con foto y mensaje de estado`: foto de 2 MB como máximo, guardada con `storage:link`.
+- [x] `feat(ui): pantalla de perfil y buscador de usuarios`
 
 **Viernes 11**
 
-- [ ] `test(auth): pruebas de JwtService, AuthService y del bloqueo`: cobertura de 70 % o más.
-- [ ] `docs(api): OpenAPI de autenticación, perfil y usuarios`
+- [x] `test(auth): pruebas de JwtService, AuthService y del bloqueo`: cobertura de 70 % o más.
+- [x] `docs(api): OpenAPI de autenticación, perfil y usuarios`
 
 ### Danny: conversaciones, acceso y administración
 
