@@ -3,10 +3,12 @@
 namespace Tests\Feature;
 
 use App\Exceptions\ApiException;
+use App\Exceptions\ManejadorErrores;
 use App\Exceptions\Mensajes\BaseDeDatosNoDisponible;
 use App\Exceptions\TiempoReal\NoEsParticipante;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -149,6 +151,14 @@ class ManejadorErroresTest extends TestCase
     public function test_una_respuesta_ya_armada_se_respeta(): void
     {
         $this->getJson('/api/prueba-errores/con-respuesta')->assertStatus(418)->assertExactJson(['propia' => true]);
+    }
+
+    public function test_el_manejador_no_toca_una_respuesta_ya_armada(): void
+    {
+        // Laravel la devuelve antes de llegar al manejador; si llegara, se deja pasar igual
+        $excepcion = new HttpResponseException(response()->json(['propia' => true], 418));
+
+        $this->assertNull($this->app->make(ManejadorErrores::class)->responder($excepcion));
     }
 
     public function test_reusa_el_trace_id_del_cliente_si_es_un_uuid(): void
