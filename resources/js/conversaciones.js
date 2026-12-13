@@ -4,13 +4,16 @@
 //   POST /conversaciones. Si el chat ya existía, la API devuelve el mismo (200) y se abre igual.
 // - Grupo: nombre y 2 personas o más, cada una como un chip cielo con su ×. POST /grupos.
 //
-// En los dos casos el chat se abre con chat.abrir() (la respuesta trae lo mismo que la lista) y se
-// avisa a esta pestaña con 'conversacion.actualizada' para que lista-chats.js recargue la lista.
+// En los dos casos se abre el chat. Si la lista ya lo tenía (un chat que ya existía), se abre con
+// listaChats.abrir(), que pone en 0 sus no leídos igual que un clic en la lista. Si es nuevo, se abre
+// con chat.abrir() (la respuesta trae lo mismo que la lista) y se avisa a esta pestaña con
+// 'conversacion.actualizada' para que lista-chats.js recargue la lista.
 // Las demás pestañas y personas reciben ese mismo evento desde el servidor.
 
 import { api } from './api';
 import { crearAvatar } from './avatar';
 import { chat } from './chat';
+import { listaChats } from './lista-chats';
 import { realtime } from './realtime';
 
 const MINIMO_BUSQUEDA = 2;
@@ -23,6 +26,7 @@ let modo = 'chat';
 let espera = null;
 let busqueda = 0; // para descartar respuestas de búsquedas viejas
 let enviando = false;
+let intento = 0; // sube al cerrar el modal: una respuesta que llega después ya no abre nada
 const seleccionados = new Map(); // id -> persona
 
 function crearFilaPersona(persona) {
@@ -135,6 +139,7 @@ async function buscar() {
     }
 
     estado.textContent = 'Buscando…';
+    mostrarError(null);
 
     try {
         const personas = await api.get(`/usuarios?q=${encodeURIComponent(texto)}`);
@@ -152,23 +157,32 @@ async function buscar() {
 }
 
 /** Abre la conversación recién creada (o la que ya existía) y avisa a la lista. */
-function abrirCreada(conversacion) {
+async function abrirCreada(conversacion) {
     modal.close();
+
+    // Ya estaba en la lista: se abre como con un clic, así sus no leídos quedan en 0
+    await listaChats.abrir(conversacion.id);
+    if (chat.abierta() === conversacion.id) return;
+
     realtime.emitir('conversacion.actualizada', { conversacionId: conversacion.id, motivo: 'creada', usuarioIds: [] });
-    void chat.abrir(conversacion); // chat.js atrapa sus propios errores
     history.replaceState(null, '', `#c=${conversacion.id}`);
+    await chat.abrir(conversacion);
 }
 
 async function crear(ruta, cuerpo) {
     if (enviando) return;
 
     enviando = true;
+    const actual = intento;
     mostrarError(null);
     actualizarGrupo();
 
     try {
-        abrirCreada(await api.post(ruta, cuerpo));
+        const conversacion = await api.post(ruta, cuerpo);
+        if (actual === intento) await abrirCreada(conversacion); // chat.js atrapa sus propios errores
     } catch (error) {
+        if (actual !== intento) return;
+
         const primero = Object.values(error.errores ?? {})[0]?.[0];
         mostrarError(primero ?? error.message);
     } finally {
@@ -181,6 +195,7 @@ function reiniciar() {
     const { campo, nombreGrupo, resultados, estado } = elementos();
 
     busqueda++;
+    intento++;
     clearTimeout(espera);
     campo.value = '';
     nombreGrupo.value = '';
