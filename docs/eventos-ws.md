@@ -95,6 +95,40 @@ Se difunde después del commit de `POST /api/conversaciones/{id}/mensajes`, al c
 
 Es la misma forma del ACK, del historial y de `/api/sync`. El cliente inserta por `seq` y descarta el que ya tiene (`chat.js`); si `emisorId` es el propio, confirma la burbuja con ese `clientMessageId`.
 
+#### `conversacion.actualizada` (Danny)
+
+Se difunde después del commit, al canal personal de cada miembro activo. Si alguien fue retirado o salió, también le llega a él, para que su lista lo quite. Va con `toOthers()`: el socket que hizo el cambio (`X-Socket-ID`) no lo recibe, porque ya tiene la respuesta HTTP. Ese mismo aviso lo emite `conversaciones.js` en su pestaña con `realtime.emitir()`.
+
+```json
+{
+  "conversacionId": 12,
+  "motivo": "participantes_agregados",
+  "usuarioIds": [7, 9]
+}
+```
+
+| `motivo` | Cuándo | `usuarioIds` | Quiénes lo reciben |
+|---|---|---|---|
+| `creada` | `POST /api/conversaciones` (solo si el chat es nuevo) o `POST /api/grupos` | En un grupo, los miembros sin el creador. En un chat individual, `[]`. | Todos los miembros |
+| `participantes_agregados` | `POST /api/grupos/{id}/participantes`, si entró alguien | Quienes entraron | Los miembros, incluidos los nuevos |
+| `participante_retirado` | `DELETE /api/grupos/{id}/participantes` | `[id del retirado]` | Los miembros y el retirado |
+| `participante_salio` | `POST /api/grupos/{id}/salir` | `[id de quien salió]` | Los miembros y quien salió |
+
+No trae el estado del chat: el cliente recarga la lista (`lista-chats.js`), y `info-grupo.js` vuelve a pedir `GET /api/conversaciones/{id}` si ese grupo está abierto. Si el usuario ya no es miembro, se lo avisa y vuelve a `/chats`.
+
+#### `cuenta.suspendida` (Danny)
+
+Un administrador suspendió la cuenta (`POST /api/admin/usuarios/{id}/suspender`). Va al canal personal del usuario, a todos sus dispositivos, después del commit que suspende la cuenta y revoca sus tokens de refresco, y justo antes de que el servidor cierre sus WebSockets con `terminateUserConnections`.
+
+```json
+{
+  "usuarioId": 7,
+  "mensaje": "Un administrador suspendió tu cuenta."
+}
+```
+
+`avisos.js` muestra el toast con `mensaje`, y `suspension.js`, 4 s después (para que se alcance a leer), borra la sesión y lleva a `/login`. Si el aviso no llega (por ejemplo, Reverb caído), el siguiente pedido a la API responde 401 y el cliente cierra la sesión igual.
+
 ## 4. Eventos del cliente (whispers)
 
 Van de navegador a navegador por Reverb, sin pasar por Laravel ni guardarse. Reverb solo los acepta de miembros del canal (`accept_client_events_from: members`).

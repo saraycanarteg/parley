@@ -30,6 +30,14 @@ tags:
       Envío de mensajes con garantías ACID, lista de chats, historial paginado y búsqueda (Saray).
       Los mensajes se envían por HTTPS y se reciben por WebSocket con el evento mensaje.nuevo
       (ver docs/eventos-ws.md).
+  - name: Conversaciones
+    description: |
+      Chats individuales y grupos: crearlos, ver sus participantes, agregar, retirar y salir (Danny).
+      Cada cambio se avisa por WebSocket con `conversacion.actualizada` (ver docs/eventos-ws.md).
+  - name: Administración
+    description: |
+      Solo para el rol ADMINISTRADOR (los demás reciben 403 `ROL_INSUFICIENTE`): cuentas, suspensión
+      y bitácora (Danny). Cada 403 de la API queda en la bitácora como `acceso.denegado`.
 
 paths:
   /auth/registro:
@@ -465,6 +473,45 @@ paths:
                     items: { $ref: '#/components/schemas/ConversacionResumen' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
 
+    post:
+      tags: [Conversaciones]
+      summary: Abre un chat individual con otra persona (Danny)
+      description: |
+        Si los dos ya tienen un chat, devuelve ese mismo (200). Si no, lo crea (201) y difunde
+        `conversacion.actualizada` (motivo `creada`) a los dos. No hay duplicados aunque los dos lo
+        pidan a la vez: la restricción única de `clave_individual` deja uno solo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuarioId]
+              properties:
+                usuarioId: { type: integer, minimum: 1, example: 3 }
+      responses:
+        '200':
+          description: El chat ya existía.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '201':
+          description: Chat creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404':
+          description: La persona no existe o está suspendida (`USUARIO_NO_DISPONIBLE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Datos inválidos, o un chat consigo mismo (`CHAT_CONSIGO_MISMO`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorValidacion' }
+
   /conversaciones/{conversacion}/mensajes:
     post:
       tags: [Mensajes]
@@ -597,6 +644,280 @@ paths:
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Validacion' }
 
+  # ---- Danny: conversaciones, grupos y administración ----------------------------------------
+
+  /conversaciones/{conversacion}:
+    get:
+      tags: [Conversaciones]
+      summary: Datos de una conversación y sus participantes
+      description: |
+        Solo para quien sigue en la conversación (ConversacionPolicy). En un chat individual, `nombre`
+        es el de la otra persona y `otroUsuario` trae sus datos, igual que en GET /conversaciones.
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+      responses:
+        '200':
+          description: La conversación con sus participantes activos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /grupos:
+    post:
+      tags: [Conversaciones]
+      summary: Crea un grupo
+      description: |
+        Quien lo crea queda como creador y participante. El grupo necesita 3 personas o más contando
+        al creador; si el creador va en la lista, no se repite. El grupo y sus participantes se
+        guardan en una sola transacción (RNF-06). Después del commit se difunde
+        `conversacion.actualizada` (motivo `creada`) a cada miembro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, participantes]
+              properties:
+                nombre: { type: string, maxLength: 80, example: Equipo Distribuidas }
+                participantes:
+                  type: array
+                  minItems: 2
+                  maxItems: 99
+                  uniqueItems: true
+                  items: { type: integer, minimum: 1 }
+                  description: ids de las demás personas. El grupo tiene hasta 100 miembros contando al creador.
+                  example: [2, 3]
+      responses:
+        '201':
+          description: Grupo creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404':
+          description: Alguna persona no existe o está suspendida (`USUARIO_NO_DISPONIBLE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: |
+            Datos inválidos, o menos de 3 personas contando al creador (`PARTICIPANTES_INSUFICIENTES`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorValidacion' }
+
+  /grupos/{grupo}/participantes:
+    parameters:
+      - $ref: '#/components/parameters/Grupo'
+    post:
+      tags: [Conversaciones]
+      summary: Agrega personas al grupo (solo el creador)
+      description: |
+        Agrega a quienes no están y reincorpora a quienes habían salido. Sus cursores empiezan en el
+        último seq: los mensajes viejos no les cuentan como no leídos. Si todos ya estaban, no cambia
+        nada. Difunde `conversacion.actualizada` (motivo `participantes_agregados`) a todos los miembros.
+        El grupo no pasa de 100 miembros: si no caben, responde 422 `GRUPO_LLENO` y no agrega a nadie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuarioIds]
+              properties:
+                usuarioIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 99
+                  uniqueItems: true
+                  items: { type: integer, minimum: 1 }
+                  example: [4]
+      responses:
+        '200':
+          description: El grupo actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloCreador' }
+        '404':
+          description: El grupo o alguna persona no existe, o la persona está suspendida.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidacionGrupo' }
+    delete:
+      tags: [Conversaciones]
+      summary: Retira a una persona del grupo (solo el creador)
+      description: |
+        El creador no se retira a sí mismo (para eso está /salir). Difunde `conversacion.actualizada`
+        (motivo `participante_retirado`) a los miembros y a quien retiraron, para que el grupo
+        desaparezca de su lista. Desde ese momento recibe 403 en el grupo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuarioId]
+              properties:
+                usuarioId: { type: integer, minimum: 1, example: 4 }
+      responses:
+        '200':
+          description: El grupo actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloCreador' }
+        '404':
+          description: El grupo no existe o la persona no está en él (`NO_ES_MIEMBRO`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidacionGrupo' }
+
+  /grupos/{grupo}/salir:
+    post:
+      tags: [Conversaciones]
+      summary: Sale del grupo
+      description: |
+        Cualquier miembro. Si sale el creador, el grupo pasa al miembro que lleva más tiempo en él.
+        Difunde `conversacion.actualizada` (motivo `participante_salio`).
+      parameters:
+        - $ref: '#/components/parameters/Grupo'
+      responses:
+        '204': { description: Salió del grupo. }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/ValidacionGrupo' }
+
+  /admin/usuarios:
+    get:
+      tags: [Administración]
+      summary: Lista los usuarios (solo administradores)
+      parameters:
+        - name: q
+          in: query
+          description: Filtra por nombre, nombre de usuario o correo (sin distinguir mayúsculas).
+          schema: { type: string, maxLength: 50 }
+        - $ref: '#/components/parameters/Pagina'
+      responses:
+        '200':
+          description: Usuarios por nombre, de a 20.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginacion'
+                  - type: object
+                    required: [usuarios]
+                    properties:
+                      usuarios:
+                        type: array
+                        items: { $ref: '#/components/schemas/CuentaAdmin' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /admin/usuarios/{usuario}/suspender:
+    post:
+      tags: [Administración]
+      summary: Suspende una cuenta y cierra sus WebSockets
+      description: |
+        En una transacción marca la cuenta como suspendida y revoca sus tokens de refresco. Después
+        difunde `cuenta.suspendida` por su canal personal y cierra sus conexiones con
+        `terminateUserConnections` de Reverb. Su JWT deja de servir al instante (el guard rechaza las
+        cuentas suspendidas). Si ya estaba suspendida no hace nada. Si Reverb no responde, la
+        suspensión igual queda y se anota `ws.cierre_fallido` en la bitácora.
+      parameters:
+        - $ref: '#/components/parameters/Usuario'
+      responses:
+        '200':
+          description: La cuenta actualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CuentaAdmin' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '404': { $ref: '#/components/responses/UsuarioNoEncontrado' }
+        '422':
+          description: |
+            No se puede suspender la propia cuenta (`SUSPENDERSE_A_SI_MISMO`) ni a otro administrador
+            (`SUSPENDER_ADMINISTRADOR`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /admin/usuarios/{usuario}/reactivar:
+    post:
+      tags: [Administración]
+      summary: Reactiva una cuenta suspendida
+      parameters:
+        - $ref: '#/components/parameters/Usuario'
+      responses:
+        '200':
+          description: La cuenta actualizada. Si no estaba suspendida, no cambia nada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CuentaAdmin' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '404': { $ref: '#/components/responses/UsuarioNoEncontrado' }
+
+  /admin/eventos:
+    get:
+      tags: [Administración]
+      summary: Consulta la bitácora (solo administradores)
+      description: |
+        Eventos de eventos_sistema del más reciente al más antiguo (RF-09). Incluye los de todos los
+        módulos: login.*, ws.*, acceso.denegado, conversacion.creada, grupo.*, cuenta.*…
+      parameters:
+        - name: desde
+          in: query
+          description: Desde este momento (ISO 8601) o este día (AAAA-MM-DD).
+          schema: { type: string, example: '2026-12-10' }
+        - name: hasta
+          in: query
+          description: Hasta este momento (ISO 8601) o hasta el final de este día (AAAA-MM-DD). No puede ser anterior a desde.
+          schema: { type: string, example: '2026-12-11' }
+        - name: nivel
+          in: query
+          schema: { type: string, enum: [INFO, ADVERTENCIA, ERROR] }
+        - name: usuarioId
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: tipo
+          in: query
+          description: Por prefijo; "login" trae login.exitoso, login.fallido y login.bloqueado.
+          schema: { type: string, maxLength: 60, example: acceso }
+        - $ref: '#/components/parameters/Pagina'
+        - name: porPagina
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200':
+          description: Una página de la bitácora.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginacion'
+                  - type: object
+                    required: [eventos]
+                    properties:
+                      eventos:
+                        type: array
+                        items: { $ref: '#/components/schemas/EventoBitacora' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
 components:
   securitySchemes:
     jwt:
@@ -610,6 +931,21 @@ components:
       in: path
       required: true
       schema: { type: integer, minimum: 1 }
+    Grupo:
+      name: grupo
+      in: path
+      required: true
+      description: id de la conversación de tipo GRUPO.
+      schema: { type: integer, minimum: 1 }
+    Usuario:
+      name: usuario
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Pagina:
+      name: pagina
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
 
   requestBodies:
     TokenRefresco:
@@ -760,6 +1096,96 @@ components:
           example: "Mañana a las 9 la \u0002reunión\u0003"
         creadoEn: { type: string, format: date-time }
 
+    Conversacion:
+      type: object
+      description: |
+        Una conversación con sus participantes activos, del más antiguo al más nuevo. En un chat
+        individual, `nombre` es el de la otra persona, `otroUsuario` trae sus datos y `creadorId` es
+        quien lo abrió. En un grupo, `otroUsuario` es null.
+      required: [id, tipo, nombre, creadorId, otroUsuario, participantes, ultimoSeq, creadaEn]
+      properties:
+        id: { type: integer, example: 12 }
+        tipo: { type: string, enum: [INDIVIDUAL, GRUPO] }
+        nombre: { type: string, example: Equipo Distribuidas }
+        creadorId: { type: [integer, 'null'], example: 4 }
+        otroUsuario:
+          oneOf:
+            - $ref: '#/components/schemas/UsuarioPublico'
+            - type: 'null'
+        participantes:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/UsuarioPublico'
+              - type: object
+                required: [esCreador, unidoEn]
+                properties:
+                  esCreador: { type: boolean }
+                  unidoEn: { type: string, format: date-time }
+        ultimoSeq: { type: integer, example: 0 }
+        creadaEn: { type: string, format: date-time }
+
+    CuentaAdmin:
+      type: object
+      description: Una cuenta como la ve un administrador.
+      required: [id, nombre, nombreUsuario, email, rol, colorAvatar, fotoUrl, suspendidoEn, ultimaConexion, creadoEn]
+      properties:
+        id: { type: integer, example: 2 }
+        nombre: { type: string, example: Doménica Villagómez }
+        nombreUsuario: { type: string, example: dome }
+        email: { type: string, format: email, example: dome@parley.test }
+        rol: { type: string, enum: [USUARIO, ADMINISTRADOR] }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl: { type: [string, 'null'] }
+        suspendidoEn: { type: [string, 'null'], format: date-time, description: null si la cuenta está activa. }
+        ultimaConexion: { type: [string, 'null'], format: date-time }
+        creadoEn: { type: string, format: date-time }
+
+    EventoBitacora:
+      type: object
+      required: [id, nivel, tipo, descripcion, usuario, traceId, ip, datos, creadoEn]
+      properties:
+        id: { type: integer, example: 381 }
+        nivel: { type: string, enum: [INFO, ADVERTENCIA, ERROR] }
+        tipo: { type: string, maxLength: 60, example: acceso.denegado }
+        descripcion: { type: string, maxLength: 255, example: No participas en esta conversación. }
+        usuario:
+          description: Quién lo hizo; null si fue sin sesión o el sistema.
+          oneOf:
+            - type: object
+              required: [id, nombre, nombreUsuario]
+              properties:
+                id: { type: integer }
+                nombre: { type: string }
+                nombreUsuario: { type: string }
+            - type: 'null'
+        traceId: { type: [string, 'null'], format: uuid, description: El mismo de la cabecera X-Trace-Id y del log parley. }
+        ip: { type: [string, 'null'], example: 172.18.0.1 }
+        datos:
+          type: object
+          additionalProperties: true
+          example: { metodo: GET, ruta: api/conversaciones/7, codigo: NO_ES_PARTICIPANTE }
+        creadoEn: { type: string, format: date-time }
+
+    Paginacion:
+      type: object
+      required: [pagina, porPagina, total, ultimaPagina]
+      properties:
+        pagina: { type: integer, example: 1 }
+        porPagina: { type: integer, example: 25 }
+        total: { type: integer, example: 132 }
+        ultimaPagina: { type: integer, example: 6 }
+
+    ErrorValidacion:
+      description: Un Error que, si vino de la validación (`VALIDACION`), trae también `errores` por campo.
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            errores:
+              type: object
+              additionalProperties: { type: array, items: { type: string } }
+
     Error:
       type: object
       description: |
@@ -831,3 +1257,30 @@ components:
             timestamp: "2026-12-07T15:04:05.000Z"
             traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10
             errores: { email: [El correo no es válido.] }
+    SoloCreador:
+      description: |
+        No participa en el grupo (`NO_ES_PARTICIPANTE`) o participa pero no es quien lo creó
+        (`ACCESO_DENEGADO`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: ACCESO_DENEGADO, mensaje: Solo quien creó el grupo puede agregar o retirar personas., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+    SoloAdministrador:
+      description: La cuenta no tiene el rol ADMINISTRADOR (`ROL_INSUFICIENTE`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: ROL_INSUFICIENTE, mensaje: Esta sección es solo para administradores., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+    ValidacionGrupo:
+      description: |
+        Datos inválidos (`VALIDACION`, con `errores`), la conversación es un chat individual
+        (`NO_ES_GRUPO`), el creador intenta retirarse a sí mismo (`RETIRARSE_A_SI_MISMO`) o el grupo
+        pasaría de 100 miembros (`GRUPO_LLENO`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorValidacion' }
+    UsuarioNoEncontrado:
+      description: El usuario no existe (`USUARIO_NO_ENCONTRADO`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
