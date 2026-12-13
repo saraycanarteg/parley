@@ -14,17 +14,17 @@ Parley es una app web de mensajería en tiempo real que cubre RF-01 a RF-09 y RN
 |---|---|---|---|
 | Saray | Base del proyecto, mensajes e historial | 14 de 14 | La base está en `develop` (PR #1). Los 8 de mensajes van en el PR de `feat/saray-mensajes`, que espera la revisión de Jeancarlo. Revisó los PR de Dome (#3, #4, #8 y #9): están fusionados y `develop` pasa todas las pruebas. |
 | Dome | Identidad y cuentas | 14 de 14 | Todo en `develop` (PR #3, #4, #8 y #9). |
-| Danny | Conversaciones, acceso y administración | 0 de 14 | No hay ningún PR. **Bloquea el tiempo real y la demo** (ver abajo). |
+| Danny | Conversaciones, acceso y administración | 14 de 14 | PR #11 (lunes y martes, con las correcciones de la revisión), #12 (miércoles y jueves) y #13 (pruebas y OpenAPI), uno encima del otro: el #12 y el #13 pasan a `develop` cuando se fusione el anterior. Con el #11 se destraban el tiempo real y la demo. |
 | Jeancarlo | Tiempo real, presencia y estados | 14 de 14 | 13 en `develop` (PR #2, #5 y #6). Las pruebas de carga están en el PR #7, que espera la revisión de Danny. |
 
-**Total: 42 de 56 commits.**
+**Total: 56 de 56 commits.**
 
 ### Bloqueos al sábado 12
 
 - [x] **Danny: autorización de `usuario.{id}` y `conversacion.{id}` en `routes/channels.php`.** Sin ella Reverb rechaza (403) la suscripción al canal personal, así que no llega ningún evento: ni `mensaje.nuevo` ni `mensaje.estado`, ni "escribiendo…". Los mensajes se guardan y se ven al abrir el chat o al recargar, pero no en tiempo real. Resuelto en el PR #11.
 - [x] **Danny: crear chats y grupos.** Sin `POST /api/conversaciones` y `POST /api/grupos` solo existen los dos chats del seeder. Resuelto en el PR #11.
 - [x] **Danny: manejador de errores.** Los errores todavía salen con el formato de Laravel (`message`), no con `{codigo, mensaje, timestamp, traceId}`, y con `APP_DEBUG=true` muestran el stack trace. Resuelto en el PR #11.
-- [ ] **Danny:** revisar el PR #7 de Jeancarlo. Si no responde, lo puede revisar otro integrante (sección 2).
+- [x] **Danny:** revisar el PR #7 de Jeancarlo. Si no responde, lo puede revisar otro integrante (sección 2). Lo fusionó Dome.
 - [ ] **Todos:** el `.env` local necesita `JWT_SECRET` (`openssl rand -hex 32`); sin él el login responde 500.
 
 ## 2. Quién revisa los PR de quién
