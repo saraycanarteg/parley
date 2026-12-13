@@ -16,6 +16,10 @@ class AutorizacionCanalesTest extends TestCase
 
     private const SOCKET = '1234.5678';
 
+    private const AUTORIZAR_CANAL = '/api/broadcasting/auth';
+
+    private const AUTORIZAR_USUARIO = '/api/broadcasting/user-auth';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -43,7 +47,7 @@ class AutorizacionCanalesTest extends TestCase
 
     public function test_sin_token_no_autoriza_canales(): void
     {
-        $this->postJson('/api/broadcasting/auth', [
+        $this->postJson(self::AUTORIZAR_CANAL, [
             'socket_id' => self::SOCKET,
             'channel_name' => 'private-prueba.1',
         ])->assertUnauthorized();
@@ -53,7 +57,7 @@ class AutorizacionCanalesTest extends TestCase
     {
         $usuario = User::factory()->create();
 
-        $this->actingAs($usuario, 'web')->postJson('/api/broadcasting/auth', [
+        $this->actingAs($usuario, 'web')->postJson(self::AUTORIZAR_CANAL, [
             'socket_id' => self::SOCKET,
             'channel_name' => 'private-prueba.'.$usuario->id,
         ])->assertUnauthorized();
@@ -63,7 +67,7 @@ class AutorizacionCanalesTest extends TestCase
     {
         $usuario = User::factory()->create();
 
-        $this->withToken($this->token($usuario))->postJson('/api/broadcasting/auth', [
+        $this->withToken($this->token($usuario))->postJson(self::AUTORIZAR_CANAL, [
             'socket_id' => self::SOCKET,
             'channel_name' => 'private-prueba.'.$usuario->id,
         ])->assertOk()->assertJsonStructure(['auth']);
@@ -74,7 +78,7 @@ class AutorizacionCanalesTest extends TestCase
         $usuario = User::factory()->create();
         $otro = User::factory()->create();
 
-        $this->withToken($this->token($usuario))->postJson('/api/broadcasting/auth', [
+        $this->withToken($this->token($usuario))->postJson(self::AUTORIZAR_CANAL, [
             'socket_id' => self::SOCKET,
             'channel_name' => 'private-prueba.'.$otro->id,
         ])->assertForbidden();
@@ -84,7 +88,7 @@ class AutorizacionCanalesTest extends TestCase
     {
         $usuario = User::factory()->create();
 
-        $respuesta = $this->withToken($this->token($usuario))->postJson('/api/broadcasting/auth', [
+        $respuesta = $this->withToken($this->token($usuario))->postJson(self::AUTORIZAR_CANAL, [
             'socket_id' => self::SOCKET,
             'channel_name' => 'presence-en-linea',
         ])->assertOk()->assertJsonStructure(['auth', 'channel_data']);
@@ -97,7 +101,7 @@ class AutorizacionCanalesTest extends TestCase
 
     public function test_sin_token_no_entra_al_canal_de_presencia(): void
     {
-        $this->postJson('/api/broadcasting/auth', [
+        $this->postJson(self::AUTORIZAR_CANAL, [
             'socket_id' => self::SOCKET,
             'channel_name' => 'presence-en-linea',
         ])->assertUnauthorized();
@@ -105,7 +109,7 @@ class AutorizacionCanalesTest extends TestCase
 
     public function test_sin_token_no_identifica_la_conexion(): void
     {
-        $this->postJson('/api/broadcasting/user-auth', ['socket_id' => self::SOCKET])
+        $this->postJson(self::AUTORIZAR_USUARIO, ['socket_id' => self::SOCKET])
             ->assertUnauthorized();
     }
 
@@ -114,7 +118,7 @@ class AutorizacionCanalesTest extends TestCase
         $usuario = User::factory()->create();
 
         $respuesta = $this->withToken($this->token($usuario))
-            ->postJson('/api/broadcasting/user-auth', ['socket_id' => self::SOCKET])
+            ->postJson(self::AUTORIZAR_USUARIO, ['socket_id' => self::SOCKET])
             ->assertOk()
             ->assertJsonStructure(['auth', 'user_data']);
 
@@ -129,7 +133,7 @@ class AutorizacionCanalesTest extends TestCase
         $usuario = User::factory()->create();
 
         $this->withToken($this->token($usuario))
-            ->postJson('/api/broadcasting/user-auth', ['socket_id' => self::SOCKET])
+            ->postJson(self::AUTORIZAR_USUARIO, ['socket_id' => self::SOCKET])
             ->assertOk();
 
         $this->assertNotNull(SesionWs::where('user_id', $usuario->id)->sole()->token_expira_en);
@@ -139,7 +143,7 @@ class AutorizacionCanalesTest extends TestCase
     {
         $usuario = User::factory()->create();
 
-        $this->withToken('token.falso.123')->postJson('/api/broadcasting/auth', [
+        $this->withToken('token.falso.123')->postJson(self::AUTORIZAR_CANAL, [
             'socket_id' => self::SOCKET,
             'channel_name' => 'private-prueba.'.$usuario->id,
         ])->assertUnauthorized();
@@ -150,7 +154,7 @@ class AutorizacionCanalesTest extends TestCase
         $usuario = User::factory()->suspendido()->create();
 
         $this->withToken($this->token($usuario))
-            ->postJson('/api/broadcasting/user-auth', ['socket_id' => self::SOCKET])
+            ->postJson(self::AUTORIZAR_USUARIO, ['socket_id' => self::SOCKET])
             ->assertUnauthorized();
     }
 }
