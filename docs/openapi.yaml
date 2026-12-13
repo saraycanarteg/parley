@@ -75,7 +75,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { message: El correo ya está registrado. }
+              example: { codigo: CUENTA_DUPLICADA, mensaje: El correo ya está registrado., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
         '422': { $ref: '#/components/responses/Validacion' }
 
   /auth/login:
@@ -109,13 +109,13 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { message: Correo o contraseña incorrectos. }
+              example: { codigo: CREDENCIALES_INVALIDAS, mensaje: Correo o contraseña incorrectos., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
         '403':
           description: Las credenciales son correctas pero un administrador suspendió la cuenta. No cuenta como intento fallido.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { message: La cuenta está suspendida. }
+              example: { codigo: CUENTA_SUSPENDIDA, mensaje: La cuenta está suspendida., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
         '422': { $ref: '#/components/responses/Validacion' }
         '429': { $ref: '#/components/responses/Bloqueada' }
 
@@ -141,7 +141,7 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example: { message: La sesión venció. Inicia sesión otra vez. }
+              example: { codigo: SESION_VENCIDA, mensaje: La sesión venció. Inicia sesión otra vez., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
         '403':
           description: La cuenta está suspendida.
           content:
@@ -762,13 +762,16 @@ components:
 
     Error:
       type: object
-      description: Respuesta de error. El formato estándar {codigo, mensaje, timestamp, traceId} lo define el manejador central (Danny).
+      description: |
+        Formato estándar de todos los errores de la API (ManejadorErrores). `codigo` es estable y en
+        MAYÚSCULAS para que el cliente decida qué hacer; `mensaje` está listo para mostrarse. `traceId`
+        es el mismo de la cabecera X-Trace-Id y de las líneas del log `parley` de esa petición.
+      required: [codigo, mensaje, timestamp, traceId]
       properties:
-        message: { type: string }
-        codigo: { type: string }
-        mensaje: { type: string }
+        codigo: { type: string, example: NO_ES_PARTICIPANTE }
+        mensaje: { type: string, example: No participas en esta conversación. }
         timestamp: { type: string, format: date-time }
-        traceId: { type: string }
+        traceId: { type: string, format: uuid }
 
   responses:
     Bloqueada:
@@ -780,7 +783,7 @@ components:
       content:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
-          example: { message: Demasiados intentos fallidos. Intenta de nuevo en 14 minutos. }
+          example: { codigo: CUENTA_BLOQUEADA, mensaje: Demasiados intentos fallidos. Intenta de nuevo en 14 minutos., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
     Cursores:
       description: Cursores del usuario después de marcar.
       content:
@@ -808,14 +811,23 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/Error' }
     Validacion:
-      description: Datos inválidos; el detalle va por campo en errors.
+      description: |
+        Datos inválidos. `codigo` es VALIDACION, `mensaje` es el primer error y `errores` trae el
+        detalle por campo.
       content:
         application/json:
           schema:
             allOf:
               - $ref: '#/components/schemas/Error'
               - type: object
+                required: [errores]
                 properties:
-                  errors:
+                  errores:
                     type: object
                     additionalProperties: { type: array, items: { type: string } }
+          example:
+            codigo: VALIDACION
+            mensaje: El correo no es válido.
+            timestamp: "2026-12-07T15:04:05.000Z"
+            traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10
+            errores: { email: [El correo no es válido.] }
