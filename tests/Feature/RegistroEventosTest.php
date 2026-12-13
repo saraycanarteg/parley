@@ -11,6 +11,7 @@ use App\Models\EventoSistema;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Context;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -76,6 +77,29 @@ class RegistroEventosTest extends TestCase
         $this->bitacora()->info('algo.paso', 'Sin base de datos');
 
         $this->assertSame(0, EventoSistema::count());
+    }
+
+    public function test_un_insert_fallido_no_aborta_la_transaccion_de_quien_llama(): void
+    {
+        DB::transaction(function () {
+            // user_id inexistente: la llave foránea rechaza el INSERT
+            $this->bitacora()->info('cuenta.suspendida', 'Con un usuario que no existe', 999999);
+
+            // Sin savepoint, PostgreSQL respondería "current transaction is aborted"
+            User::factory()->create(['nombre_usuario' => 'sigue_viva']);
+        });
+
+        $this->assertSame(0, EventoSistema::count());
+        $this->assertTrue(User::where('nombre_usuario', 'sigue_viva')->exists());
+    }
+
+    public function test_si_el_log_falla_igual_queda_en_la_base(): void
+    {
+        Log::shouldReceive('channel')->andThrow(new RuntimeException('disco lleno'));
+
+        $this->bitacora()->info('algo.paso', 'Sin log');
+
+        $this->assertSame('algo.paso', EventoSistema::sole()->tipo);
     }
 
     public function test_recorta_lo_que_no_cabe_en_la_tabla(): void
