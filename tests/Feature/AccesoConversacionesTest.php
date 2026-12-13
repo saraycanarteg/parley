@@ -167,6 +167,13 @@ class AccesoConversacionesTest extends TestCase
         $this->suscribir($this->ana, 'private-conversacion.999999')->assertForbidden();
     }
 
+    public function test_un_id_que_no_es_numero_responde_403_y_no_500(): void
+    {
+        foreach (['private-usuario.abc', 'private-conversacion.abc', 'private-conversacion.1.5', 'private-conversacion.'.str_repeat('9', 25)] as $canal) {
+            $this->suscribir($this->ana, $canal)->assertForbidden();
+        }
+    }
+
     public function test_sin_token_no_hay_suscripcion(): void
     {
         $this->postJson('/api/broadcasting/auth', [

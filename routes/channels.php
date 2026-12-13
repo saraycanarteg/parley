@@ -1,7 +1,7 @@
 <?php
 
+use App\Contracts\ConversacionRepositorio;
 use App\Contracts\VigilanteTokens;
-use App\Models\Conversacion;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Broadcast;
@@ -51,8 +51,14 @@ Broadcast::channel('en-linea', fn (User $usuario): array => [
 
 // Danny: canal personal. Solo su dueño se suscribe, desde cada uno de sus dispositivos; por aquí
 // llegan mensaje.nuevo, mensaje.estado, conversacion.actualizada y cuenta.suspendida.
-Broadcast::channel('usuario.{id}', fn (User $usuario, int $id): bool => $usuario->id === $id);
+Broadcast::channel('usuario.{id}', fn (User $usuario, string $id): bool => ctype_digit($id) && $usuario->id === (int) $id);
 
 // Danny: canal de la conversación ("escribiendo…" con whisper). Solo sus participantes activos,
-// según ConversacionPolicy. Si la conversación no existe, Laravel responde 403.
-Broadcast::channel('conversacion.{conversacion}', fn (User $usuario, Conversacion $conversacion): bool => Gate::forUser($usuario)->allows('ver', $conversacion));
+// según ConversacionPolicy. Si el id no es un número o la conversación no existe, responde 403.
+// No se usa el enlace implícito del modelo: con un id como "abc" PostgreSQL falla y daría 500.
+Broadcast::channel('conversacion.{id}', function (User $usuario, string $id): bool {
+    // Hasta 18 dígitos: cabe en un bigint de PostgreSQL
+    $conversacion = ctype_digit($id) && strlen($id) <= 18 ? app(ConversacionRepositorio::class)->buscar((int) $id) : null;
+
+    return $conversacion !== null && Gate::forUser($usuario)->allows('ver', $conversacion);
+});
