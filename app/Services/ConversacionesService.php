@@ -9,6 +9,7 @@ use App\Contracts\UsuarioRepositorio;
 use App\Events\ConversacionActualizada;
 use App\Exceptions\Conversaciones\AccesoDenegado;
 use App\Exceptions\Conversaciones\ChatConUnoMismo;
+use App\Exceptions\Conversaciones\GrupoLleno;
 use App\Exceptions\Conversaciones\NoEsGrupo;
 use App\Exceptions\Conversaciones\NoEsMiembro;
 use App\Exceptions\Conversaciones\ParticipantesInsuficientes;
@@ -16,6 +17,7 @@ use App\Exceptions\Conversaciones\RetirarseASiMismo;
 use App\Exceptions\Conversaciones\UsuarioNoDisponible;
 use App\Exceptions\TiempoReal\ConversacionNoEncontrada;
 use App\Exceptions\TiempoReal\NoEsParticipante;
+use App\Http\Requests\CrearGrupoRequest;
 use App\Models\Conversacion;
 use App\Models\Participante;
 use App\Models\User;
@@ -128,6 +130,13 @@ class ConversacionesService implements ConversacionService
 
         $entraron = $this->db->transaction(function () use ($grupoId, $nuevos) {
             $this->conversaciones->bloquear($grupoId);
+
+            // Se cuenta con el grupo bloqueado: dos altas a la vez no pasan juntas del máximo
+            $activos = $this->conversaciones->participantesActivos($grupoId);
+            $libres = max(0, CrearGrupoRequest::MAXIMO_MIEMBROS - count($activos));
+            if (count(array_diff($nuevos, $activos)) > $libres) {
+                throw new GrupoLleno($libres);
+            }
 
             return $this->conversaciones->incorporar($grupoId, $nuevos);
         });

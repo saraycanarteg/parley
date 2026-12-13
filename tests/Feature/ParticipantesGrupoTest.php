@@ -80,6 +80,10 @@ class ParticipantesGrupoTest extends TestCase
 
     public function test_el_creador_agrega_personas_y_se_avisa_a_todos(): void
     {
+        // unido_en de los otros es el now() de PostgreSQL, que redondea al segundo: sin esto
+        // Dani podría quedar antes en el mismo segundo
+        $this->travel(1)->minute();
+
         $this->agregar($this->ana, [$this->dani->id])
             ->assertOk()
             ->assertJsonCount(4, 'participantes')
@@ -122,6 +126,25 @@ class ParticipantesGrupoTest extends TestCase
 
         $this->assertSame(1, Participante::where('conversacion_id', $this->grupo->id)->where('user_id', $this->caro->id)->count());
         $this->assertContains($this->caro->id, $this->activos());
+    }
+
+    public function test_el_grupo_no_pasa_de_100_miembros(): void
+    {
+        // Ana, Beto, Caro y 96 más: quedan 99, cabe uno
+        $otros = User::factory()->count(96)->create()->pluck('id')->all();
+        $this->agregar($this->ana, $otros)->assertOk()->assertJsonCount(99, 'participantes');
+
+        $this->agregar($this->ana, [$this->dani->id, User::factory()->create()->id])
+            ->assertUnprocessable()
+            ->assertJson(['codigo' => 'GRUPO_LLENO', 'mensaje' => 'Un grupo tiene hasta 100 miembros: puedes agregar 1 más.']);
+        $this->assertNotContains($this->dani->id, $this->activos());
+
+        // Quien ya está no ocupa lugar nuevo
+        $this->agregar($this->ana, [$this->beto->id, $this->dani->id])->assertOk()->assertJsonCount(100, 'participantes');
+
+        $this->agregar($this->ana, [User::factory()->create()->id])
+            ->assertUnprocessable()
+            ->assertJson(['mensaje' => 'El grupo ya tiene 100 miembros, el máximo.']);
     }
 
     public function test_solo_el_creador_agrega(): void

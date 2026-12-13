@@ -15,7 +15,7 @@ class AgregarParticipantesRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'usuarioIds' => ['required', 'array', 'min:1', 'max:'.CrearGrupoRequest::MAXIMO_PARTICIPANTES],
+            'usuarioIds' => ['required', 'array', 'min:1', 'max:'.(CrearGrupoRequest::MAXIMO_MIEMBROS - 1)],
             'usuarioIds.*' => ['integer', 'min:1', 'distinct'],
         ];
     }
@@ -27,7 +27,7 @@ class AgregarParticipantesRequest extends FormRequest
             'usuarioIds.required' => 'Elige al menos una persona.',
             'usuarioIds.array' => 'usuarioIds debe ser una lista de ids.',
             'usuarioIds.min' => 'Elige al menos una persona.',
-            'usuarioIds.max' => 'Puedes agregar hasta 100 personas a la vez.',
+            'usuarioIds.max' => 'Puedes agregar hasta 99 personas a la vez.',
             'usuarioIds.*.integer' => 'Cada persona debe ser un id numérico.',
             'usuarioIds.*.min' => 'Cada persona debe ser un id numérico.',
             'usuarioIds.*.distinct' => 'Hay personas repetidas.',
