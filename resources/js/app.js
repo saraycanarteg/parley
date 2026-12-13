@@ -14,3 +14,4 @@ import './chat'; // Saray
 import './lista-chats'; // Saray
 import './buscador-mensajes'; // Saray
 import './conversaciones'; // Danny
+import './info-grupo'; // Danny

@@ -114,6 +114,7 @@
 
 {{-- Danny: nuevo chat y nuevo grupo --}}
 @include('conversaciones.nueva')
+@include('conversaciones.info-grupo')
 
 {{-- Plantilla de los ticks: chat.js la copia en cada mensaje propio y ticks.js la repinta --}}
 <template id="plantilla-ticks">
