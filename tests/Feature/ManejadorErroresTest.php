@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Exceptions\Mensajes\BaseDeDatosNoDisponible;
 use App\Exceptions\TiempoReal\NoEsParticipante;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +16,9 @@ use Tests\TestCase;
 
 class ManejadorErroresTest extends TestCase
 {
+    // Los 403 quedan en la bitácora (RegistrarAccesoDenegado): cada prueba deja la base como estaba
+    use RefreshDatabase;
+
     protected function setUp(): void
     {
         parent::setUp();
