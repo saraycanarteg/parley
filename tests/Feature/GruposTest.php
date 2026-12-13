@@ -105,6 +105,20 @@ class GruposTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('participantes.0', 'errores');
     }
 
+    public function test_un_grupo_tiene_hasta_100_miembros_contando_al_creador(): void
+    {
+        $otros = User::factory()->count(99)->create()->pluck('id')->all();
+
+        $this->crear($this->ana, ['nombre' => 'G', 'participantes' => [...$otros, $this->beto->id]])
+            ->assertUnprocessable()
+            ->assertJson(['mensaje' => 'Un grupo puede tener hasta 100 personas: tú y 99 más.']);
+        $this->assertSame(0, Conversacion::count());
+
+        $this->crear($this->ana, ['nombre' => 'G', 'participantes' => $otros])
+            ->assertCreated()
+            ->assertJsonCount(100, 'participantes');
+    }
+
     public function test_todos_tienen_que_existir_y_estar_activos(): void
     {
         $suspendido = User::factory()->suspendido()->create();

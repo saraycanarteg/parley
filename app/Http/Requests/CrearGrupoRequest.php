@@ -6,7 +6,8 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CrearGrupoRequest extends FormRequest
 {
-    public const MAXIMO_PARTICIPANTES = 100;
+    // Un grupo tiene hasta 100 miembros: el creador y 99 personas más
+    public const MAXIMO_MIEMBROS = 100;
 
     public function authorize(): bool
     {
@@ -18,7 +19,7 @@ class CrearGrupoRequest extends FormRequest
     {
         return [
             'nombre' => ['required', 'string', 'max:80'],
-            'participantes' => ['required', 'array', 'min:2', 'max:'.self::MAXIMO_PARTICIPANTES],
+            'participantes' => ['required', 'array', 'min:2', 'max:'.(self::MAXIMO_MIEMBROS - 1)],
             'participantes.*' => ['integer', 'min:1', 'distinct'],
         ];
     }
@@ -33,7 +34,7 @@ class CrearGrupoRequest extends FormRequest
             'participantes.required' => 'Elige al menos 2 personas.',
             'participantes.array' => 'participantes debe ser una lista de ids.',
             'participantes.min' => 'Elige al menos 2 personas.',
-            'participantes.max' => 'Un grupo puede tener hasta 100 personas.',
+            'participantes.max' => 'Un grupo puede tener hasta 100 personas: tú y 99 más.',
             'participantes.*.integer' => 'Cada participante debe ser un id numérico.',
             'participantes.*.min' => 'Cada participante debe ser un id numérico.',
             'participantes.*.distinct' => 'Hay personas repetidas.',
