@@ -110,9 +110,9 @@ class SincronizacionTest extends TestCase
 
     public function test_valida_los_cursores(): void
     {
-        $this->sync($this->ana, [])->assertUnprocessable()->assertJsonValidationErrors('desde');
+        $this->sync($this->ana, [])->assertUnprocessable()->assertJsonValidationErrors('desde', 'errores');
         $this->sync($this->ana, [5 => -1])->assertUnprocessable();
-        $this->sync($this->ana, ['abc' => 1])->assertUnprocessable()->assertJsonValidationErrors('desde');
+        $this->sync($this->ana, ['abc' => 1])->assertUnprocessable()->assertJsonValidationErrors('desde', 'errores');
         $this->sync($this->ana, array_fill_keys(range(1, 101), 0))->assertUnprocessable();
     }
 

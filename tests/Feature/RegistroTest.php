@@ -66,7 +66,7 @@ class RegistroTest extends TestCase
         foreach (['Ab1' => 'corta', 'segura123' => 'sin mayúscula', 'SeguraAbc' => 'sin número', str_repeat('Aa1', 30) => 'demasiado larga'] as $clave => $caso) {
             $this->postJson('/api/auth/registro', $this->datos(['password' => $clave]))
                 ->assertUnprocessable()
-                ->assertJsonValidationErrors('password');
+                ->assertJsonValidationErrors('password', 'errores');
         }
 
         $this->assertDatabaseCount('users', 0);
@@ -76,14 +76,14 @@ class RegistroTest extends TestCase
     {
         $this->postJson('/api/auth/registro', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['nombre', 'nombreUsuario', 'email', 'password']);
+            ->assertJsonValidationErrors(['nombre', 'nombreUsuario', 'email', 'password'], 'errores');
     }
 
     public function test_rechaza_un_nombre_de_usuario_con_espacios(): void
     {
         $this->postJson('/api/auth/registro', $this->datos(['nombreUsuario' => 'ana perez']))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('nombreUsuario');
+            ->assertJsonValidationErrors('nombreUsuario', 'errores');
     }
 
     public function test_responde_409_si_el_correo_ya_existe(): void
@@ -92,7 +92,7 @@ class RegistroTest extends TestCase
 
         $this->postJson('/api/auth/registro', $this->datos(['email' => 'ANA@parley.test']))
             ->assertConflict()
-            ->assertJson(['message' => 'El correo ya está registrado.']);
+            ->assertJson(['mensaje' => 'El correo ya está registrado.']);
     }
 
     public function test_responde_409_si_el_nombre_de_usuario_ya_existe(): void
@@ -101,7 +101,7 @@ class RegistroTest extends TestCase
 
         $this->postJson('/api/auth/registro', $this->datos())
             ->assertConflict()
-            ->assertJson(['message' => 'El nombre de usuario ya está en uso.']);
+            ->assertJson(['mensaje' => 'El nombre de usuario ya está en uso.']);
     }
 
     public function test_responde_409_si_otra_peticion_gana_la_carrera(): void

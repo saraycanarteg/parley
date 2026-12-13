@@ -191,14 +191,14 @@ class PerfilTest extends TestCase
             'colorAvatar' => 'fucsia',
         ])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['nombre', 'mensajeEstado', 'colorAvatar']);
+            ->assertJsonValidationErrors(['nombre', 'mensajeEstado', 'colorAvatar'], 'errores');
     }
 
     public function test_el_nombre_no_puede_quedar_vacio(): void
     {
         $this->como($this->usuario())->putJson(self::RUTA_PERFIL, ['nombre' => ''])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('nombre');
+            ->assertJsonValidationErrors('nombre', 'errores');
     }
 
     public function test_acepta_el_limite_exacto_de_cada_campo(): void
@@ -293,7 +293,7 @@ class PerfilTest extends TestCase
 
         $this->subir($usuario, $this->imagen('a.png', 2049))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'La foto pesa más de 2 MB.']);
+            ->assertJsonValidationErrors(['foto' => 'La foto pesa más de 2 MB.'], 'errores');
 
         $this->assertNull($usuario->refresh()->foto_url);
         $this->assertSame([], Storage::disk('public')->allFiles());
@@ -312,7 +312,7 @@ class PerfilTest extends TestCase
         ] as $archivo) {
             $this->subir($this->usuario(['email' => Str::random(6).'@parley.test', 'nombre_usuario' => 'u'.Str::random(8)]), $archivo)
                 ->assertUnprocessable()
-                ->assertJsonValidationErrors('foto');
+                ->assertJsonValidationErrors('foto', 'errores');
         }
 
         $this->assertSame([], Storage::disk('public')->allFiles());
@@ -322,20 +322,20 @@ class PerfilTest extends TestCase
     {
         $this->subir($this->usuario(), $this->imagen('a.gif'))
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'Usa una foto JPG, PNG o WebP.']);
+            ->assertJsonValidationErrors(['foto' => 'Usa una foto JPG, PNG o WebP.'], 'errores');
     }
 
     public function test_pide_la_foto(): void
     {
         $this->como($this->usuario())->postJson(self::RUTA_FOTO, [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors(['foto' => 'Elige una foto.']);
+            ->assertJsonValidationErrors(['foto' => 'Elige una foto.'], 'errores');
     }
 
     public function test_un_texto_en_lugar_del_archivo_no_vale(): void
     {
         $this->como($this->usuario())->postJson(self::RUTA_FOTO, ['foto' => 'https://malo.test/x.png'])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('foto');
+            ->assertJsonValidationErrors('foto', 'errores');
     }
 }

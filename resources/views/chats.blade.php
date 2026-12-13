@@ -42,7 +42,8 @@
 
         <div data-solo-lista class="flex items-center justify-between px-5 pt-3 pb-2">
             <h2 class="etiqueta text-gris">Conversaciones</h2>
-            {{-- Danny: aquí va el botón del modal de nuevo chat y nuevo grupo --}}
+            {{-- Danny: modal de nuevo chat y nuevo grupo --}}
+            <x-boton-icono icono="mas" etiqueta="Nueva conversación" variante="borde" tamano="sm" data-abrir-modal="nueva-conversacion" />
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
@@ -110,6 +111,9 @@
         </div>
     </section>
 </div>
+
+{{-- Danny: nuevo chat y nuevo grupo --}}
+@include('conversaciones.nueva')
 
 {{-- Plantilla de los ticks: chat.js la copia en cada mensaje propio y ticks.js la repinta --}}
 <template id="plantilla-ticks">

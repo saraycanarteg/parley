@@ -59,8 +59,8 @@ class PresenciaApiTest extends TestCase
 
     public function test_rechaza_ids_mal_escritos(): void
     {
-        $this->comoUsuario()->getJson('/api/presencia?ids=1,dos')->assertUnprocessable()->assertJsonValidationErrors('ids');
-        $this->comoUsuario()->getJson('/api/presencia')->assertUnprocessable()->assertJsonValidationErrors('ids');
+        $this->comoUsuario()->getJson('/api/presencia?ids=1,dos')->assertUnprocessable()->assertJsonValidationErrors('ids', 'errores');
+        $this->comoUsuario()->getJson('/api/presencia')->assertUnprocessable()->assertJsonValidationErrors('ids', 'errores');
     }
 
     public function test_acepta_como_maximo_100_usuarios(): void

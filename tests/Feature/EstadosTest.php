@@ -128,9 +128,9 @@ class EstadosTest extends TestCase
 
     public function test_valida_hasta_seq(): void
     {
-        $this->marcar($this->beto, 'leido', null)->assertUnprocessable()->assertJsonValidationErrors('hastaSeq');
-        $this->marcar($this->beto, 'leido', 0)->assertUnprocessable()->assertJsonValidationErrors('hastaSeq');
-        $this->marcar($this->beto, 'leido', 'tres')->assertUnprocessable()->assertJsonValidationErrors('hastaSeq');
+        $this->marcar($this->beto, 'leido', null)->assertUnprocessable()->assertJsonValidationErrors('hastaSeq', 'errores');
+        $this->marcar($this->beto, 'leido', 0)->assertUnprocessable()->assertJsonValidationErrors('hastaSeq', 'errores');
+        $this->marcar($this->beto, 'leido', 'tres')->assertUnprocessable()->assertJsonValidationErrors('hastaSeq', 'errores');
     }
 
     public function test_sin_token_responde_401(): void

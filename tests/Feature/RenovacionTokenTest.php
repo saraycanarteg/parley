@@ -100,7 +100,7 @@ class RenovacionTokenTest extends TestCase
 
         $this->renovar($inicial['tokenRefresco'])
             ->assertUnauthorized()
-            ->assertJson(['message' => 'La sesión venció. Inicia sesión otra vez.']);
+            ->assertJson(['mensaje' => 'La sesión venció. Inicia sesión otra vez.']);
     }
 
     public function test_rechaza_un_token_que_no_existe(): void
@@ -135,7 +135,7 @@ class RenovacionTokenTest extends TestCase
 
         $this->renovar($inicial['tokenRefresco'])
             ->assertForbidden()
-            ->assertJson(['message' => 'La cuenta está suspendida.']);
+            ->assertJson(['mensaje' => 'La cuenta está suspendida.']);
 
         $this->assertNotNull(RefreshToken::sole()->revocado_en);
         $this->assertDatabaseCount('refresh_tokens', 1);
@@ -156,7 +156,7 @@ class RenovacionTokenTest extends TestCase
     {
         $this->postJson('/api/auth/refresh', [])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('tokenRefresco');
+            ->assertJsonValidationErrors('tokenRefresco', 'errores');
     }
 
     public function test_no_acepta_el_token_de_acceso_como_si_fuera_de_refresco(): void
@@ -196,6 +196,6 @@ class RenovacionTokenTest extends TestCase
 
     public function test_cerrar_sesion_pide_el_token_de_refresco(): void
     {
-        $this->postJson(self::RUTA_LOGOUT, [])->assertUnprocessable()->assertJsonValidationErrors('tokenRefresco');
+        $this->postJson(self::RUTA_LOGOUT, [])->assertUnprocessable()->assertJsonValidationErrors('tokenRefresco', 'errores');
     }
 }

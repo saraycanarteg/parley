@@ -118,6 +118,6 @@ class HistorialTest extends TestCase
 
     public function test_valida_antes_de_seq(): void
     {
-        $this->historial($this->ana, antesDeSeq: 0)->assertUnprocessable()->assertJsonValidationErrors('antesDeSeq');
+        $this->historial($this->ana, antesDeSeq: 0)->assertUnprocessable()->assertJsonValidationErrors('antesDeSeq', 'errores');
     }
 }

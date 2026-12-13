@@ -118,7 +118,7 @@ class BusquedaUsuariosTest extends TestCase
         foreach (['/api/usuarios', '/api/usuarios?q=a'] as $url) {
             $this->actingAs($this->yo, 'jwt')->getJson($url)
                 ->assertUnprocessable()
-                ->assertJsonValidationErrors('q');
+                ->assertJsonValidationErrors('q', 'errores');
         }
     }
 }

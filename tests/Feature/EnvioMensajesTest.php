@@ -101,7 +101,7 @@ class EnvioMensajesTest extends TestCase
     {
         $this->enviar($this->ana, ['contenido' => str_repeat('a', 2001)])
             ->assertUnprocessable()
-            ->assertJsonValidationErrors('contenido');
+            ->assertJsonValidationErrors('contenido', 'errores');
 
         // 2 000 caracteres con tildes y emojis: cuenta caracteres, no bytes
         $this->enviar($this->ana, ['contenido' => str_repeat('ñ', 1999).'🙂'])->assertCreated();
@@ -109,8 +109,8 @@ class EnvioMensajesTest extends TestCase
 
     public function test_rechaza_mensajes_vacios_y_client_message_id_invalido(): void
     {
-        $this->enviar($this->ana, ['contenido' => '   '])->assertUnprocessable()->assertJsonValidationErrors('contenido');
-        $this->enviar($this->ana, ['clientMessageId' => 'no-es-uuid'])->assertUnprocessable()->assertJsonValidationErrors('clientMessageId');
+        $this->enviar($this->ana, ['contenido' => '   '])->assertUnprocessable()->assertJsonValidationErrors('contenido', 'errores');
+        $this->enviar($this->ana, ['clientMessageId' => 'no-es-uuid'])->assertUnprocessable()->assertJsonValidationErrors('clientMessageId', 'errores');
 
         $this->assertSame(0, Mensaje::count());
     }

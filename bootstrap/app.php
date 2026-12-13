@@ -1,5 +1,8 @@
 <?php
 
+use App\Exceptions\ApiException;
+use App\Exceptions\ManejadorErrores;
+use App\Http\Middleware\AsignarTraceId;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -24,9 +27,20 @@ return Application::configure(basePath: dirname(__DIR__))
         // Jeancarlo: detrás de Caddy, la petición llega a app por HTTP; X-Forwarded-Proto
         // dice que fue HTTPS, así las URLs y las cookies salen con https
         $middleware->trustProxies(at: '*');
+
+        // Danny: cada petición lleva un traceId (cabecera X-Trace-Id, logs y bitácora)
+        $middleware->prepend(AsignarTraceId::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Danny: respuesta estándar {codigo, mensaje, timestamp, traceId} en toda la API, sin
+        // stack trace aunque APP_DEBUG sea true (ver App\Exceptions\ManejadorErrores)
+        $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') || $request->expectsJson()
+            ? app(ManejadorErrores::class)->responder($e)
+            : null);
+        // Un error de negocio (4xx) no es una falla: no llena laravel.log con su traza
+        $exceptions->dontReport([ApiException::class]);
     })->create();
