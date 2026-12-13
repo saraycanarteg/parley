@@ -9,6 +9,7 @@ use App\Contracts\BandejaRepositorio;
 use App\Contracts\BitacoraAccesos;
 use App\Contracts\BuscadorRepositorio;
 use App\Contracts\CerradorConexiones;
+use App\Contracts\ConsultaBitacora;
 use App\Contracts\ConsultaPresencia;
 use App\Contracts\ConversacionRepositorio;
 use App\Contracts\ConversacionService;
@@ -50,6 +51,7 @@ use App\Repositories\UsuarioRepositorioEloquent;
 use App\Services\AdministracionService;
 use App\Services\AuthService;
 use App\Services\BandejaService;
+use App\Services\BitacoraService;
 use App\Services\BloqueoLoginService;
 use App\Services\ConexionesReverb;
 use App\Services\ConversacionesService;
@@ -103,6 +105,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Danny: conversaciones, acceso y bitácora
         AdministracionCuentas::class => AdministracionService::class,
+        ConsultaBitacora::class => BitacoraService::class,
         ConversacionRepositorio::class => ConversacionRepositorioEloquent::class,
         ConversacionService::class => ConversacionesService::class,
         CuentaRepositorio::class => CuentaRepositorioEloquent::class,

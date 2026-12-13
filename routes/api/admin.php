@@ -10,4 +10,6 @@ Route::middleware(['auth:jwt', 'rol:ADMINISTRADOR'])->prefix('admin')->group(fun
     Route::get('/usuarios', [AdminController::class, 'usuarios']);
     Route::post('/usuarios/{usuario}/suspender', [AdminController::class, 'suspender'])->whereNumber('usuario');
     Route::post('/usuarios/{usuario}/reactivar', [AdminController::class, 'reactivar'])->whereNumber('usuario');
+
+    Route::get('/eventos', [AdminController::class, 'eventos']);
 });
