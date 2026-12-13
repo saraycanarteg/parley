@@ -21,9 +21,9 @@ Parley es una app web de mensajería en tiempo real que cubre RF-01 a RF-09 y RN
 
 ### Bloqueos al sábado 12
 
-- [ ] **Danny: autorización de `usuario.{id}` y `conversacion.{id}` en `routes/channels.php`.** Sin ella Reverb rechaza (403) la suscripción al canal personal, así que no llega ningún evento: ni `mensaje.nuevo` ni `mensaje.estado`, ni "escribiendo…". Los mensajes se guardan y se ven al abrir el chat o al recargar, pero no en tiempo real.
-- [ ] **Danny: crear chats y grupos.** Sin `POST /api/conversaciones` y `POST /api/grupos` solo existen los dos chats del seeder.
-- [ ] **Danny: manejador de errores.** Los errores todavía salen con el formato de Laravel (`message`), no con `{codigo, mensaje, timestamp, traceId}`, y con `APP_DEBUG=true` muestran el stack trace.
+- [x] **Danny: autorización de `usuario.{id}` y `conversacion.{id}` en `routes/channels.php`.** Sin ella Reverb rechaza (403) la suscripción al canal personal, así que no llega ningún evento: ni `mensaje.nuevo` ni `mensaje.estado`, ni "escribiendo…". Los mensajes se guardan y se ven al abrir el chat o al recargar, pero no en tiempo real. Resuelto en el PR #11.
+- [x] **Danny: crear chats y grupos.** Sin `POST /api/conversaciones` y `POST /api/grupos` solo existen los dos chats del seeder. Resuelto en el PR #11.
+- [x] **Danny: manejador de errores.** Los errores todavía salen con el formato de Laravel (`message`), no con `{codigo, mensaje, timestamp, traceId}`, y con `APP_DEBUG=true` muestran el stack trace. Resuelto en el PR #11.
 - [ ] **Danny:** revisar el PR #7 de Jeancarlo. Si no responde, lo puede revisar otro integrante (sección 2).
 - [ ] **Todos:** el `.env` local necesita `JWT_SECRET` (`openssl rand -hex 32`); sin él el login responde 500.
 
@@ -165,15 +165,15 @@ Endpoints, en `routes/api/conversaciones.php` y `routes/api/admin.php`: `POST /a
 
 **Lunes 7.** El manejador de errores desbloquea a todo el equipo: tiene que estar en `develop` a las 21:00.
 
-- [ ] `feat(core): manejador central de excepciones y traceId`: respuesta `{codigo, mensaje, timestamp, traceId}` en `bootstrap/app.php`, con una excepción base `ApiException` y sin stack trace aunque `APP_DEBUG` sea `true`. El middleware `AsignarTraceId` agrega la cabecera `X-Trace-Id` y el canal de log `parley`.
-- [ ] `feat(conv): conversación individual sin duplicados`: interfaces `ConversacionRepositorio` y `ConversacionService`. Si el chat ya existe devuelve el mismo (200); si no, lo crea (201).
-- [ ] `feat(conv): crear grupo y participantes en una sola transacción`: nombre obligatorio y 3 o más participantes. Incluye una prueba con fallo simulado (RNF-06).
+- [x] `feat(core): manejador central de excepciones y traceId` (PR #11): respuesta `{codigo, mensaje, timestamp, traceId}` en `bootstrap/app.php`, con una excepción base `ApiException` y sin stack trace aunque `APP_DEBUG` sea `true`. El middleware `AsignarTraceId` agrega la cabecera `X-Trace-Id` y el canal de log `parley`.
+- [x] `feat(conv): conversación individual sin duplicados` (PR #11): interfaces `ConversacionRepositorio` y `ConversacionService`. Si el chat ya existe devuelve el mismo (200); si no, lo crea (201).
+- [x] `feat(conv): crear grupo y participantes en una sola transacción` (PR #11): nombre obligatorio y 3 o más participantes. Incluye una prueba con fallo simulado (RNF-06).
 
 **Martes 8**
 
-- [ ] `feat(acceso): política de participante y autorización de canales`: `ConversacionPolicy` y `routes/channels.php` para `usuario.{id}` y `conversacion.{id}`. Responde 403 a quien no participa.
-- [ ] `feat(bitacora): servicio RegistroEventos`: guarda en `eventos_sistema` y en el log. Los demás lo llaman desde el miércoles.
-- [ ] `feat(ui): modal de nuevo chat y nuevo grupo`: usa el buscador de usuarios de Dome y muestra un chip cielo por participante (`x-modal` y `x-chip` ya existen).
+- [x] `feat(acceso): política de participante y autorización de canales` (PR #11): `ConversacionPolicy` y `routes/channels.php` para `usuario.{id}` y `conversacion.{id}`. Responde 403 a quien no participa.
+- [x] `feat(bitacora): servicio RegistroEventos` (PR #11): guarda en `eventos_sistema` y en el log. Los demás lo llaman desde el miércoles.
+- [x] `feat(ui): modal de nuevo chat y nuevo grupo` (PR #11): usa el buscador de usuarios de Dome y muestra un chip cielo por participante (`x-modal` y `x-chip` ya existen).
 
 **Miércoles 9**
 
