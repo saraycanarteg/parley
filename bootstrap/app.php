@@ -3,6 +3,8 @@
 use App\Exceptions\ApiException;
 use App\Exceptions\ManejadorErrores;
 use App\Http\Middleware\AsignarTraceId;
+use App\Http\Middleware\ExigirRol;
+use App\Http\Middleware\RegistrarAccesoDenegado;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -30,6 +32,10 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Danny: cada petición lleva un traceId (cabecera X-Trace-Id, logs y bitácora)
         $middleware->prepend(AsignarTraceId::class);
+
+        // Danny: rol:ADMINISTRADOR y cada 403 de la API queda en la bitácora como acceso.denegado
+        $middleware->alias(['rol' => ExigirRol::class]);
+        $middleware->appendToGroup('api', RegistrarAccesoDenegado::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

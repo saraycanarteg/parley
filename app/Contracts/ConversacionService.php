@@ -35,4 +35,23 @@ interface ConversacionService
      * @throws NoEsParticipante si el usuario no está en ella (403)
      */
     public function ver(User $usuario, int $conversacionId): array;
+
+    /**
+     * Solo el creador. Agrega a quienes no están y reincorpora a quienes habían salido; avisa a todos
+     * los miembros con conversacion.actualizada.
+     *
+     * @param  list<int>  $usuarioIds
+     * @return array<string, mixed> el grupo actualizado
+     */
+    public function agregarParticipantes(User $creador, int $grupoId, array $usuarioIds): array;
+
+    /**
+     * Solo el creador; para dejar el grupo él mismo usa salir(). Avisa a los miembros y a quien sale.
+     *
+     * @return array<string, mixed> el grupo actualizado
+     */
+    public function retirarParticipante(User $creador, int $grupoId, int $usuarioId): array;
+
+    /** Cualquier miembro. Si sale el creador, el grupo pasa al miembro más antiguo. */
+    public function salir(User $usuario, int $grupoId): void;
 }

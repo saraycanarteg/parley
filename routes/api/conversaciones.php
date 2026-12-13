@@ -11,4 +11,7 @@ Route::middleware('auth:jwt')->group(function () {
     Route::get('/conversaciones/{conversacion}', [ConversacionController::class, 'ver'])->whereNumber('conversacion');
 
     Route::post('/grupos', [ConversacionController::class, 'crearGrupo']);
+    Route::post('/grupos/{grupo}/participantes', [ConversacionController::class, 'agregarParticipantes'])->whereNumber('grupo');
+    Route::delete('/grupos/{grupo}/participantes', [ConversacionController::class, 'retirarParticipante'])->whereNumber('grupo');
+    Route::post('/grupos/{grupo}/salir', [ConversacionController::class, 'salir'])->whereNumber('grupo');
 });

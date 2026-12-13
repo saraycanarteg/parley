@@ -9,6 +9,7 @@ use App\Enums\NivelEvento;
 use App\Events\ConversacionActualizada;
 use App\Models\EventoSistema;
 use App\Models\User;
+use App\Repositories\EventoSistemaRepositorioEloquent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
@@ -66,7 +67,7 @@ class RegistroEventosTest extends TestCase
 
     public function test_si_la_base_falla_no_interrumpe_la_accion(): void
     {
-        $this->app->bind(EventoSistemaRepositorio::class, fn () => new class implements EventoSistemaRepositorio
+        $this->app->bind(EventoSistemaRepositorio::class, fn () => new class extends EventoSistemaRepositorioEloquent
         {
             public function guardar(array $datos): EventoSistema
             {

@@ -2,15 +2,18 @@
 
 namespace App\Providers;
 
+use App\Contracts\AdministracionCuentas;
 use App\Contracts\Autenticador;
 use App\Contracts\Bandeja;
 use App\Contracts\BandejaRepositorio;
 use App\Contracts\BitacoraAccesos;
 use App\Contracts\BuscadorRepositorio;
 use App\Contracts\CerradorConexiones;
+use App\Contracts\ConsultaBitacora;
 use App\Contracts\ConsultaPresencia;
 use App\Contracts\ConversacionRepositorio;
 use App\Contracts\ConversacionService;
+use App\Contracts\CuentaRepositorio;
 use App\Contracts\CursoresRepositorio;
 use App\Contracts\DirectorioUsuarios;
 use App\Contracts\EmisorTokens;
@@ -36,6 +39,7 @@ use App\Repositories\BandejaRepositorioEloquent;
 use App\Repositories\BitacoraAccesosEloquent;
 use App\Repositories\BuscadorRepositorioPostgres;
 use App\Repositories\ConversacionRepositorioEloquent;
+use App\Repositories\CuentaRepositorioEloquent;
 use App\Repositories\CursoresRepositorioEloquent;
 use App\Repositories\EventoSistemaRepositorioEloquent;
 use App\Repositories\IntentosLoginRepositorioEloquent;
@@ -44,8 +48,10 @@ use App\Repositories\PendientesRepositorioEloquent;
 use App\Repositories\RefreshTokenRepositorioEloquent;
 use App\Repositories\SesionWsRepositorioEloquent;
 use App\Repositories\UsuarioRepositorioEloquent;
+use App\Services\AdministracionService;
 use App\Services\AuthService;
 use App\Services\BandejaService;
+use App\Services\BitacoraService;
 use App\Services\BloqueoLoginService;
 use App\Services\ConexionesReverb;
 use App\Services\ConversacionesService;
@@ -98,8 +104,11 @@ class AppServiceProvider extends ServiceProvider
         UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 
         // Danny: conversaciones, acceso y bitácora
+        AdministracionCuentas::class => AdministracionService::class,
+        ConsultaBitacora::class => BitacoraService::class,
         ConversacionRepositorio::class => ConversacionRepositorioEloquent::class,
         ConversacionService::class => ConversacionesService::class,
+        CuentaRepositorio::class => CuentaRepositorioEloquent::class,
         EventoSistemaRepositorio::class => EventoSistemaRepositorioEloquent::class,
         RegistroEventos::class => RegistroEventosService::class,
 

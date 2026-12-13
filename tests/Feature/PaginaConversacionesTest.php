@@ -33,4 +33,15 @@ class PaginaConversacionesTest extends TestCase
             ->assertSee('data-seleccionados', false)
             ->assertSee('data-crear-grupo', false);
     }
+
+    public function test_trae_el_panel_de_informacion_del_grupo(): void
+    {
+        $this->get('/chats')
+            ->assertSee('id="info-grupo"', false)
+            ->assertSee('data-info-miembros', false)
+            ->assertSee('<label for="agregar-personas"', false)
+            ->assertSee('data-salir-grupo', false)
+            ->assertSee('id="plantilla-boton-info-grupo"', false)
+            ->assertSee('aria-label="Información del grupo"', false);
+    }
 }

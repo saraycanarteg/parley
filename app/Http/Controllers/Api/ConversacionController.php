@@ -5,9 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Contracts\ConversacionService;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\AbrirConversacionRequest;
+use App\Http\Requests\AgregarParticipantesRequest;
 use App\Http\Requests\CrearGrupoRequest;
+use App\Http\Requests\RetirarParticipanteRequest;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 
 class ConversacionController extends Controller
 {
@@ -34,5 +37,29 @@ class ConversacionController extends Controller
             $this->conversaciones->crearGrupo($request->user(), $request->validated('nombre'), array_map(intval(...), $request->validated('participantes'))),
             201,
         );
+    }
+
+    /** POST /api/grupos/{id}/participantes: solo el creador agrega personas ({usuarioIds}). */
+    public function agregarParticipantes(AgregarParticipantesRequest $request, int $grupo): JsonResponse
+    {
+        return response()->json(
+            $this->conversaciones->agregarParticipantes($request->user(), $grupo, array_map(intval(...), $request->validated('usuarioIds'))),
+        );
+    }
+
+    /** DELETE /api/grupos/{id}/participantes: solo el creador retira a una persona ({usuarioId}). */
+    public function retirarParticipante(RetirarParticipanteRequest $request, int $grupo): JsonResponse
+    {
+        return response()->json(
+            $this->conversaciones->retirarParticipante($request->user(), $grupo, (int) $request->validated('usuarioId')),
+        );
+    }
+
+    /** POST /api/grupos/{id}/salir: el usuario deja el grupo. 204 sin cuerpo. */
+    public function salir(Request $request, int $grupo): Response
+    {
+        $this->conversaciones->salir($request->user(), $grupo);
+
+        return response()->noContent();
     }
 }
