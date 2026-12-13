@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\ApiException;
 use App\Exceptions\ManejadorErrores;
 use App\Http\Middleware\AsignarTraceId;
 use Illuminate\Foundation\Application;
@@ -40,5 +41,6 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->render(fn (Throwable $e, Request $request) => $request->is('api/*') || $request->expectsJson()
             ? app(ManejadorErrores::class)->responder($e)
             : null);
-        $exceptions->report(fn (Throwable $e) => app(ManejadorErrores::class)->registrar($e));
+        // Un error de negocio (4xx) no es una falla: no llena laravel.log con su traza
+        $exceptions->dontReport([ApiException::class]);
     })->create();

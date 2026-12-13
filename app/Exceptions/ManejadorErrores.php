@@ -66,20 +66,24 @@ class ManejadorErrores
             $cuerpo['errores'] = $e->errors();
         }
 
+        if ($estado >= 500) {
+            $this->registrar($e, $codigo);
+        }
+
         return new JsonResponse($cuerpo, $estado, $cabeceras);
     }
 
-    /** Deja en el log "parley" los errores del servidor (5xx), con el traceId en el contexto. */
-    public function registrar(Throwable $e): void
+    /**
+     * Deja el error del servidor (5xx) en el log "parley", con el traceId en el contexto. Se hace al
+     * armar la respuesta y no en report(): Laravel no reporta las HttpException, y así también
+     * queda, por ejemplo, el 503 de la base de datos caída.
+     */
+    private function registrar(Throwable $e, string $codigo): void
     {
-        [$estado, $codigo] = $this->clasificar($e);
-
-        if ($estado >= 500) {
-            Log::channel('parley')->error($codigo.': '.$e->getMessage(), [
-                'excepcion' => $e::class,
-                'archivo' => $e->getFile().':'.$e->getLine(),
-            ]);
-        }
+        Log::channel('parley')->error($codigo.': '.$e->getMessage(), [
+            'excepcion' => $e::class,
+            'archivo' => $e->getFile().':'.$e->getLine(),
+        ]);
     }
 
     /** @return array{0: int, 1: string, 2: string, 3: array<string, string>} */

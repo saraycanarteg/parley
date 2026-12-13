@@ -3,8 +3,10 @@
 namespace Tests\Feature;
 
 use App\Exceptions\ApiException;
+use App\Exceptions\Mensajes\BaseDeDatosNoDisponible;
 use App\Exceptions\TiempoReal\NoEsParticipante;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -27,6 +29,7 @@ class ManejadorErroresTest extends TestCase
             Route::post('/validacion', fn () => request()->validate(['nombre' => 'required'], ['nombre.required' => 'Escribe un nombre.']));
             Route::get('/limite', fn () => 'ok')->middleware('throttle:1,1');
             Route::get('/con-respuesta', fn () => abort(response()->json(['propia' => true], 418)));
+            Route::get('/sin-base', fn () => throw new BaseDeDatosNoDisponible(new RuntimeException('SQLSTATE[08006] conexión rechazada')));
         });
     }
 
@@ -74,6 +77,28 @@ class ManejadorErroresTest extends TestCase
         $this->assertFormatoEstandar($respuesta);
         $this->assertStringNotContainsString('SQLSTATE', $respuesta->getContent());
         $this->assertStringNotContainsString('.php', $respuesta->getContent());
+    }
+
+    public function test_el_503_de_la_base_caida_tambien_queda_en_el_log_parley(): void
+    {
+        // Laravel no reporta las HttpException: el manejador lo registra al armar la respuesta
+        Log::shouldReceive('channel')->with('parley')->andReturnSelf();
+        Log::shouldReceive('error')->once()->withArgs(fn (string $texto) => str_starts_with($texto, 'BASE_DE_DATOS_NO_DISPONIBLE: '));
+
+        $this->assertFormatoEstandar($this->getJson('/api/prueba-errores/sin-base')
+            ->assertStatus(503)
+            ->assertJson(['codigo' => 'BASE_DE_DATOS_NO_DISPONIBLE']));
+    }
+
+    public function test_un_error_de_negocio_no_se_reporta_como_falla(): void
+    {
+        Exceptions::fake();
+
+        $this->getJson('/api/prueba-errores/negocio')->assertStatus(422);
+        $this->getJson('/api/prueba-errores/inesperado')->assertStatus(500);
+
+        Exceptions::assertNotReported(ApiException::class);
+        Exceptions::assertReported(RuntimeException::class);
     }
 
     public function test_las_de_laravel_salen_en_espanol_sin_datos_internos(): void
