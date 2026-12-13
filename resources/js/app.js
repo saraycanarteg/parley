@@ -16,3 +16,4 @@ import './buscador-mensajes'; // Saray
 import './conversaciones'; // Danny
 import './info-grupo'; // Danny
 import './suspension'; // Danny
+import './admin'; // Danny
