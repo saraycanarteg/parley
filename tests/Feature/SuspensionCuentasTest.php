@@ -33,7 +33,7 @@ class SuspensionCuentasTest extends TestCase
         config(['jwt.secret' => Str::random(64)]);
         Event::fake([CuentaSuspendida::class]);
 
-        $this->admin = User::factory()->administrador()->create(['nombre' => 'Saray']);
+        $this->admin = User::factory()->administrador()->create(['nombre' => 'Saray', 'nombre_usuario' => 'saray', 'email' => 'saray@parley.test']);
         $this->dome = User::factory()->create(['nombre' => 'Dome', 'nombre_usuario' => 'dome']);
 
         $this->cerrador = new class implements CerradorConexiones
@@ -185,7 +185,12 @@ class SuspensionCuentasTest extends TestCase
 
     public function test_lista_los_usuarios_paginados_y_filtra_por_texto(): void
     {
-        User::factory()->count(25)->create();
+        // Nombres fijos: uno al azar de Faker (Dominic, random@…) también coincidiría con "DOM"
+        User::factory()->count(25)->sequence(fn ($s) => [
+            'nombre' => "Persona {$s->index}",
+            'nombre_usuario' => "persona{$s->index}",
+            'email' => "persona{$s->index}@parley.test",
+        ])->create();
 
         $this->como($this->admin)->getJson('/api/admin/usuarios')
             ->assertOk()
