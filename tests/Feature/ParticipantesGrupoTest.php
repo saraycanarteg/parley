@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Contracts\ConversacionRepositorio;
 use App\Contracts\EmisorTokens;
 use App\Events\ConversacionActualizada;
 use App\Models\Conversacion;
@@ -9,6 +10,7 @@ use App\Models\EventoSistema;
 use App\Models\Mensaje;
 use App\Models\Participante;
 use App\Models\User;
+use App\Repositories\ConversacionRepositorioEloquent;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
@@ -192,6 +194,23 @@ class ParticipantesGrupoTest extends TestCase
 
         $this->assertSame(0, Mensaje::count());
         $this->como($this->caro)->getJson('/api/conversaciones')->assertJsonCount(0, 'conversaciones');
+    }
+
+    public function test_si_otra_pestana_ya_lo_saco_no_se_sale_dos_veces(): void
+    {
+        // Entre la revisión de acceso y el UPDATE, otra pestaña ya marcó la salida
+        $this->app->bind(ConversacionRepositorio::class, fn () => new class extends ConversacionRepositorioEloquent
+        {
+            public function marcarSalida(int $conversacionId, int $usuarioId): bool
+            {
+                return false;
+            }
+        });
+
+        $this->salir($this->beto)->assertForbidden()->assertJson(['codigo' => 'NO_ES_PARTICIPANTE']);
+
+        $this->assertSame(0, EventoSistema::where('tipo', 'grupo.salida')->count());
+        Event::assertNotDispatched(ConversacionActualizada::class);
     }
 
     public function test_solo_el_creador_retira_y_no_a_si_mismo(): void

@@ -177,20 +177,20 @@ Endpoints, en `routes/api/conversaciones.php` y `routes/api/admin.php`: `POST /a
 
 **Miércoles 9**
 
-- [ ] `feat(acceso): rol ADMINISTRADOR y registro de accesos denegados`: middleware `rol:ADMINISTRADOR`.
-- [ ] `feat(conv): agregar, retirar y abandonar grupo con aviso en tiempo real`: solo el creador agrega o retira. Difunde `conversacion.actualizada` a los miembros.
-- [ ] `feat(ui): panel de información del grupo`
+- [x] `feat(acceso): rol ADMINISTRADOR y registro de accesos denegados` (PR #12): middleware `rol:ADMINISTRADOR`.
+- [x] `feat(conv): agregar, retirar y abandonar grupo con aviso en tiempo real` (PR #12): solo el creador agrega o retira. Difunde `conversacion.actualizada` a los miembros.
+- [x] `feat(ui): panel de información del grupo` (PR #12)
 
 **Jueves 10**
 
-- [ ] `feat(admin): suspender y reactivar cuentas y cerrar sus WebSockets`: revoca los tokens de refresco, difunde `cuenta.suspendida` y llama a `terminateUserConnections` de Reverb.
-- [ ] `feat(bitacora): consulta con filtros por fecha, nivel, usuario y tipo`: paginada y solo para administradores.
-- [ ] `feat(ui): panel de administración de usuarios y bitácora`: interruptor para suspender y lista con punto de color por nivel.
+- [x] `feat(admin): suspender y reactivar cuentas y cerrar sus WebSockets` (PR #12): revoca los tokens de refresco, difunde `cuenta.suspendida` y llama a `terminateUserConnections` de Reverb.
+- [x] `feat(bitacora): consulta con filtros por fecha, nivel, usuario y tipo` (PR #12): paginada y solo para administradores.
+- [x] `feat(ui): panel de administración de usuarios y bitácora` (PR #12): interruptor para suspender y lista con punto de color por nivel.
 
 **Viernes 11**
 
-- [ ] `test(conv): pruebas de conversaciones, grupos, política y manejador de errores`: cobertura de 70 % o más y sin problemas críticos en SonarQube.
-- [ ] `docs(api): OpenAPI de conversaciones, grupos y administración`
+- [x] `test(conv): pruebas de conversaciones, grupos, política y manejador de errores` (PR #13): cobertura de 70 % o más y sin problemas críticos en SonarQube.
+- [x] `docs(api): OpenAPI de conversaciones, grupos y administración` (PR #13)
 
 ### Jeancarlo: tiempo real, presencia y estados
 
