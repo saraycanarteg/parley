@@ -24,6 +24,9 @@ services:
     volumes:
       - .:/var/www/html
     command: php artisan serve --host=0.0.0.0 --port=8000
+    # Varias peticiones a la vez: una pantalla pide el HTML y varias llamadas a la API
+    environment:
+      PHP_CLI_SERVER_WORKERS: 4
     ports:
       - "8000:8000"
     depends_on:

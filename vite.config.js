@@ -29,7 +29,8 @@ export default defineConfig({
         hmr: { host: 'localhost' },
         watch: {
             usePolling: true,
-            ignored: ['**/storage/framework/views/**'],
+            // vendor y storage no los sirve Vite: sondearlos solo gasta CPU sobre el volumen de Windows
+            ignored: ['**/vendor/**', '**/storage/**'],
         },
     },
 });

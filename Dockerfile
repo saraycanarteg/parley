@@ -13,6 +13,13 @@ RUN pecl install pcov && docker-php-ext-enable pcov
 # 1 024 descriptores (FD_SETSIZE) y el servidor cae con "Too many open files" (RNF-01, 1 000 conexiones)
 RUN pecl install ev && docker-php-ext-enable ev
 
+# OPcache para el servidor de desarrollo: sin él PHP recompila Laravel en cada petición, y con el
+# proyecto montado desde Windows eso hace lentas todas las pantallas. Revisa cambios cada 10 s:
+# revisar más seguido cuesta segundos por petición en el volumen de Windows.
+RUN docker-php-ext-install opcache \
+    && printf 'opcache.enable=1\nopcache.validate_timestamps=1\nopcache.revalidate_freq=10\nopcache.memory_consumption=192\nopcache.max_accelerated_files=20000\nrealpath_cache_size=4096K\nrealpath_cache_ttl=600\n' \
+       > /usr/local/etc/php/conf.d/zz-dev-rendimiento.ini
+
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1
 
