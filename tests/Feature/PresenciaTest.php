@@ -17,6 +17,8 @@ class PresenciaTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const DESCONEXION = '2026-12-10 09:05:00';
+
     protected function tearDown(): void
     {
         Carbon::setTestNow();
@@ -65,7 +67,7 @@ class PresenciaTest extends TestCase
         $this->reverbConectados($ana, $beto);
         $this->artisan('presencia:sincronizar')->assertSuccessful();
 
-        Carbon::setTestNow('2026-12-10 09:05:00');
+        Carbon::setTestNow(self::DESCONEXION);
         $this->reverbConectados($beto);
         $this->artisan('presencia:sincronizar')
             ->expectsOutput('Conectados: 0. Desconectados: 1.')
@@ -73,8 +75,8 @@ class PresenciaTest extends TestCase
 
         $sesion = SesionWs::where('user_id', $ana->id)->sole();
         $this->assertFalse($sesion->en_linea);
-        $this->assertTrue($sesion->desconectado_en->equalTo(Carbon::parse('2026-12-10 09:05:00')));
-        $this->assertTrue($ana->fresh()->ultima_conexion->equalTo(Carbon::parse('2026-12-10 09:05:00')));
+        $this->assertTrue($sesion->desconectado_en->equalTo(Carbon::parse(self::DESCONEXION)));
+        $this->assertTrue($ana->fresh()->ultima_conexion->equalTo(Carbon::parse(self::DESCONEXION)));
         $this->assertTrue(SesionWs::where('user_id', $beto->id)->sole()->en_linea);
         $this->assertSame(1, EventoSistema::where('tipo', 'ws.desconectado')->count());
     }

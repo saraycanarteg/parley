@@ -21,6 +21,10 @@ class TokensVencidosTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const VENCE = '2026-12-10 10:00:00';
+
+    private const VENCE_RENOVADO = '2026-12-10 10:15:00';
+
     /** Reemplaza a Reverb: anota a quién se le cerraron las conexiones. */
     private object $reverb;
 
@@ -60,14 +64,14 @@ class TokensVencidosTest extends TestCase
 
     public function test_registrar_anota_el_vencimiento_del_token(): void
     {
-        Carbon::setTestNow('2026-12-10 10:00:00');
+        Carbon::setTestNow(self::VENCE);
         $ana = User::factory()->create();
         $token = $this->app->make(EmisorTokens::class)->emitirAcceso($ana);
 
         $this->app->make(VigilanteTokens::class)->registrar($ana, $token);
 
         // El token de acceso dura 15 minutos
-        $this->assertTrue(SesionWs::where('user_id', $ana->id)->sole()->token_expira_en->equalTo('2026-12-10 10:15:00'));
+        $this->assertTrue(SesionWs::where('user_id', $ana->id)->sole()->token_expira_en->equalTo(self::VENCE_RENOVADO));
     }
 
     public function test_un_token_de_otro_usuario_o_invalido_no_se_anota(): void
@@ -85,7 +89,7 @@ class TokensVencidosTest extends TestCase
     {
         $vencida = User::factory()->create();
         $vigente = User::factory()->create();
-        $this->sesiones()->registrarVencimientoToken($vencida->id, Carbon::parse('2026-12-10 10:00:00'));
+        $this->sesiones()->registrarVencimientoToken($vencida->id, Carbon::parse(self::VENCE));
         $this->sesiones()->registrarVencimientoToken($vigente->id, Carbon::parse('2026-12-10 10:20:00'));
 
         Carbon::setTestNow('2026-12-10 10:00:30');
@@ -106,21 +110,21 @@ class TokensVencidosTest extends TestCase
     public function test_renovar_el_token_evita_el_cierre_y_uno_viejo_no_lo_acorta(): void
     {
         $ana = User::factory()->create();
-        $this->sesiones()->registrarVencimientoToken($ana->id, Carbon::parse('2026-12-10 10:00:00'));
-        $this->sesiones()->registrarVencimientoToken($ana->id, Carbon::parse('2026-12-10 10:15:00')); // renovó
+        $this->sesiones()->registrarVencimientoToken($ana->id, Carbon::parse(self::VENCE));
+        $this->sesiones()->registrarVencimientoToken($ana->id, Carbon::parse(self::VENCE_RENOVADO)); // renovó
         $this->sesiones()->registrarVencimientoToken($ana->id, Carbon::parse('2026-12-10 09:50:00')); // otra pestaña, token viejo
 
         Carbon::setTestNow('2026-12-10 10:05:00');
         $this->artisan('conexiones:cerrar-vencidas')->assertSuccessful();
 
         $this->assertSame([], $this->reverb->cerrados);
-        $this->assertTrue(SesionWs::where('user_id', $ana->id)->sole()->token_expira_en->equalTo('2026-12-10 10:15:00'));
+        $this->assertTrue(SesionWs::where('user_id', $ana->id)->sole()->token_expira_en->equalTo(self::VENCE_RENOVADO));
     }
 
     public function test_si_reverb_no_responde_queda_anotado_para_la_proxima_vuelta(): void
     {
         $ana = User::factory()->create();
-        $this->sesiones()->registrarVencimientoToken($ana->id, Carbon::parse('2026-12-10 10:00:00'));
+        $this->sesiones()->registrarVencimientoToken($ana->id, Carbon::parse(self::VENCE));
         Carbon::setTestNow('2026-12-10 10:01:00');
 
         $this->reverb->caido = true;
