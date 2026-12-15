@@ -47,6 +47,17 @@ const PAGINAS_PUBLICAS = new Set(['/', '/login', '/registro', '/estilo']);
 const FORMATO_ACCESO = /^[\w-]+\.[\w-]+\.[\w-]+$/; // JWT: tres partes en base64url
 const FORMATO_REFRESCO = /^[\w-]{32,256}$/; // texto aleatorio sin estructura
 
+// Del usuario se guardan solo estos campos, cada uno con su forma (la misma que valida el servidor).
+// Lo demás se descarta: el usuario también llega por la dirección al volver de Google.
+const FORMATO_ID = /^[1-9]\d{0,17}$/;
+const FORMATO_NOMBRE = /^[^\p{Cc}]{1,80}$/u; // hasta 80 caracteres, sin caracteres de control
+const FORMATO_NOMBRE_USUARIO = /^[\w.]{1,30}$/;
+const FORMATO_EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}$/;
+const FORMATO_ROL = /^(USUARIO|ADMINISTRADOR)$/;
+const FORMATO_COLOR = /^(limon|rosa|menta|cielo)$/;
+const FORMATO_FOTO = /^(\/storage\/[\w./-]{1,200}|https:\/\/[\w.-]{1,100}\/[^\s"'<>]{0,500})$/;
+const FORMATO_ESTADO = /^[^\p{Cc}]{0,140}$/u;
+
 let temporizador = null;
 let renovando = null;
 
@@ -74,7 +85,8 @@ export const sesion = {
     guardar({ tokenAcceso, tokenRefresco, usuario }) {
         if (cumple(FORMATO_ACCESO, tokenAcceso)) almacenar(CLAVES.acceso, tokenAcceso);
         if (cumple(FORMATO_REFRESCO, tokenRefresco)) almacenar(CLAVES.refresco, tokenRefresco);
-        if (esUsuario(usuario)) almacenar(CLAVES.usuario, JSON.stringify(usuario));
+        const limpio = usuarioGuardable(usuario);
+        if (limpio) almacenar(CLAVES.usuario, JSON.stringify(limpio));
 
         if (tokenAcceso) programarRenovacion();
     },
@@ -110,9 +122,28 @@ function cumple(formato, valor) {
     return typeof valor === 'string' && formato.test(valor);
 }
 
-/** Un usuario como lo entrega la API: con id numérico y nombre en texto. */
-function esUsuario(usuario) {
-    return Number.isInteger(usuario?.id) && typeof usuario.nombre === 'string';
+/**
+ * Copia del usuario con solo los campos que usa la app, cada uno con su forma; el que no la cumple
+ * queda en null. Sin un id y un nombre válidos devuelve null y no se guarda nada.
+ */
+function usuarioGuardable(usuario) {
+    const id = String(usuario?.id ?? '');
+    if (!cumple(FORMATO_ID, id) || !cumple(FORMATO_NOMBRE, usuario.nombre)) return null;
+
+    return {
+        id: Number(id),
+        nombre: usuario.nombre,
+        nombreUsuario: siCumple(FORMATO_NOMBRE_USUARIO, usuario.nombreUsuario),
+        email: siCumple(FORMATO_EMAIL, usuario.email),
+        rol: siCumple(FORMATO_ROL, usuario.rol) ?? 'USUARIO',
+        colorAvatar: siCumple(FORMATO_COLOR, usuario.colorAvatar),
+        fotoUrl: siCumple(FORMATO_FOTO, usuario.fotoUrl),
+        mensajeEstado: siCumple(FORMATO_ESTADO, usuario.mensajeEstado),
+    };
+}
+
+function siCumple(formato, valor) {
+    return cumple(formato, valor) ? valor : null;
 }
 
 /** Único lugar donde se escribe en el almacenamiento; quien llama ya validó la forma del valor. */
