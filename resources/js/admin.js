@@ -66,13 +66,13 @@ function interruptor(usuario) {
 function filaUsuario(usuario) {
     const fila = document.createElement('li');
     fila.dataset.filaUsuario = usuario.id;
-    fila.className = 'flex items-center gap-3 px-2 py-3';
+    fila.className = 'flex items-center gap-3 px-2 py-2.5';
 
     const textos = document.createElement('div');
     textos.className = 'min-w-0 flex-1';
 
     const nombre = document.createElement('p');
-    nombre.className = 'flex items-center gap-2 font-medium';
+    nombre.className = 'flex items-center gap-2 text-pequeno font-medium';
     const texto = document.createElement('span');
     texto.className = 'truncate';
     texto.textContent = usuario.nombre;
@@ -81,7 +81,7 @@ function filaUsuario(usuario) {
     if (usuario.suspendidoEn) nombre.append(chipRol('Suspendida', 'bg-rosa'));
 
     const detalle = document.createElement('p');
-    detalle.className = 'truncate text-pequeno text-gris';
+    detalle.className = 'truncate text-xs text-gris';
     detalle.textContent = `@${usuario.nombreUsuario} · ${usuario.email}`;
 
     textos.append(nombre, detalle);
@@ -152,7 +152,7 @@ let consultaEventos = 0;
 
 function filaEvento(evento) {
     const fila = document.createElement('li');
-    fila.className = 'flex gap-3 py-3';
+    fila.className = 'flex gap-3 py-2.5';
 
     const punto = document.createElement('span');
     punto.className = `mt-2 size-2.5 shrink-0 rounded-full ${PUNTO[evento.nivel] ?? 'bg-borde'}`;
@@ -170,18 +170,18 @@ function filaEvento(evento) {
     tipo.textContent = evento.tipo;
 
     const hora = document.createElement('time');
-    hora.className = 'text-pequeno text-gris';
+    hora.className = 'text-xs text-gris';
     hora.dateTime = evento.creadoEn;
     hora.textContent = formatoFecha.format(new Date(evento.creadoEn));
 
     arriba.append(tipo, hora);
 
     const descripcion = document.createElement('p');
-    descripcion.className = 'break-words';
+    descripcion.className = 'break-words text-pequeno';
     descripcion.textContent = evento.descripcion ?? '';
 
     const detalle = document.createElement('p');
-    detalle.className = 'truncate text-pequeno text-gris';
+    detalle.className = 'truncate text-xs text-gris';
     detalle.textContent = [
         evento.usuario ? `@${evento.usuario.nombreUsuario} (#${evento.usuario.id})` : 'Sin usuario',
         evento.ip,
