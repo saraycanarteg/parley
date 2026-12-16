@@ -3,6 +3,7 @@
 namespace App\Repositories;
 
 use App\Contracts\CuentaRepositorio;
+use App\Enums\EstadoSesion;
 use App\Models\RefreshToken;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
@@ -10,8 +11,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class CuentaRepositorioEloquent implements CuentaRepositorio
 {
-    public function listar(?string $texto, int $porPagina, int $pagina): LengthAwarePaginator
+    public function listar(?string $texto, ?EstadoSesion $sesion, int $porPagina, int $pagina): LengthAwarePaginator
     {
+        $tokenVigente = fn (Builder $t) => $t->whereNull('revocado_en')->where('expira_en', '>', now());
+
         return User::query()
             ->when($texto !== null && $texto !== '', function (Builder $q) use ($texto) {
                 $patron = '%'.addcslashes(mb_strtolower($texto), '%_\\').'%';
@@ -21,6 +24,8 @@ class CuentaRepositorioEloquent implements CuentaRepositorio
                     ->orWhereRaw('LOWER(nombre_usuario) LIKE ?', [$patron])
                     ->orWhereRaw('LOWER(email) LIKE ?', [$patron]));
             })
+            ->when($sesion === EstadoSesion::Activa, fn (Builder $q) => $q->whereHas('refreshTokens', $tokenVigente))
+            ->when($sesion === EstadoSesion::Inactiva, fn (Builder $q) => $q->whereDoesntHave('refreshTokens', $tokenVigente))
             ->orderBy('nombre')
             ->orderBy('id')
             ->paginate($porPagina, ['*'], 'pagina', $pagina);

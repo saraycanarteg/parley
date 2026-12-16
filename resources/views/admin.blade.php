@@ -29,8 +29,9 @@
         <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 
             <x-tarjeta etiqueta="Usuarios" class="border border-borde p-5 sm:p-6">
-                <form data-buscar-usuarios role="search" novalidate class="mb-3">
+                <form data-buscar-usuarios role="search" novalidate class="mb-3 grid gap-3 sm:grid-cols-[minmax(0,1fr)_11rem]">
                     <x-campo etiqueta="Buscar por nombre, usuario o correo" name="q" type="search" maxlength="50" autocomplete="off" class="!py-2" />
+                    <x-select etiqueta="Sesión" name="sesion" placeholder="" :opciones="['' => 'Todos', 'activa' => 'Sesión activa', 'inactiva' => 'Sesión inactiva']" seleccionado="" class="!py-2" />
                 </form>
 
                 <p data-usuarios-estado class="py-4 text-center text-xs text-gris" aria-live="polite">Cargando usuarios…</p>

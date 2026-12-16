@@ -2,12 +2,13 @@
 
 namespace App\Contracts;
 
+use App\Enums\EstadoSesion;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 interface CuentaRepositorio
 {
-    public function listar(?string $texto, int $porPagina, int $pagina): LengthAwarePaginator;
+    public function listar(?string $texto, ?EstadoSesion $sesion, int $porPagina, int $pagina): LengthAwarePaginator;
 
     public function buscarPorId(int $id): ?User;
 

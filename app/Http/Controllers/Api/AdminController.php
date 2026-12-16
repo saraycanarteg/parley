@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Contracts\AdministracionCuentas;
 use App\Contracts\ConsultaBitacora;
+use App\Enums\EstadoSesion;
 use App\Enums\NivelEvento;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
@@ -21,15 +22,24 @@ class AdminController extends Controller
     public function usuarios(Request $request): JsonResponse
     {
         $datos = $request->validate(
-            ['q' => ['nullable', 'string', 'max:50'], 'pagina' => ['nullable', 'integer', 'min:1']],
+            [
+                'q' => ['nullable', 'string', 'max:50'],
+                'sesion' => ['nullable', Rule::enum(EstadoSesion::class)],
+                'pagina' => ['nullable', 'integer', 'min:1'],
+            ],
             [
                 'q.max' => 'Usa como máximo 50 caracteres.',
+                'sesion.enum' => 'sesion debe ser activa o inactiva.',
                 'pagina.integer' => 'pagina debe ser un número entero.',
                 'pagina.min' => 'pagina debe ser 1 o mayor.',
             ],
         );
 
-        return response()->json($this->cuentas->listar($datos['q'] ?? null, (int) ($datos['pagina'] ?? 1)));
+        return response()->json($this->cuentas->listar(
+            $datos['q'] ?? null,
+            EstadoSesion::tryFrom($datos['sesion'] ?? ''),
+            (int) ($datos['pagina'] ?? 1),
+        ));
     }
 
     public function eventos(Request $request, ConsultaBitacora $bitacora): JsonResponse

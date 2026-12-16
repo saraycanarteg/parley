@@ -6,6 +6,7 @@ use App\Contracts\AdministracionCuentas;
 use App\Contracts\CerradorConexiones;
 use App\Contracts\CuentaRepositorio;
 use App\Contracts\RegistroEventos;
+use App\Enums\EstadoSesion;
 use App\Events\CuentaSuspendida;
 use App\Exceptions\Administracion\SuspenderAdministrador;
 use App\Exceptions\Administracion\SuspenderseASiMismo;
@@ -26,9 +27,9 @@ class AdministracionService implements AdministracionCuentas
         private readonly ConnectionInterface $db,
     ) {}
 
-    public function listar(?string $texto, int $pagina): array
+    public function listar(?string $texto, ?EstadoSesion $sesion, int $pagina): array
     {
-        $paginas = $this->cuentas->listar($texto, self::POR_PAGINA, $pagina);
+        $paginas = $this->cuentas->listar($texto, $sesion, self::POR_PAGINA, $pagina);
 
         return [
             'usuarios' => collect($paginas->items())->map(fn (User $u) => $this->formato($u))->all(),

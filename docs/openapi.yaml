@@ -802,6 +802,13 @@ paths:
           in: query
           description: Filtra por nombre, nombre de usuario o correo (sin distinguir mayúsculas).
           schema: { type: string, maxLength: 50 }
+        - name: sesion
+          in: query
+          description: |
+            Sin este parámetro trae a todos. `activa`, los que tienen al menos un token de refresco
+            vigente (sin revocar y sin vencer). `inactiva`, los que no tienen ninguno: cerraron sesión,
+            se les venció el token o nunca entraron.
+          schema: { type: string, enum: [activa, inactiva] }
         - $ref: '#/components/parameters/Pagina'
       responses:
         '200':

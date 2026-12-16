@@ -26,6 +26,15 @@ class PaginaAdminTest extends TestCase
             ->assertSee('data-mas-eventos', false);
     }
 
+    public function test_trae_el_filtro_de_sesion_con_todos_por_defecto(): void
+    {
+        $this->get('/admin')
+            ->assertSee('<label for="sesion"', false)
+            ->assertSee('<option value="" selected>Todos</option>', false)
+            ->assertSee('<option value="activa" >Sesión activa</option>', false)
+            ->assertSee('<option value="inactiva" >Sesión inactiva</option>', false);
+    }
+
     public function test_trae_el_interruptor_de_la_guia_para_cada_usuario(): void
     {
         $this->get('/admin')

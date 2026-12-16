@@ -204,6 +204,37 @@ class SuspensionCuentasTest extends TestCase
         $this->como($this->admin)->getJson('/api/admin/usuarios?q=%25')->assertJson(['total' => 0]);
     }
 
+    public function test_filtra_por_sesion_activa_o_inactiva(): void
+    {
+        $danny = User::factory()->create(['nombre' => 'Danny']);
+        $jean = User::factory()->create(['nombre' => 'Jeancarlo']);
+        $nueva = User::factory()->create(['nombre' => 'Nueva']);
+
+        $token = fn (User $u, array $datos) => RefreshToken::create([
+            'user_id' => $u->id,
+            'token_hash' => Str::random(64),
+            'expira_en' => now()->addDays(7),
+            ...$datos,
+        ]);
+
+        $token($this->admin, []);
+        $token($this->dome, []);
+        $token($this->dome, ['revocado_en' => now()]);
+        $token($danny, ['revocado_en' => now()]);
+        $token($jean, ['expira_en' => now()->subMinute()]);
+
+        $ids = fn (string $consulta) => collect($this->como($this->admin)->getJson("/api/admin/usuarios{$consulta}")->assertOk()->json('usuarios'))->pluck('id')->sort()->values()->all();
+
+        $this->assertSame(collect([$this->admin->id, $this->dome->id])->sort()->values()->all(), $ids('?sesion=activa'));
+        $this->assertSame(collect([$danny->id, $jean->id, $nueva->id])->sort()->values()->all(), $ids('?sesion=inactiva'));
+        $this->assertCount(5, $ids(''));
+        $this->assertSame([$this->dome->id], $ids('?sesion=activa&q=dom'));
+
+        $this->como($this->admin)->getJson('/api/admin/usuarios?sesion=otra')
+            ->assertUnprocessable()
+            ->assertJsonPath('errores.sesion.0', 'sesion debe ser activa o inactiva.');
+    }
+
     public function test_un_usuario_comun_no_ve_la_lista(): void
     {
         $this->como($this->dome)->getJson('/api/admin/usuarios')->assertForbidden();

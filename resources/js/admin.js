@@ -80,11 +80,14 @@ function filaUsuario(usuario) {
 async function cargarUsuarios() {
     const estado = pantalla.querySelector('[data-usuarios-estado]');
     const lista = pantalla.querySelector('[data-usuarios]');
-    const texto = pantalla.querySelector('[data-buscar-usuarios] [name="q"]').value.trim();
+    const buscador = pantalla.querySelector('[data-buscar-usuarios]');
+    const texto = buscador.elements.q.value.trim();
+    const sesionFiltro = buscador.elements.sesion.value;
     const actual = ++consultaUsuarios;
 
     const consulta = new URLSearchParams({ pagina: paginaUsuarios });
     if (texto) consulta.set('q', texto);
+    if (sesionFiltro) consulta.set('sesion', sesionFiltro);
 
     try {
         const datos = await api.get(`/admin/usuarios?${consulta}`);
@@ -93,7 +96,7 @@ async function cargarUsuarios() {
         ultimaPaginaUsuarios = datos.ultimaPagina;
         lista.replaceChildren(...datos.usuarios.map(filaUsuario));
         estado.hidden = datos.usuarios.length > 0;
-        estado.textContent = 'No hay usuarios con ese texto.';
+        estado.textContent = texto || sesionFiltro ? 'No hay usuarios con esos filtros.' : 'No hay usuarios.';
 
         const paginas = pantalla.querySelector('[data-usuarios-paginas]');
         paginas.hidden = datos.ultimaPagina <= 1;
@@ -232,7 +235,15 @@ if (pantalla && api.sesion.exigir()) {
         let espera = null;
         const buscador = pantalla.querySelector('[data-buscar-usuarios]');
 
-        buscador.addEventListener('input', () => {
+        buscador.addEventListener('change', (evento) => {
+            if (evento.target.name !== 'sesion') return;
+            clearTimeout(espera);
+            paginaUsuarios = 1;
+            void cargarUsuarios();
+        });
+
+        buscador.addEventListener('input', (evento) => {
+            if (evento.target.name !== 'q') return;
             clearTimeout(espera);
             espera = setTimeout(() => {
                 paginaUsuarios = 1;
