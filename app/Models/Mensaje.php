@@ -11,7 +11,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 #[Fillable(['conversacion_id', 'emisor_id', 'seq', 'client_message_id', 'contenido'])]
 class Mensaje extends Model
 {
-    // Los mensajes no se editan: solo tienen created_at, con milisegundos
     public const UPDATED_AT = null;
 
     protected $dateFormat = 'Y-m-d H:i:s.v';
@@ -24,12 +23,6 @@ class Mensaje extends Model
         ];
     }
 
-    /**
-     * Forma en que el cliente recibe un mensaje: en el ACK, en mensaje.nuevo, en el historial
-     * y en la sincronización.
-     *
-     * @return array{id: int, conversacionId: int, seq: int, emisorId: int, clientMessageId: string, contenido: string, creadoEn: string}
-     */
     public function paraCliente(): array
     {
         return [
@@ -43,13 +36,11 @@ class Mensaje extends Model
         ];
     }
 
-    /** @return BelongsTo<Conversacion, $this> */
     public function conversacion(): BelongsTo
     {
         return $this->belongsTo(Conversacion::class);
     }
 
-    /** @return BelongsTo<User, $this> */
     public function emisor(): BelongsTo
     {
         return $this->belongsTo(User::class, 'emisor_id');

@@ -43,7 +43,6 @@ class BandejaTest extends TestCase
 
     private function bandeja(User $usuario)
     {
-        // El guard recuerda al usuario de la petición anterior: se olvida para cambiar de usuario
         $this->app['auth']->forgetGuards();
 
         return $this->withToken($this->app->make(EmisorTokens::class)->emitirAcceso($usuario))->getJson('/api/conversaciones');
@@ -69,7 +68,6 @@ class BandejaTest extends TestCase
             ->assertJsonPath('conversaciones.0.ultimoMensaje.emisorNombre', 'Beto')
             ->assertJsonPath('conversaciones.0.ultimoMensaje.seq', 2);
 
-        // Para quien envió, el chat está al día y se llama como la otra persona
         $this->bandeja($this->beto)
             ->assertJsonPath('conversaciones.0.nombre', 'Ana')
             ->assertJsonPath('conversaciones.0.noLeidos', 0);
@@ -82,7 +80,6 @@ class BandejaTest extends TestCase
         $grupo = Conversacion::factory()->grupo($this->ana, $this->beto, $this->carla)->create(['nombre' => 'Equipo']);
         $this->enviar($this->beto, $viejo, 'Antes');
 
-        // Sin mensajes cuenta desde que se creó: queda entre los otros dos
         $this->travel(1)->hours();
         $sinMensajes = Conversacion::factory()->individual($this->ana, $this->carla)->create();
 

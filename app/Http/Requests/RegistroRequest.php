@@ -11,7 +11,6 @@ class RegistroRequest extends FormRequest
         return true;
     }
 
-    /** El correo y el nombre de usuario se guardan en minúsculas. */
     protected function prepareForValidation(): void
     {
         foreach (['nombreUsuario', 'email'] as $campo) {
@@ -21,19 +20,16 @@ class RegistroRequest extends FormRequest
         }
     }
 
-    /** @return array<string, array<int, string>> */
     public function rules(): array
     {
         return [
             'nombre' => ['required', 'string', 'max:80'],
             'nombreUsuario' => ['required', 'string', 'min:3', 'max:30', 'regex:/^[a-z0-9_.]+$/'],
             'email' => ['required', 'string', 'email', 'max:255'],
-            // Mínimo 8, una mayúscula y un número. bcrypt solo usa los primeros 72 bytes.
             'password' => ['required', 'string', 'min:8', 'max:72', 'regex:/\p{Lu}/u', 'regex:/\d/'],
         ];
     }
 
-    /** @return array<string, string> */
     public function messages(): array
     {
         return [

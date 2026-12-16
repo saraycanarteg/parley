@@ -123,7 +123,6 @@ class JwtServiceTest extends TestCase
 
     public function test_solo_acepta_hs256_aunque_el_otro_algoritmo_use_el_mismo_secreto(): void
     {
-        // HS512 exige una clave de 64 bytes o más para poder firmar
         $secreto = str_repeat('s', 64);
         $datos = ['sub' => '42', 'rol' => 'USUARIO', 'exp' => now()->addHour()->getTimestamp()];
         $servicio = new JwtService($secreto);

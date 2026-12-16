@@ -1,9 +1,3 @@
-{{--
-| Pantalla principal (Saray): lista de chats a la izquierda y el chat abierto a la derecha.
-| Desde 1024 px la barra lateral mide 360 px; debajo de 768 px se ve una vista a la vez
-| (data-vista="lista" o "chat") con un botón para volver.
-| Todo el contenido lo dibuja resources/js/chat.js con la API; aquí solo va la estructura.
---}}
 @extends('layouts.app')
 
 @section('titulo', 'Chats')
@@ -12,7 +6,6 @@
 @section('contenido')
 <div id="pantalla-chats" data-vista="lista" class="group/chats flex h-dvh w-full min-w-0 overflow-hidden bg-papel">
 
-    {{-- Barra lateral --}}
     <aside data-zona-lista class="flex min-h-0 w-full flex-col border-r border-borde bg-papel group-data-[vista=chat]/chats:hidden md:w-[320px] md:shrink-0 md:group-data-[vista=chat]/chats:flex lg:w-[340px]" aria-label="Conversaciones">
         <header class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-borde px-5">
             <a href="{{ route('chats') }}" class="flex items-center gap-3" aria-label="Parley, chats">
@@ -31,7 +24,6 @@
             </nav>
         </header>
 
-        {{-- Búsqueda de mensajes: mientras hay texto, los resultados reemplazan a la lista --}}
         <form data-buscador role="search" class="px-5 pt-3 pb-1" novalidate>
             <label for="buscar-mensajes" class="sr-only">Buscar en tus mensajes</label>
             <div class="flex items-center gap-2 rounded-full border border-borde bg-papel px-4 text-gris transition focus-within:border-cielo focus-within:ring-2 focus-within:ring-cielo/30">
@@ -42,7 +34,6 @@
 
         <div data-solo-lista class="flex items-center justify-between px-5 pt-3 pb-2">
             <h2 class="etiqueta text-gris">Conversaciones</h2>
-            {{-- Danny: modal de nuevo chat y nuevo grupo --}}
             <x-boton-icono icono="mas" etiqueta="Nueva conversación" variante="limon" tamano="sm" :redondo="true" data-abrir-modal="nueva-conversacion" />
         </div>
 
@@ -60,10 +51,8 @@
         </div>
     </aside>
 
-    {{-- Chat abierto --}}
     <section data-zona-chat class="hidden min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-papel group-data-[vista=chat]/chats:flex md:flex" aria-label="Chat">
 
-        {{-- Sin chat abierto --}}
         <div data-chat-vacio class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
             <x-mascota color="limon" fondo="cielo" class="w-44" />
             <p class="text-subtitulo">Elige una conversación</p>
@@ -81,7 +70,6 @@
                 </div>
             </header>
 
-            {{-- Mensajes: los lectores de pantalla anuncian los que llegan --}}
             <div data-chat-desplazable class="min-h-0 flex-1 overflow-y-auto bg-crema px-3 py-4 sm:px-8 lg:px-10">
                 <div data-anteriores class="mb-3 flex justify-center" hidden>
                     <x-boton variante="secundario" :flecha="false">Cargar mensajes anteriores</x-boton>
@@ -89,7 +77,6 @@
                 <ol data-mensajes aria-live="polite" aria-relevant="additions" class="flex flex-col gap-1.5"></ol>
             </div>
 
-            {{-- Compositor: Enter envía y Shift+Enter hace un salto de línea --}}
             <form data-compositor class="border-t border-borde p-3 sm:px-5" novalidate>
                 <div class="flex items-end gap-2 rounded-[1.75rem] border border-borde bg-papel py-1.5 pr-1.5 pl-5 focus-within:border-tinta">
                     <label for="mensaje" class="sr-only">Escribe un mensaje</label>
@@ -112,12 +99,10 @@
     </section>
 </div>
 
-{{-- Danny: nuevo chat y nuevo grupo --}}
 @include('conversaciones.nueva')
 @include('conversaciones.info-grupo')
 @include('admin.enlace')
 
-{{-- Plantilla de los ticks: chat.js la copia en cada mensaje propio y ticks.js la repinta --}}
 <template id="plantilla-ticks">
     <x-ticks conversacion-id="0" seq="0" />
 </template>

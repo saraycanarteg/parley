@@ -11,7 +11,6 @@ class EstadoController extends Controller
 {
     public function __construct(private readonly MarcadorEstados $estados) {}
 
-    /** POST /api/conversaciones/{id}/entregado: los mensajes hasta hastaSeq llegaron a este dispositivo. */
     public function entregado(Request $request, int $conversacion): JsonResponse
     {
         return response()->json(
@@ -19,7 +18,6 @@ class EstadoController extends Controller
         );
     }
 
-    /** POST /api/conversaciones/{id}/leido: el usuario vio los mensajes hasta hastaSeq. */
     public function leido(Request $request, int $conversacion): JsonResponse
     {
         return response()->json(

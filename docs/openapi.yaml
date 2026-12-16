@@ -448,8 +448,6 @@ paths:
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Validacion' }
 
-  # ---- Saray: mensajes, historial y búsqueda ------------------------------------------------
-
   /conversaciones:
     get:
       tags: [Mensajes]
@@ -643,8 +641,6 @@ paths:
                     items: { $ref: '#/components/schemas/ResultadoBusqueda' }
         '401': { $ref: '#/components/responses/NoAutenticado' }
         '422': { $ref: '#/components/responses/Validacion' }
-
-  # ---- Danny: conversaciones, grupos y administración ----------------------------------------
 
   /conversaciones/{conversacion}:
     get:

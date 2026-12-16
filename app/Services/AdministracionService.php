@@ -15,14 +15,6 @@ use App\Models\User;
 use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Database\ConnectionInterface;
 
-/**
- * Suspensión y reactivación de cuentas (RF-03, control de acceso y usuarios en red).
- *
- * Suspender corta el acceso por las tres vías:
- * 1. La API: el guard jwt ya rechaza a una cuenta suspendida aunque su token siga vigente.
- * 2. La renovación: se revocan sus tokens de refresco, así no consigue tokens nuevos.
- * 3. El WebSocket: se avisa con cuenta.suspendida y se cierran sus conexiones en Reverb.
- */
 class AdministracionService implements AdministracionCuentas
 {
     public const POR_PAGINA = 20;
@@ -60,7 +52,7 @@ class AdministracionService implements AdministracionCuentas
         }
 
         if ($usuario->estaSuspendido()) {
-            return $this->formato($usuario); // ya estaba: no se repite el aviso ni la bitácora
+            return $this->formato($usuario);
         }
 
         $revocados = $this->db->transaction(function () use ($usuario) {
@@ -74,7 +66,6 @@ class AdministracionService implements AdministracionCuentas
             'tokensRevocados' => $revocados,
         ]);
 
-        // Primero el aviso (llega por el WebSocket que todavía está abierto) y después el cierre
         $this->avisar($usuario->id);
         $this->cerrarConexiones($usuario->id);
 
@@ -104,10 +95,6 @@ class AdministracionService implements AdministracionCuentas
         }
     }
 
-    /**
-     * Si Reverb no responde, la cuenta igual quedó suspendida: el guard rechaza su token y el
-     * WebSocket se cae al vencer el JWT (RNF-04). Queda en la bitácora para revisarlo.
-     */
     private function cerrarConexiones(int $usuarioId): void
     {
         try {
@@ -119,7 +106,6 @@ class AdministracionService implements AdministracionCuentas
         }
     }
 
-    /** @return array<string, mixed> */
     private function formato(User $usuario): array
     {
         return [

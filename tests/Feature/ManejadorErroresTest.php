@@ -18,14 +18,12 @@ use Tests\TestCase;
 
 class ManejadorErroresTest extends TestCase
 {
-    // Los 403 quedan en la bitácora (RegistrarAccesoDenegado): cada prueba deja la base como estaba
     use RefreshDatabase;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Rutas de prueba que fallan a propósito, bajo /api como las de verdad
         Route::middleware('api')->prefix('api/prueba-errores')->group(function () {
             Route::get('/negocio', fn () => throw new ApiException('Solo los grupos tienen participantes.', 'NO_ES_GRUPO', 422));
             Route::get('/propia', fn () => throw new NoEsParticipante);
@@ -74,7 +72,7 @@ class ManejadorErroresTest extends TestCase
         config(['app.debug' => true]);
         Log::shouldReceive('channel')->with('parley')->andReturnSelf();
         Log::shouldReceive('error')->once()->withArgs(fn (string $texto) => str_contains($texto, 'tabla secreta'));
-        Log::shouldReceive('error')->zeroOrMoreTimes(); // el log por defecto de Laravel
+        Log::shouldReceive('error')->zeroOrMoreTimes();
 
         $respuesta = $this->getJson('/api/prueba-errores/inesperado')
             ->assertStatus(500)
@@ -87,7 +85,6 @@ class ManejadorErroresTest extends TestCase
 
     public function test_el_503_de_la_base_caida_tambien_queda_en_el_log_parley(): void
     {
-        // Laravel no reporta las HttpException: el manejador lo registra al armar la respuesta
         Log::shouldReceive('channel')->with('parley')->andReturnSelf();
         Log::shouldReceive('error')->once()->withArgs(fn (string $texto) => str_starts_with($texto, 'BASE_DE_DATOS_NO_DISPONIBLE: '));
 
@@ -155,7 +152,6 @@ class ManejadorErroresTest extends TestCase
 
     public function test_el_manejador_no_toca_una_respuesta_ya_armada(): void
     {
-        // Laravel la devuelve antes de llegar al manejador; si llegara, se deja pasar igual
         $excepcion = new HttpResponseException(response()->json(['propia' => true], 418));
 
         $this->assertNull($this->app->make(ManejadorErrores::class)->responder($excepcion));

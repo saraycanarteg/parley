@@ -19,7 +19,6 @@ class PresenciaServiceTest extends TestCase
         Carbon::setTestNow();
     }
 
-    /** @param  list<int>  $conectadosEnReverb */
     private function fuente(array $conectadosEnReverb): FuentePresencia
     {
         $fuente = Mockery::mock(FuentePresencia::class);

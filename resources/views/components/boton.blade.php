@@ -1,10 +1,3 @@
-{{--
-| Botón píldora de la guía.
-| <x-boton>Guardar</x-boton>                                   primario: tinta con círculo limón
-| <x-boton variante="secundario" href="/chats">Ver</x-boton>    borde tinta; con href es un <a>
-| <x-boton variante="enlace" href="#">Ver todo</x-boton>        texto subrayado con flecha
-| <x-boton type="submit" :flecha="false">Entrar</x-boton>
---}}
 @props(['variante' => 'primario', 'href' => null, 'type' => 'button', 'flecha' => true, 'icono' => 'flecha-derecha'])
 
 @php

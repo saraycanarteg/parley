@@ -28,7 +28,6 @@ class PerfilTest extends TestCase
 
     private const CARPETA_FOTOS = 'fotos/';
 
-    /** Imágenes mínimas de verdad (la imagen de Docker no trae GD para fabricarlas). */
     private const IMAGENES = [
         'png' => 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
         'gif' => 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7',
@@ -50,13 +49,11 @@ class PerfilTest extends TestCase
 
     private function como(User $usuario)
     {
-        // El guard recuerda al usuario de la petición anterior; cada petición debe empezar de cero
         $this->app['auth']->forgetGuards();
 
         return $this->withToken($this->app->make(EmisorTokens::class)->emitirAcceso($usuario));
     }
 
-    /** Un archivo de verdad en disco, como llega de un navegador. El tipo sale de su contenido, no del nombre. */
     private function archivo(string $contenido, string $nombre): UploadedFile
     {
         $ruta = tempnam(sys_get_temp_dir(), 'parley');
@@ -65,7 +62,6 @@ class PerfilTest extends TestCase
         return new UploadedFile($ruta, $nombre, null, null, true);
     }
 
-    /** Una imagen válida del formato de la extensión, rellena hasta pesar $kb si hace falta. */
     private function imagen(string $nombre = 'foto.png', int $kb = 0): UploadedFile
     {
         $contenido = base64_decode(self::IMAGENES[pathinfo($nombre, PATHINFO_EXTENSION)]);
@@ -77,8 +73,6 @@ class PerfilTest extends TestCase
     {
         return $this->como($usuario)->post(self::RUTA_FOTO, ['foto' => $foto], ['Accept' => 'application/json']);
     }
-
-    // ---- Ver ----
 
     public function test_muestra_el_perfil_de_quien_pregunta(): void
     {
@@ -104,8 +98,6 @@ class PerfilTest extends TestCase
         $this->putJson(self::RUTA_PERFIL, ['nombre' => 'X'])->assertUnauthorized();
         $this->postJson(self::RUTA_FOTO)->assertUnauthorized();
     }
-
-    // ---- Editar ----
 
     public function test_cambia_el_nombre_el_mensaje_y_el_color(): void
     {
@@ -209,8 +201,6 @@ class PerfilTest extends TestCase
         ])->assertOk();
     }
 
-    // ---- Foto ----
-
     public function test_sube_la_foto_y_guarda_su_direccion(): void
     {
         $usuario = $this->usuario();
@@ -304,10 +294,8 @@ class PerfilTest extends TestCase
         foreach ([
             $this->archivo('%PDF-1.4 apuntes', 'apuntes.pdf'),
             $this->archivo("MZ\x90\x00 programa", 'virus.exe'),
-            // Dice ser .jpg pero por dentro es texto
             $this->archivo('esto no es una imagen', 'falsa.jpg'),
             $this->archivo('<?php echo "hola";', 'foto.png'),
-            // El SVG puede llevar scripts: no se acepta
             $this->archivo('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>', 'dibujo.svg'),
         ] as $archivo) {
             $this->subir($this->usuario(['email' => Str::random(6).'@parley.test', 'nombre_usuario' => 'u'.Str::random(8)]), $archivo)

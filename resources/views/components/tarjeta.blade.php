@@ -1,8 +1,3 @@
-{{--
-| Tarjeta de la guía: radio 24, sin sombra, relleno 24.
-| <x-tarjeta etiqueta="Conversaciones" enlace="/chats" texto-enlace="Ver todas"> ... </x-tarjeta>
-| <x-tarjeta color="limon"> ... </x-tarjeta>
---}}
 @props(['etiqueta' => null, 'enlace' => null, 'textoEnlace' => 'Ver todo', 'color' => 'papel'])
 
 @php

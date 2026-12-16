@@ -1,11 +1,3 @@
-{{--
-| Ticks de un mensaje propio (Jeancarlo). Además del color cambian de forma (accesibilidad):
-|   enviado   ✓   gris
-|   entregado ✓✓  gris
-|   leido     ✓✓  sobre una píldora menta
-| <x-ticks :conversacion-id="$c->id" :seq="$m->seq" estado="enviado" />
-| ticks.js los cambia en vivo con los avisos mensaje.estado.
---}}
 @props(['conversacionId', 'seq', 'estado' => 'enviado'])
 
 @php

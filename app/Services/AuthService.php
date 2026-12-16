@@ -42,7 +42,6 @@ class AuthService implements Autenticador
         }
 
         try {
-            // El modelo cifra la contraseña con bcrypt (cast "hashed")
             return $this->usuarios->crear([
                 'nombre' => $nombre,
                 'nombre_usuario' => $nombreUsuario,
@@ -50,7 +49,6 @@ class AuthService implements Autenticador
                 'password' => $password,
             ]);
         } catch (UniqueConstraintViolationException) {
-            // Otra petición registró lo mismo entre la consulta y el insert: decide la base
             throw new CuentaDuplicada('El correo o el nombre de usuario ya están registrados.');
         }
     }
@@ -59,7 +57,6 @@ class AuthService implements Autenticador
     {
         $identificador = $estrategia->identificador($credenciales);
 
-        // Bloqueado: ni siquiera se mira la contraseña
         if ($identificador !== null && ($hasta = $this->limitador->bloqueadoHasta($identificador)) !== null) {
             throw new CuentaBloqueada($hasta);
         }
@@ -72,7 +69,6 @@ class AuthService implements Autenticador
             throw $error;
         }
 
-        // Se revisa después de autenticar: solo quien tiene las credenciales se entera
         if ($usuario->estaSuspendido()) {
             $this->bitacora->loginFallido($identificador, 'cuenta_suspendida', $ip, $usuario);
 
@@ -84,7 +80,6 @@ class AuthService implements Autenticador
         }
         $this->bitacora->loginExitoso($usuario, $estrategia->metodo(), $ip);
 
-        // El token de refresco es aleatorio (no es un JWT) y se guarda solo su hash
         $refresco = Str::random(64);
         $this->refrescos->guardar($usuario, hash('sha256', $refresco), $this->vencimientoRefresco(), $ip, $userAgent);
 
@@ -102,18 +97,15 @@ class AuthService implements Autenticador
 
         $usuario = $this->usuarios->buscarPorId($actual->user_id) ?? throw new SesionVencida;
 
-        // Una cuenta suspendida no renueva, y su token de refresco deja de servir
         if ($usuario->estaSuspendido()) {
             $this->refrescos->revocar($hash);
 
             throw new CuentaSuspendida;
         }
 
-        // El token cambia en cada uso: el anterior queda revocado
         $nuevo = Str::random(64);
         $rotado = $this->refrescos->rotar($hash, hash('sha256', $nuevo), $this->vencimientoRefresco(), $ip, $userAgent);
 
-        // Otro pedido con el mismo token llegó primero
         if ($rotado === null) {
             throw new SesionVencida;
         }
@@ -123,11 +115,9 @@ class AuthService implements Autenticador
 
     public function cerrarSesion(string $tokenRefresco): void
     {
-        // Si el token no existe o ya estaba revocado, la sesión igual queda cerrada
         $this->refrescos->revocar(hash('sha256', $tokenRefresco));
     }
 
-    /** Cuenta el fallo y, si es el que completa el límite, responde con el bloqueo en lugar del 401. */
     private function anotarFallo(?string $identificador, ?string $ip): void
     {
         $this->bitacora->loginFallido($identificador, 'credenciales', $ip);
@@ -150,7 +140,6 @@ class AuthService implements Autenticador
         return now()->addDays($this->diasRefresco);
     }
 
-    /** @return array{usuario: User, tokenAcceso: string, tokenRefresco: string, expiraEn: int} */
     private function sesion(User $usuario, string $tokenRefresco): array
     {
         return [

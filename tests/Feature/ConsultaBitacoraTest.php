@@ -44,7 +44,6 @@ class ConsultaBitacoraTest extends TestCase
             'datos' => ['de' => 'prueba'],
         ]);
 
-        // created_at lo pone la base; aquí se fija para probar los filtros de fecha
         $evento->forceFill(['created_at' => Carbon::parse($cuando, 'UTC')])->save();
     }
 
@@ -85,7 +84,6 @@ class ConsultaBitacoraTest extends TestCase
         $this->assertSame(['login.fallido', 'login.exitoso'], $this->tipos($this->consultar('tipo=login')));
         $this->assertSame(['login.fallido'], $this->tipos($this->consultar('tipo=login&nivel=ADVERTENCIA')));
 
-        // Los comodines de LIKE se toman como texto
         $this->assertSame([], $this->tipos($this->consultar('tipo=%25')));
     }
 
@@ -117,7 +115,6 @@ class ConsultaBitacoraTest extends TestCase
     {
         $this->consultar('', $this->dome)->assertForbidden()->assertJson(['codigo' => 'ROL_INSUFICIENTE']);
 
-        // El intento queda en la misma bitácora
         $this->assertSame(1, EventoSistema::where('tipo', 'acceso.denegado')->where('datos->ruta', '/api/admin/eventos')->count());
     }
 }

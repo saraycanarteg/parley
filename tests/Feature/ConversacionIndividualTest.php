@@ -75,7 +75,6 @@ class ConversacionIndividualTest extends TestCase
 
     public function test_si_dos_lo_crean_a_la_vez_queda_uno_solo(): void
     {
-        // La primera petición no lo ve (todavía no existe) y al crear choca con el que ganó la carrera
         $ganador = Conversacion::factory()->individual($this->beto, $this->ana)->create();
 
         $this->app->bind(ConversacionRepositorio::class, fn () => new class($ganador) extends ConversacionRepositorioEloquent

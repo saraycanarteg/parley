@@ -6,7 +6,6 @@ use Illuminate\Foundation\Http\FormRequest;
 
 class CrearGrupoRequest extends FormRequest
 {
-    // Un grupo tiene hasta 100 miembros: el creador y 99 personas más
     public const MAXIMO_MIEMBROS = 100;
 
     public function authorize(): bool
@@ -14,7 +13,6 @@ class CrearGrupoRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
@@ -24,7 +22,6 @@ class CrearGrupoRequest extends FormRequest
         ];
     }
 
-    /** @return array<string, string> */
     public function messages(): array
     {
         return [

@@ -9,11 +9,9 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Bitácora consultable por el administrador (RF-09)
         Schema::create('eventos_sistema', function (Blueprint $table) {
             $table->id();
             $table->string('nivel', 12)->default('INFO');
-            // Por ejemplo: login.exitoso, login.fallido, ws.conectado, acceso.denegado
             $table->string('tipo', 60);
             $table->string('descripcion')->nullable();
             $table->foreignId('user_id')->nullable()->constrained()->nullOnDelete();

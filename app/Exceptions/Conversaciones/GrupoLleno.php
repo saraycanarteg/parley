@@ -5,7 +5,6 @@ namespace App\Exceptions\Conversaciones;
 use App\Exceptions\ApiException;
 use App\Http\Requests\CrearGrupoRequest;
 
-/** 422: con las personas nuevas el grupo pasaría de 100 miembros. */
 class GrupoLleno extends ApiException
 {
     public function __construct(int $libres)

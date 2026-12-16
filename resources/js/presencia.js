@@ -1,22 +1,13 @@
-// Presencia en la interfaz (Jeancarlo): punto menta del avatar y "últ. vez hace 5 min".
-//
-// Busca en la página los elementos con data-presencia-de="{id}" (avatar) y
-// data-ultima-conexion-de="{id}" (texto), pide su estado inicial a GET /api/presencia
-// y los mantiene al día con los avisos de realtime.js. También vigila los elementos
-// que el JavaScript agrega después (por ejemplo, la lista de chats), así que nadie
-// tiene que llamar a nada: basta con poner los atributos.
-
 import { api, sesion } from './api';
 import { realtime } from './realtime';
 
 const MAXIMO_POR_CONSULTA = 100;
 const UN_MINUTO = 60 * 1000;
 
-const estados = new Map(); // usuarioId -> { enLinea, ultimaConexion }
+const estados = new Map();
 const porConsultar = new Set();
 let consultaProgramada = null;
 
-/** Texto para mostrar junto al nombre. Mismas reglas que <x-ultima-conexion>. */
 export function textoUltimaConexion(enLinea, ultimaConexion, ahora = Date.now()) {
     if (enLinea) {
         return 'en línea';
@@ -94,11 +85,9 @@ async function consultarPendientes() {
         const lista = await api.get(`/presencia?ids=${ids.join(',')}`);
 
         lista.forEach(({ usuarioId, enLinea, ultimaConexion }) => {
-            // Si el canal de presencia ya dijo algo, es más reciente que la base
             actualizar(usuarioId, { enLinea: enLinea || realtime.estaEnLinea(usuarioId), ultimaConexion });
         });
     } catch {
-        // Sin presencia no se rompe nada: los avatares quedan como vinieron
     }
 
     if (porConsultar.size > 0) {
@@ -121,7 +110,6 @@ function idsEn(raiz) {
     return ids;
 }
 
-/** Completa la presencia de los avatares dentro de `raiz`. */
 export function hidratar(raiz = document.body) {
     if (!sesion.token()) {
         return;
@@ -136,7 +124,6 @@ export function hidratar(raiz = document.body) {
     });
 
     if (porConsultar.size > 0 && !consultaProgramada) {
-        // Se juntan los ids de varios elementos agregados seguidos en una sola consulta
         consultaProgramada = setTimeout(consultarPendientes, 50);
     }
 }
@@ -153,7 +140,6 @@ realtime.on('presencia.desconectado', ({ usuarioId, ultimaConexion }) => {
     actualizar(usuarioId, { enLinea: false, ultimaConexion });
 });
 
-// "hace 5 min" pasa a "hace 6 min" sin recargar
 setInterval(() => {
     document.querySelectorAll('[data-ultima-conexion-de]').forEach((texto) => {
         const estado = estados.get(Number(texto.dataset.ultimaConexionDe));

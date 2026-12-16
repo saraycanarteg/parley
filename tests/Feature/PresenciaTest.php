@@ -25,7 +25,6 @@ class PresenciaTest extends TestCase
         parent::tearDown();
     }
 
-    /** Reemplaza a Reverb: devuelve quién "está" en el canal de presencia. */
     private function reverbConectados(User ...$usuarios): void
     {
         $ids = array_map(fn (User $u) => $u->id, $usuarios);

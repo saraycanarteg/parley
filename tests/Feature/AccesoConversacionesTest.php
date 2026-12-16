@@ -34,8 +34,6 @@ class AccesoConversacionesTest extends TestCase
         parent::setUp();
         config(['jwt.secret' => Str::random(64)]);
 
-        // Igual que AutorizacionCanalesTest: el broadcaster "null" no revisa nada, así que se usa
-        // reverb para que la autorización y la firma se hagan de verdad (sin conectarse a Reverb).
         config([
             'broadcasting.default' => 'reverb',
             'broadcasting.connections.reverb.key' => 'clave-prueba',
@@ -74,8 +72,6 @@ class AccesoConversacionesTest extends TestCase
         $conversacion->participantes()->where('user_id', $usuario->id)->update(['salio_en' => now()]);
     }
 
-    // ---- Política -------------------------------------------------------------------------------
-
     public function test_solo_los_participantes_activos_ven_la_conversacion(): void
     {
         $this->assertTrue(Gate::forUser($this->ana)->allows('ver', $this->chat));
@@ -93,14 +89,11 @@ class AccesoConversacionesTest extends TestCase
         $this->assertFalse(Gate::forUser($this->beto)->allows('administrar', $this->grupo));
         $this->assertFalse(Gate::forUser($this->intruso)->allows('administrar', $this->grupo));
 
-        // Un chat individual no se administra, ni siquiera quien lo abrió
         $this->assertFalse(Gate::forUser($this->ana)->allows('administrar', $this->chat));
 
         $this->salir($this->ana, $this->grupo);
         $this->assertFalse(Gate::forUser($this->ana)->allows('administrar', $this->grupo));
     }
-
-    // ---- GET /api/conversaciones/{id} ---------------------------------------------------------------
 
     public function test_un_participante_ve_el_grupo_con_sus_miembros(): void
     {
@@ -141,8 +134,6 @@ class AccesoConversacionesTest extends TestCase
         $this->como($this->caro)->getJson('/api/conversaciones/'.$this->grupo->id)->assertForbidden();
         $this->como($this->ana)->getJson('/api/conversaciones/'.$this->grupo->id)->assertOk()->assertJsonCount(2, 'participantes');
     }
-
-    // ---- Canales de Reverb ----------------------------------------------------------------------
 
     public function test_cada_uno_se_suscribe_solo_a_su_canal_personal(): void
     {

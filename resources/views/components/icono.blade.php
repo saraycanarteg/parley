@@ -1,8 +1,3 @@
-{{--
-| Iconos lineales de Lucide (lucide.dev) copiados como SVG. Trazo de 1,5 px como en la guía.
-| <x-icono nombre="enviar" class="size-5" />
-| Para agregar uno: copiar el contenido del <svg> de lucide.dev en $iconos.
---}}
 @props(['nombre', 'grosor' => 1.5])
 
 @php

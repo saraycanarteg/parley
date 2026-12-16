@@ -13,18 +13,15 @@ class ActualizarPerfilRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
             'nombre' => ['sometimes', 'required', 'string', 'max:80'],
-            // Vacío (o null) borra el mensaje
             'mensajeEstado' => ['sometimes', 'nullable', 'string', 'max:140'],
             'colorAvatar' => ['sometimes', 'required', Rule::enum(ColorAvatar::class)],
         ];
     }
 
-    /** @return array<string, string> */
     public function messages(): array
     {
         return [

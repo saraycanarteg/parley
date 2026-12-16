@@ -13,14 +13,10 @@ use InvalidArgumentException;
 use RuntimeException;
 use UnexpectedValueException;
 
-/**
- * Tokens de acceso JWT firmados con HS256. Llevan sub (id del usuario), rol y exp.
- */
 class JwtService implements EmisorTokens
 {
     private const ALGORITMO = 'HS256';
 
-    /** 256 bits */
     private const BYTES_MINIMOS = 32;
 
     public function __construct(
@@ -34,7 +30,6 @@ class JwtService implements EmisorTokens
 
         return JWT::encode([
             'sub' => (string) $usuario->getKey(),
-            // Un modelo recién creado todavía no tiene el valor por defecto de la base
             'rol' => ($usuario->rol ?? RolUsuario::Usuario)->value,
             'iat' => $ahora,
             'exp' => $ahora + $this->duracionSegundos(),
@@ -50,7 +45,6 @@ class JwtService implements EmisorTokens
     {
         $clave = new Key($this->clave(), self::ALGORITMO);
 
-        // La librería usa el mismo reloj que la app (y que las pruebas)
         JWT::$timestamp = now()->getTimestamp();
 
         try {

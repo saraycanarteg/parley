@@ -24,7 +24,6 @@ class LoginTest extends TestCase
         return User::factory()->create($datos + ['email' => 'ana@parley.test']);
     }
 
-    /** La contraseña de la factory es Parley123. */
     private function entrar(string $email = 'ana@parley.test', string $password = 'Parley123')
     {
         return $this->postJson('/api/auth/login', ['email' => $email, 'password' => $password]);

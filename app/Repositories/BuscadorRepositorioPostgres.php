@@ -6,26 +6,14 @@ use App\Contracts\BuscadorRepositorio;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
-/**
- * Búsqueda de texto completo de PostgreSQL sobre el índice GIN mensajes_contenido_busqueda.
- */
 class BuscadorRepositorioPostgres implements BuscadorRepositorio
 {
-    /**
-     * Las coincidencias van entre dos caracteres de control (STX y ETX), que no aparecen en un texto
-     * normal. Así el cliente escapa el fragmento como texto y después pone el resaltado: el
-     * contenido del mensaje nunca se interpreta como HTML.
-     */
     public const INICIO_RESALTADO = "\u{2}";
 
     public const FIN_RESALTADO = "\u{3}";
 
     public function buscar(int $usuarioId, string $texto, int $limite): Collection
     {
-        // Si alguien escribió los marcadores en su mensaje, se quitan antes de resaltar.
-        // La subconsulta filtra con el índice y corta en $limite; ts_headline (que es caro) solo se
-        // calcula para esas filas. websearch_to_tsquery acepta lo que escribe una persona:
-        // varias palabras, "frases entre comillas" y -palabras excluidas.
         $filas = DB::select(<<<'SQL'
             SELECT r.*,
                    ts_headline('spanish', translate(r.contenido, chr(2) || chr(3), ''), websearch_to_tsquery('spanish', :texto2),

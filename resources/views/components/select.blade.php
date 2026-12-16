@@ -1,7 +1,3 @@
-{{--
-| Lista desplegable con la misma forma que x-campo.
-| <x-select etiqueta="Nivel" name="nivel" :opciones="['INFO' => 'Información', 'ERROR' => 'Error']" seleccionado="INFO" />
---}}
 @props(['etiqueta', 'name', 'opciones' => [], 'seleccionado' => null, 'placeholder' => 'Selecciona una opción', 'id' => null])
 
 @php($id ??= $name)

@@ -10,10 +10,6 @@ use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Str;
 
-/**
- * Datos de prueba: los 4 integrantes (Saray es administradora), un chat
- * individual y un grupo con algunos mensajes. Clave de todos: Parley123
- */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
@@ -64,12 +60,6 @@ class DatabaseSeeder extends Seeder
         ]);
     }
 
-    /**
-     * Inserta los mensajes en orden (seq 1, 2, 3...) y deja los contadores como
-     * los dejaría el envío real: cada emisor leyó hasta su propio mensaje.
-     *
-     * @param  array<int, array{0: User, 1: string}>  $mensajes
-     */
     private function conversar(Conversacion $conversacion, array $mensajes): void
     {
         $participantes = $conversacion->participantes()->get()->keyBy('user_id');

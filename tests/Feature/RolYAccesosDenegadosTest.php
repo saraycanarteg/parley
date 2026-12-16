@@ -53,7 +53,7 @@ class RolYAccesosDenegadosTest extends TestCase
         $this->assertSame(NivelEvento::Advertencia, $evento->nivel);
         $this->assertSame($usuario->id, $evento->user_id);
         $this->assertSame('GET /api/prueba-rol', $evento->descripcion);
-        $this->assertEquals(['metodo' => 'GET', 'ruta' => '/api/prueba-rol', 'codigo' => 'ROL_INSUFICIENTE'], $evento->datos); // jsonb reordena las claves
+        $this->assertEquals(['metodo' => 'GET', 'ruta' => '/api/prueba-rol', 'codigo' => 'ROL_INSUFICIENTE'], $evento->datos);
         $this->assertSame($respuesta->headers->get('X-Trace-Id'), $evento->trace_id);
     }
 

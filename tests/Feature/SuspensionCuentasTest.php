@@ -24,7 +24,6 @@ class SuspensionCuentasTest extends TestCase
 
     private User $dome;
 
-    /** Registra a quién se le cerraron las conexiones, sin hablar con Reverb. */
     private object $cerrador;
 
     protected function setUp(): void
@@ -106,7 +105,6 @@ class SuspensionCuentasTest extends TestCase
 
         $this->como($this->admin)->postJson("/api/admin/usuarios/{$this->dome->id}/suspender")->assertOk();
 
-        // Su JWT todavía no vence, pero el guard rechaza la cuenta
         $this->app['auth']->forgetGuards();
         $this->withToken($tokenDome)->getJson('/api/conversaciones')->assertUnauthorized();
 
@@ -185,7 +183,6 @@ class SuspensionCuentasTest extends TestCase
 
     public function test_lista_los_usuarios_paginados_y_filtra_por_texto(): void
     {
-        // Nombres fijos: uno al azar de Faker (Dominic, random@…) también coincidiría con "DOM"
         User::factory()->count(25)->sequence(fn ($s) => [
             'nombre' => "Persona {$s->index}",
             'nombre_usuario' => "persona{$s->index}",
@@ -204,7 +201,6 @@ class SuspensionCuentasTest extends TestCase
             ->assertJson(['total' => 1])
             ->assertJsonPath('usuarios.0.id', $this->dome->id);
 
-        // Los comodines de LIKE se buscan como texto
         $this->como($this->admin)->getJson('/api/admin/usuarios?q=%25')->assertJson(['total' => 0]);
     }
 

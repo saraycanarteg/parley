@@ -12,10 +12,8 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('nombre', 80);
-            // Se guarda en minúsculas para que la unicidad no dependa de mayúsculas
             $table->string('nombre_usuario', 30)->unique();
             $table->string('email')->unique();
-            // Nulo en cuentas creadas solo con Google
             $table->string('password')->nullable();
             $table->string('google_id')->nullable()->unique();
             $table->string('foto_url')->nullable();

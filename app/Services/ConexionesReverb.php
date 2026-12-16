@@ -7,7 +7,6 @@ use App\Exceptions\TiempoReal\PresenciaNoDisponible;
 use Illuminate\Broadcasting\BroadcastManager;
 use Throwable;
 
-/** Usa la API HTTP de Reverb (POST /users/{id}/terminate_connections, protocolo Pusher). */
 class ConexionesReverb implements CerradorConexiones
 {
     public function __construct(private readonly BroadcastManager $broadcast) {}

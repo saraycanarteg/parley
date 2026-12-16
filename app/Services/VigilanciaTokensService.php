@@ -11,14 +11,6 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 
-/**
- * Cierre de WebSockets con token vencido (RNF-04).
- *
- * Un WebSocket abierto no vuelve a mandar el JWT: si el token vence, la conexión seguiría
- * viva. Por eso se anota el vencimiento al identificarse (y al renovar), y el comando
- * conexiones:cerrar-vencidas cierra cada 30 s las que pasaron su hora: se cierran a los
- * 60 s o menos de vencer.
- */
 class VigilanciaTokensService implements VigilanteTokens
 {
     public function __construct(
@@ -45,7 +37,6 @@ class VigilanciaTokensService implements VigilanteTokens
             try {
                 $this->conexiones->cerrarConexionesDe($usuarioId);
             } catch (PresenciaNoDisponible $e) {
-                // Se deja anotado: la próxima vuelta lo intenta otra vez
                 Log::warning('No se pudo cerrar el WebSocket con token vencido', ['usuario' => $usuarioId, 'causa' => $e->getPrevious()?->getMessage()]);
 
                 continue;

@@ -36,7 +36,6 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
 
     public function crear(array $datos): User
     {
-        // refresh() trae los valores por defecto de la base (rol y color del avatar)
         return User::create($datos)->refresh();
     }
 
@@ -58,11 +57,9 @@ class UsuarioRepositorioEloquent implements UsuarioRepositorio
 
     public function buscar(string $texto, int $excluirId, int $limite): Collection
     {
-        // % y _ se buscan como texto, no como comodines
         $patron = '%'.addcslashes($texto, '\\%_').'%';
 
         return User::query()
-            // whereLike no distingue mayúsculas (ILIKE en PostgreSQL)
             ->where(fn (Builder $q) => $q->whereLike('nombre_usuario', $patron)->orWhereLike('email', $patron))
             ->whereKeyNot($excluirId)
             ->whereNull('suspendido_en')

@@ -1,6 +1,3 @@
-// Banner limón de conexión (Jeancarlo): "Reconectando en 4 s…".
-// Se crea solo la primera vez que hace falta, así ninguna vista tiene que incluirlo.
-
 let banner = null;
 let cuentaAtras = null;
 
@@ -30,7 +27,6 @@ function mostrar(texto) {
 }
 
 export const bannerConexion = {
-    /** Muestra "Reconectando en N s…" y descuenta cada segundo. */
     esperar(segundos) {
         clearInterval(cuentaAtras);
         let quedan = segundos;

@@ -11,7 +11,6 @@ class PresenciaController extends Controller
 {
     public function __construct(private readonly ConsultaPresencia $presencia) {}
 
-    /** GET /api/presencia?ids=1,2,3: estado inicial de los avatares que muestra una pantalla. */
     public function index(Request $request): JsonResponse
     {
         $datos = $request->validate(

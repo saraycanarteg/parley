@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\TipoConversacion;
-use Database\Factories\ConversacionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -16,7 +15,6 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 #[Fillable(['tipo', 'nombre', 'creador_id', 'clave_individual'])]
 class Conversacion extends Model
 {
-    /** @use HasFactory<ConversacionFactory> */
     use HasFactory;
 
     protected function casts(): array
@@ -28,9 +26,6 @@ class Conversacion extends Model
         ];
     }
 
-    /**
-     * Clave única de un chat individual: el mismo par de usuarios siempre da la misma clave.
-     */
     public static function claveIndividual(int $usuarioA, int $usuarioB): string
     {
         return min($usuarioA, $usuarioB).':'.max($usuarioA, $usuarioB);
@@ -41,32 +36,27 @@ class Conversacion extends Model
         return $this->tipo === TipoConversacion::Grupo;
     }
 
-    /** @return HasMany<Participante, $this> */
     public function participantes(): HasMany
     {
         return $this->hasMany(Participante::class);
     }
 
-    /** @return BelongsToMany<User, $this> */
     public function usuarios(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'participantes')
             ->withPivot(['entregado_hasta_seq', 'leido_hasta_seq', 'no_leidos', 'unido_en', 'salio_en']);
     }
 
-    /** @return HasMany<Mensaje, $this> */
     public function mensajes(): HasMany
     {
         return $this->hasMany(Mensaje::class);
     }
 
-    /** @return BelongsTo<Mensaje, $this> */
     public function ultimoMensaje(): BelongsTo
     {
         return $this->belongsTo(Mensaje::class, 'ultimo_mensaje_id');
     }
 
-    /** @return BelongsTo<User, $this> */
     public function creador(): BelongsTo
     {
         return $this->belongsTo(User::class, 'creador_id');

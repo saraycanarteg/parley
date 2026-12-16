@@ -76,14 +76,7 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    /**
-     * Interfaz => implementación. Cada uno agrega sus líneas solo en su bloque
-     * para no chocar con los demás al fusionar.
-     *
-     * @var array<class-string, class-string>
-     */
     public array $bindings = [
-        // Saray: base y mensajes
         Bandeja::class => BandejaService::class,
         BandejaRepositorio::class => BandejaRepositorioEloquent::class,
         BuscadorRepositorio::class => BuscadorRepositorioPostgres::class,
@@ -91,7 +84,6 @@ class AppServiceProvider extends ServiceProvider
         MensajeRepositorio::class => MensajeRepositorioEloquent::class,
         VerificadorSalud::class => SaludService::class,
 
-        // Dome: identidad y cuentas
         Autenticador::class => AuthService::class,
         BitacoraAccesos::class => BitacoraAccesosEloquent::class,
         DirectorioUsuarios::class => UsuarioService::class,
@@ -103,7 +95,6 @@ class AppServiceProvider extends ServiceProvider
         RefreshTokenRepositorio::class => RefreshTokenRepositorioEloquent::class,
         UsuarioRepositorio::class => UsuarioRepositorioEloquent::class,
 
-        // Danny: conversaciones, acceso y bitácora
         AdministracionCuentas::class => AdministracionService::class,
         ConsultaBitacora::class => BitacoraService::class,
         ConversacionRepositorio::class => ConversacionRepositorioEloquent::class,
@@ -112,7 +103,6 @@ class AppServiceProvider extends ServiceProvider
         EventoSistemaRepositorio::class => EventoSistemaRepositorioEloquent::class,
         RegistroEventos::class => RegistroEventosService::class,
 
-        // Jeancarlo: tiempo real, presencia y estados
         CerradorConexiones::class => ConexionesReverb::class,
         ConsultaPresencia::class => PresenciaService::class,
         CursoresRepositorio::class => CursoresRepositorioEloquent::class,
@@ -125,25 +115,12 @@ class AppServiceProvider extends ServiceProvider
         VigilanteTokens::class => VigilanciaTokensService::class,
     ];
 
-    /**
-     * Register any application services.
-     */
-    public function register(): void
-    {
-        //
-    }
+    public function register(): void {}
 
-    /**
-     * Bootstrap any application services.
-     */
     public function boot(): void
     {
-        // Dome: guard "jwt" declarado en config/auth.php
         Auth::viaRequest('jwt', fn (Request $request) => $this->app->make(GuardJwt::class)($request));
 
-        // Saray: 20 mensajes por segundo por conexión WebSocket (X-Socket-ID), como el límite de Reverb.
-        // Va junto al id del usuario, para que nadie gaste el cupo de otro mandando su socket.
-        // Al pasarse responde 429.
         RateLimiter::for('mensajes', fn (Request $request) => Limit::perSecond(20)->by(
             $request->user()?->id.'|'.$request->header('X-Socket-ID', ''),
         ));

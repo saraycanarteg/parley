@@ -15,10 +15,6 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/**
- * Si Reverb no responde al difundir, lo que se guardó queda guardado y la API responde bien: los
- * demás lo ven al recargar. La falla se reporta para revisarla.
- */
 class AvisosSinReverbTest extends TestCase
 {
     use RefreshDatabase;

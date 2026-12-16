@@ -1,8 +1,5 @@
 <?php
 
-// Danny: administración de usuarios y bitácora (rol ADMINISTRADOR).
-// Endpoints: /admin/usuarios/*, GET /admin/eventos
-
 use App\Http\Controllers\Api\AdminController;
 use Illuminate\Support\Facades\Route;
 

@@ -15,7 +15,6 @@ class EventoSistemaRepositorioEloquent implements EventoSistemaRepositorio
 
     public function consultar(array $filtros, int $porPagina, int $pagina): LengthAwarePaginator
     {
-        // Cada filtro usa uno de los índices de eventos_sistema (created_at, nivel, tipo y user_id)
         return EventoSistema::query()
             ->with('usuario:id,nombre,nombre_usuario')
             ->when(isset($filtros['desde']), fn ($q) => $q->where('created_at', '>=', $filtros['desde']))

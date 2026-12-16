@@ -22,13 +22,11 @@ class Participante extends Model
         ];
     }
 
-    /** @return BelongsTo<Conversacion, $this> */
     public function conversacion(): BelongsTo
     {
         return $this->belongsTo(Conversacion::class);
     }
 
-    /** @return BelongsTo<User, $this> */
     public function usuario(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');

@@ -1,10 +1,3 @@
-// Avisos tipo toast (Jeancarlo): tarjeta blanca con un chip rosa, abajo de la pantalla.
-//
-//   avisos.mostrar('No se pudo enviar el mensaje.');
-//   avisos.desdeError(error);   // un ErrorApi de api.js: elige el texto según el error
-//
-// Solos aparecen: el límite de envío de Reverb (4301), la falta de conexión y la cuenta suspendida.
-
 import { realtime } from './realtime';
 
 const DURACION_MS = 5000;
@@ -32,7 +25,6 @@ function escapar(texto) {
 }
 
 export const avisos = {
-    /** Muestra un aviso por 5 s. `etiqueta` va en el chip rosa. */
     mostrar(texto, { etiqueta = 'Aviso', urgente = false } = {}) {
         const aviso = document.createElement('div');
         aviso.setAttribute('role', urgente ? 'alert' : 'status');
@@ -44,7 +36,6 @@ export const avisos = {
         const lista = caja();
         lista.append(aviso);
 
-        // Si se juntan muchos, se va el más viejo
         while (lista.children.length > MAXIMO_VISIBLES) {
             lista.firstElementChild.remove();
         }
@@ -54,7 +45,6 @@ export const avisos = {
         return aviso;
     },
 
-    /** Aviso para un ErrorApi de api.js. */
     desdeError(error) {
         if (error?.estado === 0) {
             return avisos.mostrar('No hay conexión con el servidor. Revisa tu red.', { etiqueta: 'Sin conexión' });
@@ -72,7 +62,6 @@ export const avisos = {
     },
 };
 
-// Reverb responde 4301 si se pasan 20 mensajes por segundo, sin cerrar la conexión (RNF-05)
 realtime.on('conexion.error', ({ codigo }) => {
     if (codigo === 4301) {
         avisos.mostrar('Vas muy rápido. Espera un momento antes de enviar más.', { etiqueta: 'Límite' });

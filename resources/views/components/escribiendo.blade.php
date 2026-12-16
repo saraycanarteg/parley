@@ -1,8 +1,3 @@
-{{--
-| "Ana está escribiendo…" con tres puntos animados (Jeancarlo).
-| <x-escribiendo :conversacion-id="$c->id" />
-| Empieza oculto; escribiendo.js lo muestra y lo apaga con los whispers de la conversación.
---}}
 @props(['conversacionId'])
 
 <p

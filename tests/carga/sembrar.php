@@ -1,12 +1,5 @@
 <?php
 
-// Datos para las pruebas 4 y 5 (Jeancarlo). Crea dos usuarios de prueba, una conversación individual entre
-// ellos y N mensajes; al terminar, `limpiar` borra lo que se creó. Escribe JSON en la salida.
-//
-//   docker compose exec app php tests/carga/sembrar.php sembrar 10000
-//   docker compose exec app php tests/carga/sembrar.php agregar <conversacionId> <emisorId> <mensajes>
-//   docker compose exec app php tests/carga/sembrar.php limpiar <conversacionId> <idA> <idB>
-
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -24,7 +17,7 @@ if ($accion === 'limpiar') {
 
     DB::transaction(function () use ($conversacionId, $idA, $idB) {
         DB::table('conversaciones')->where('id', $conversacionId)->update(['ultimo_mensaje_id' => null]);
-        DB::table('conversaciones')->where('id', $conversacionId)->delete(); // mensajes y participantes en cascada
+        DB::table('conversaciones')->where('id', $conversacionId)->delete();
         DB::table('eventos_sistema')->whereIn('user_id', [$idA, $idB])->delete();
         DB::table('users')->whereIn('id', [$idA, $idB])->delete();
     });
@@ -35,7 +28,6 @@ if ($accion === 'limpiar') {
 }
 
 if ($accion === 'agregar') {
-    // Mensajes que llegan mientras alguien está desconectado (prueba 5)
     [, , $conversacionId, $emisorId, $cantidad] = $argv;
 
     $rango = DB::transaction(function () use ($conversacionId, $emisorId, $cantidad) {
@@ -101,7 +93,6 @@ $resultado = DB::transaction(function () use ($cantidad, $marca, $password) {
         ['conversacion_id' => $conversacionId, 'user_id' => $b['id']],
     ]);
 
-    // Los dos se turnan para escribir; se insertan en bloques de 1 000
     foreach (array_chunk(range(1, $cantidad), 1000) as $bloque) {
         DB::table('mensajes')->insert(array_map(fn (int $seq) => [
             'conversacion_id' => $conversacionId,

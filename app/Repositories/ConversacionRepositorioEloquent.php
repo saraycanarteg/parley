@@ -102,7 +102,6 @@ class ConversacionRepositorioEloquent implements ConversacionRepositorio
                 Participante::create(['conversacion_id' => $conversacionId, 'user_id' => $id, 'unido_en' => now(), ...$cursores]);
                 $entraron[] = $id;
             } elseif ($fila->salio_en !== null) {
-                // Vuelve al grupo: la misma fila, porque (conversacion_id, user_id) es única
                 $fila->update(['salio_en' => null, 'unido_en' => now(), ...$cursores]);
                 $entraron[] = $id;
             }
@@ -135,7 +134,6 @@ class ConversacionRepositorioEloquent implements ConversacionRepositorio
         return $id === null ? null : (int) $id;
     }
 
-    /** @param  list<int>  $usuarioIds */
     private function insertarParticipantes(int $conversacionId, array $usuarioIds): void
     {
         $ahora = now();

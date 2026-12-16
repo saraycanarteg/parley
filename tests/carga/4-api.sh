@@ -1,7 +1,4 @@
 #!/usr/bin/env sh
-# Prueba 4 completa: siembra 10 000 mensajes, mide la API y borra los datos de prueba aunque falle.
-#
-#   sh tests/carga/4-api.sh [mensajes]
 
 set -eu
 

@@ -23,7 +23,6 @@ class RefreshTokenRepositorioEloquent implements RefreshTokenRepositorio
     public function rotar(string $hashActual, string $hashNuevo, CarbonInterface $expiraEn, ?string $ip, ?string $userAgent): ?RefreshToken
     {
         return DB::transaction(function () use ($hashActual, $hashNuevo, $expiraEn, $ip, $userAgent) {
-            // El bloqueo de la fila hace esperar al segundo pedido, que después ya la encuentra revocada
             $actual = RefreshToken::where('token_hash', $hashActual)->lockForUpdate()->first();
 
             if ($actual === null || ! $actual->estaVigente()) {
@@ -44,7 +43,6 @@ class RefreshTokenRepositorioEloquent implements RefreshTokenRepositorio
             ->update(['revocado_en' => now()]) > 0;
     }
 
-    /** @return array<string, mixed> */
     private function datos(int $usuarioId, string $hash, CarbonInterface $expiraEn, ?string $ip, ?string $userAgent): array
     {
         return [
@@ -52,7 +50,6 @@ class RefreshTokenRepositorioEloquent implements RefreshTokenRepositorio
             'token_hash' => $hash,
             'expira_en' => $expiraEn,
             'ip' => $ip,
-            // La columna admite 255 caracteres
             'user_agent' => $userAgent === null ? null : mb_substr($userAgent, 0, 255),
         ];
     }

@@ -2,18 +2,11 @@
 
 namespace App\Http\Resources;
 
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
-/**
- * Datos de la propia cuenta. Para mostrar a OTROS usuarios no usar este (incluye el correo).
- *
- * @mixin User
- */
 class UsuarioResource extends JsonResource
 {
-    /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
         return [

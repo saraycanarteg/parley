@@ -15,7 +15,6 @@ class RegistroTest extends TestCase
 {
     use RefreshDatabase;
 
-    /** @return array<string, string> */
     private function datos(array $cambios = []): array
     {
         return array_merge([

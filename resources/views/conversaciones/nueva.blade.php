@@ -1,8 +1,3 @@
-{{--
-| Modal de nuevo chat y nuevo grupo (Danny). Lo maneja resources/js/conversaciones.js.
-| - Chat: se busca a una persona (GET /usuarios?q=) y al elegirla se abre el chat (POST /conversaciones).
-| - Grupo: nombre, y cada persona elegida queda como un chip cielo; con 2 o más se crea (POST /grupos).
---}}
 <x-modal id="nueva-conversacion" titulo="Nueva conversación" descripcion="Busca a alguien por nombre de usuario o correo." data-nueva-conversacion>
     <div class="flex flex-col gap-5">
         <div class="flex gap-2" role="group" aria-label="Tipo de conversación">

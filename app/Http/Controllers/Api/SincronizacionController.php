@@ -14,7 +14,6 @@ class SincronizacionController extends Controller
 
     public function __construct(private readonly Sincronizador $sincronizador) {}
 
-    /** GET /api/sync?desde[5]=40&desde[9]=3 → mensajes con seq > 40 en la 5 y seq > 3 en la 9. */
     public function index(Request $request): JsonResponse
     {
         $desde = $request->validate(

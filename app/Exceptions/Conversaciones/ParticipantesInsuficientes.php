@@ -4,7 +4,6 @@ namespace App\Exceptions\Conversaciones;
 
 use App\Exceptions\ApiException;
 
-/** 422: un grupo necesita al menos 3 personas contando a quien lo crea. */
 class ParticipantesInsuficientes extends ApiException
 {
     public function __construct()

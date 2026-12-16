@@ -18,7 +18,6 @@ class BitacoraService implements ConsultaBitacora
         }
 
         if (isset($filtros['hasta'])) {
-            // Una fecha sola (2026-12-10) incluye todo ese día
             $hasta = Carbon::parse($filtros['hasta'])->utc();
             $filtros['hasta'] = $this->esSoloFecha($filtros['hasta']) ? $hasta->endOfDay() : $hasta;
         }

@@ -5,22 +5,8 @@ namespace App\Exceptions;
 use RuntimeException;
 use Throwable;
 
-/**
- * Error de negocio que la API devuelve con la respuesta estándar (RNF-08):
- *
- *     {codigo, mensaje, timestamp, traceId}
- *
- * Los servicios lanzan una hija con su código propio y el estado HTTP que corresponde, y el
- * manejador central (ManejadorErrores) arma la respuesta. El mensaje es para el usuario: se
- * muestra tal cual, así que nunca lleva datos internos.
- */
 class ApiException extends RuntimeException
 {
-    /**
-     * @param  string  $codigo  Código estable en MAYÚSCULAS, por ejemplo "NO_ES_GRUPO".
-     * @param  int  $estado  Código HTTP (4xx o 5xx).
-     * @param  array<string, string>  $cabeceras  Cabeceras extra de la respuesta (por ejemplo Retry-After).
-     */
     public function __construct(
         string $mensaje,
         private readonly string $codigo,
@@ -41,7 +27,6 @@ class ApiException extends RuntimeException
         return $this->estado;
     }
 
-    /** @return array<string, string> */
     public function cabeceras(): array
     {
         return $this->cabeceras;

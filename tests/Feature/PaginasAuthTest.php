@@ -60,7 +60,6 @@ class PaginasAuthTest extends TestCase
             ->assertSee('id="form-registro"', false)
             ->assertSee(route('login'), false);
 
-        // Los nombres coinciden con los que espera la API
         foreach (['nombre', 'nombreUsuario', 'email', 'password'] as $campo) {
             $respuesta->assertSee("name=\"{$campo}\"", false);
         }
@@ -72,7 +71,6 @@ class PaginasAuthTest extends TestCase
 
     public function test_no_deja_enviar_hasta_que_cargue_el_javascript(): void
     {
-        // Sin JS el navegador haría POST a la página y respondería 405
         foreach ([self::RUTA_LOGIN, '/registro'] as $ruta) {
             $this->assertMatchesRegularExpression(
                 '/<button[^>]*type="submit"[^>]*\sdisabled="disabled"/',

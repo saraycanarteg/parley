@@ -40,7 +40,6 @@ class EnvioMensajesTest extends TestCase
 
     private function enviar(User $emisor, array $datos = [], ?int $conversacionId = null, string $socket = '123.456')
     {
-        // El guard recuerda al usuario de la petición anterior: se olvida para cambiar de usuario
         $this->app['auth']->forgetGuards();
 
         return $this->withToken($this->app->make(EmisorTokens::class)->emitirAcceso($emisor))
@@ -103,7 +102,6 @@ class EnvioMensajesTest extends TestCase
             ->assertUnprocessable()
             ->assertJsonValidationErrors('contenido', 'errores');
 
-        // 2 000 caracteres con tildes y emojis: cuenta caracteres, no bytes
         $this->enviar($this->ana, ['contenido' => str_repeat('ñ', 1999).'🙂'])->assertCreated();
     }
 
@@ -125,7 +123,6 @@ class EnvioMensajesTest extends TestCase
 
         $this->enviar($this->ana)->assertTooManyRequests();
 
-        // Otro dispositivo del mismo usuario tiene su propio cupo
         $this->enviar($this->ana, socket: '555.555')->assertCreated();
     }
 

@@ -13,9 +13,7 @@ return new class extends Migration
             $table->id();
             $table->foreignId('conversacion_id')->constrained('conversaciones')->cascadeOnDelete();
             $table->foreignId('emisor_id')->constrained('users')->cascadeOnDelete();
-            // Orden total dentro de la conversación (1, 2, 3...)
             $table->unsignedBigInteger('seq');
-            // UUID que genera el cliente; reintentar el mismo envío no lo duplica
             $table->uuid('client_message_id');
             $table->text('contenido');
             $table->timestamp('created_at', 3)->useCurrent();

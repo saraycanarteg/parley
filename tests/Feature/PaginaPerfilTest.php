@@ -4,7 +4,6 @@ namespace Tests\Feature;
 
 use Tests\TestCase;
 
-/** La página solo trae la estructura: perfil.js la llena con la API (ver PerfilTest). */
 class PaginaPerfilTest extends TestCase
 {
     private const RUTA = '/perfil';
@@ -35,7 +34,6 @@ class PaginaPerfilTest extends TestCase
             $respuesta->assertSee("name=\"{$campo}\"", false);
         }
 
-        // Un botón de opción por cada color de la guía
         foreach (['limon', 'rosa', 'menta', 'cielo'] as $color) {
             $respuesta->assertSee("name=\"colorAvatar\" value=\"{$color}\"", false);
         }

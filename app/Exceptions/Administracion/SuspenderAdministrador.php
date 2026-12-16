@@ -4,7 +4,6 @@ namespace App\Exceptions\Administracion;
 
 use App\Exceptions\ApiException;
 
-/** 422: se intentó suspender a una cuenta con rol ADMINISTRADOR. */
 class SuspenderAdministrador extends ApiException
 {
     public function __construct()

@@ -27,12 +27,6 @@ use Illuminate\Database\ConnectionInterface;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 
-/**
- * Chats individuales y grupos (RF-03, RF-05).
- *
- * Los cambios se guardan en una transacción y, después del commit, se avisa a los afectados con
- * conversacion.actualizada: así nadie recibe un aviso de algo que no quedó guardado.
- */
 class ConversacionesService implements ConversacionService
 {
     public function __construct(
@@ -65,7 +59,6 @@ class ConversacionesService implements ConversacionService
         try {
             $creada = $this->db->transaction(fn () => $this->conversaciones->crearIndividual($usuario->id, $otro->id));
         } catch (UniqueConstraintViolationException) {
-            // Las dos personas lo pidieron a la vez: la restricción única deja uno solo
             $existente = $this->conversaciones->buscarPorClave($clave);
 
             return ['conversacion' => $this->detalle($existente->id, $usuario), 'nueva' => false];
@@ -94,7 +87,6 @@ class ConversacionesService implements ConversacionService
 
         $miembros = [$creador->id, ...$otros];
 
-        // Todo o nada: si falla un participante, tampoco queda el grupo (RNF-06)
         $grupo = $this->db->transaction(function () use ($nombre, $creador, $miembros) {
             $grupo = $this->conversaciones->crearGrupo($nombre, $creador->id);
             $this->conversaciones->agregarParticipantes($grupo->id, $miembros);
@@ -131,7 +123,6 @@ class ConversacionesService implements ConversacionService
         $entraron = $this->db->transaction(function () use ($grupoId, $nuevos) {
             $this->conversaciones->bloquear($grupoId);
 
-            // Se cuenta con el grupo bloqueado: dos altas a la vez no pasan juntas del máximo
             $activos = $this->conversaciones->participantesActivos($grupoId);
             $libres = max(0, CrearGrupoRequest::MAXIMO_MIEMBROS - count($activos));
             if (count(array_diff($nuevos, $activos)) > $libres) {
@@ -141,7 +132,6 @@ class ConversacionesService implements ConversacionService
             return $this->conversaciones->incorporar($grupoId, $nuevos);
         });
 
-        // Si todos ya estaban, no cambió nada y no hay nada que avisar
         if ($entraron !== []) {
             $this->bitacora->info('grupo.participantes_agregados', 'Agregó personas al grupo', $creador->id, [
                 'conversacionId' => $grupoId,
@@ -179,7 +169,6 @@ class ConversacionesService implements ConversacionService
             'usuarioId' => $usuarioId,
         ]);
 
-        // También a quien retiraron: así el grupo desaparece de su lista
         $this->avisar(new ConversacionActualizada(
             $grupoId,
             ConversacionActualizada::PARTICIPANTE_RETIRADO,
@@ -198,10 +187,9 @@ class ConversacionesService implements ConversacionService
             $grupo = $this->conversaciones->bloquear($grupoId);
 
             if (! $this->conversaciones->marcarSalida($grupoId, $usuario->id)) {
-                throw new NoEsParticipante; // otra pestaña ya lo sacó
+                throw new NoEsParticipante;
             }
 
-            // Si se va el creador, el grupo pasa a quien lleva más tiempo en él
             if ($grupo->creador_id !== $usuario->id) {
                 return null;
             }
@@ -228,10 +216,6 @@ class ConversacionesService implements ConversacionService
         ));
     }
 
-    /**
-     * Como exigir(), y además la conversación tiene que ser un grupo. Primero se revisa que participe:
-     * así quien no está en la conversación no se entera de si es un grupo o un chat.
-     */
     private function exigirGrupo(User $usuario, int $grupoId, string $permiso): Conversacion
     {
         $conversacion = $this->exigir('ver', $usuario, $grupoId);
@@ -243,10 +227,6 @@ class ConversacionesService implements ConversacionService
         return $permiso === 'ver' ? $conversacion : $this->exigir($permiso, $usuario, $grupoId);
     }
 
-    /**
-     * Revisa la política y devuelve la conversación. Responde 404 si no existe y 403 si la
-     * política no lo permite, con el mensaje de la política.
-     */
     private function exigir(string $permiso, User $usuario, int $conversacionId): Conversacion
     {
         $conversacion = $this->conversaciones->buscar($conversacionId) ?? throw new ConversacionNoEncontrada;
@@ -259,12 +239,6 @@ class ConversacionesService implements ConversacionService
         return $conversacion;
     }
 
-    /**
-     * La conversación como la ve $usuario. En los chats individuales el nombre es el de la otra
-     * persona, igual que en GET /conversaciones, así el cliente la abre con los mismos datos.
-     *
-     * @return array<string, mixed>
-     */
     private function detalle(int $conversacionId, User $usuario): array
     {
         $conversacion = $this->conversaciones->conParticipantes($conversacionId);
@@ -293,10 +267,6 @@ class ConversacionesService implements ConversacionService
         ];
     }
 
-    /**
-     * Difunde después del commit. Si Reverb no responde, el cambio igual quedó guardado y los demás
-     * lo ven al recargar su lista, así que no se responde con error.
-     */
     private function avisar(ConversacionActualizada $evento): void
     {
         try {

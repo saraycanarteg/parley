@@ -1,8 +1,3 @@
-{{--
-| Interruptor encendido / apagado (checkbox con role="switch"). Pista menta al encenderse.
-| <x-interruptor etiqueta="Cuenta activa" name="activa" checked />
-| <x-interruptor etiqueta="Suspender a Dome" name="suspender" :ocultar-etiqueta="true" />
---}}
 @props(['etiqueta', 'name', 'id' => null, 'ocultarEtiqueta' => false])
 
 @php($id ??= $name)

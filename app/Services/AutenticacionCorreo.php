@@ -26,7 +26,6 @@ class AutenticacionCorreo implements EstrategiaAutenticacion
     {
         $usuario = $this->usuarios->buscarPorEmail($credenciales['email']);
 
-        // Las cuentas creadas solo con Google no tienen contraseña: check() devuelve false
         if ($usuario === null || ! Hash::check($credenciales['password'], $usuario->password)) {
             throw new CredencialesInvalidas;
         }

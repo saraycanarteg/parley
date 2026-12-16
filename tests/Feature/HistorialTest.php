@@ -31,7 +31,6 @@ class HistorialTest extends TestCase
         $this->chat = Conversacion::factory()->individual($this->ana, $this->beto)->create();
     }
 
-    /** Crea $cantidad mensajes seguidos (seq 1..n) alternando el emisor. */
     private function llenar(int $cantidad): void
     {
         foreach (range(1, $cantidad) as $seq) {

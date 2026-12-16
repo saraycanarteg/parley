@@ -13,18 +13,14 @@ class EnviarMensajeRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, array<int, mixed>> */
     public function rules(): array
     {
         return [
-            // UUID que genera el cliente: reintentar con el mismo no duplica el mensaje
             'clientMessageId' => ['required', 'uuid'],
-            // Los espacios de los extremos se recortan antes: un mensaje solo con espacios no pasa
             'contenido' => ['required', 'string', 'max:'.self::MAXIMO_CARACTERES],
         ];
     }
 
-    /** @return array<string, string> */
     public function messages(): array
     {
         return [

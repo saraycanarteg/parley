@@ -9,17 +9,14 @@ use Illuminate\Support\Facades\DB;
 
 class BandejaRepositorioEloquent implements BandejaRepositorio
 {
-    /** La vista previa solo necesita el comienzo del mensaje. */
     public const LARGO_VISTA_PREVIA = 120;
 
     public function conversacionesDe(int $usuarioId): Collection
     {
         return DB::table('participantes as p')
             ->join('conversaciones as c', 'c.id', '=', 'p.conversacion_id')
-            // Último mensaje y quién lo escribió
             ->leftJoin('mensajes as m', 'm.id', '=', 'c.ultimo_mensaje_id')
             ->leftJoin('users as e', 'e.id', '=', 'm.emisor_id')
-            // En un chat individual, la otra persona
             ->leftJoin('participantes as po', function (JoinClause $join) {
                 $join->on('po.conversacion_id', '=', 'c.id')
                     ->on('po.user_id', '<>', 'p.user_id')
@@ -37,7 +34,6 @@ class BandejaRepositorioEloquent implements BandejaRepositorio
                 'o.color_avatar as otro_color_avatar', 'o.foto_url as otro_foto_url',
             ])
             ->selectRaw('LEFT(m.contenido, ?) as mensaje_contenido', [self::LARGO_VISTA_PREVIA])
-            // Los chats sin mensajes se ordenan por cuándo se crearon
             ->orderByRaw('COALESCE(c.ultimo_mensaje_en, c.created_at) DESC')
             ->orderByDesc('c.id')
             ->get();

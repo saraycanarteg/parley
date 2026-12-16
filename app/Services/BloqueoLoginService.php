@@ -6,10 +6,6 @@ use App\Contracts\IntentosLoginRepositorio;
 use App\Contracts\LimitadorLogin;
 use Carbon\CarbonInterface;
 
-/**
- * Cinco intentos fallidos dentro de 10 minutos bloquean los siguientes por 15 minutos,
- * contados desde el quinto fallo. Lo que se bloquea es el correo, no la IP.
- */
 class BloqueoLoginService implements LimitadorLogin
 {
     private const MAXIMO_FALLOS = 5;
@@ -22,13 +18,11 @@ class BloqueoLoginService implements LimitadorLogin
 
     public function bloqueadoHasta(string $identificador): ?CarbonInterface
     {
-        // Un fallo más viejo que ventana + bloqueo ya no puede mantener un bloqueo activo
         $desde = now()->subMinutes(self::VENTANA_MINUTOS + self::BLOQUEO_MINUTOS);
         $fallos = $this->intentos->fallidosDesde($identificador, $desde);
 
         $hasta = null;
 
-        // Cada fallo que cierra un grupo de cinco dentro de la ventana empieza un bloqueo
         for ($i = self::MAXIMO_FALLOS - 1; $i < count($fallos); $i++) {
             $primero = $fallos[$i - (self::MAXIMO_FALLOS - 1)];
 

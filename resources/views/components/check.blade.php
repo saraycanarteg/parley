@@ -1,8 +1,3 @@
-{{--
-| Casilla o botón de opción; se rellenan de tinta al marcarse.
-| <x-check etiqueta="Recordarme" name="recordar" />
-| <x-check tipo="radio" etiqueta="Grupo" name="tipo" value="GRUPO" checked />
---}}
 @props(['etiqueta', 'name', 'tipo' => 'checkbox', 'value' => '1', 'id' => null])
 
 @php($id ??= $name.'-'.$value)

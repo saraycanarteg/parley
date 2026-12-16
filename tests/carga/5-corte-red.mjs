@@ -1,20 +1,12 @@
-// Prueba 5: corte de red de 2 minutos (RNF-05, falacia "la red es confiable").
-// Usa el reconexion.js real del navegador sobre un adaptador mínimo con la interfaz de pusher-js
-// (connection.bind/unbind, connect, disconnect y la misma detección por ping/pong). La corre
-// 5-corte-red.sh, que desconecta este contenedor de la red de Docker y lo vuelve a conectar.
-//
-// Escribe una línea JSON por suceso; con --resumir lee esas líneas y calcula los tiempos.
-
 import { vigilarReconexion } from '../../resources/js/reconexion.js';
 import { config, conectar, suscribir } from './pusher-minimo.mjs';
 
-const ACTIVIDAD_MS = 30000; // activity_timeout de Reverb: si no llega nada en 30 s se manda ping
-const PONG_MS = 30000; // pusher-js espera 30 s el pong antes de dar la conexión por perdida
-const CONECTAR_MS = 10000; // pusher-js marca "unavailable" si no conecta en 10 s
+const ACTIVIDAD_MS = 30000;
+const PONG_MS = 30000;
+const CONECTAR_MS = 10000;
 
 const anotar = (evento, datos = {}) => console.log(JSON.stringify({ t: Date.now(), evento, ...datos }));
 
-/** Lo justo de pusher-js para que reconexion.js funcione igual que en el navegador. */
 class PusherMinimo {
     constructor(alConectar) {
         this.alConectar = alConectar;
@@ -98,7 +90,7 @@ class PusherMinimo {
     perdida(causa) {
         anotar('perdida', { causa });
         this.limpiar();
-        this.cambiar('connecting'); // como pusher-js: de connected pasa a connecting
+        this.cambiar('connecting');
     }
 }
 
@@ -117,7 +109,6 @@ async function pedir(metodo, ruta, token, cuerpo) {
 }
 
 if (process.argv[2] === '--resumir') {
-    // node 5-corte-red.mjs --resumir <corteMs> <vueltaMs> < sucesos
     const corte = Number(process.argv[3]);
     const vuelta = Number(process.argv[4]);
     const lineas = (await new Response(process.stdin).text()).split('\n').filter((l) => l.startsWith('{')).map((l) => JSON.parse(l));
@@ -142,12 +133,11 @@ if (process.argv[2] === '--resumir') {
     process.exit(0);
 }
 
-// --- Cliente ---
 const semilla = JSON.parse(process.argv[2]);
 const { conversacionId } = semilla;
 const [a, b] = await Promise.all(semilla.usuarios.map(({ email }) => pedir('POST', '/auth/login', null, { email, password: semilla.password })));
 const canal = `private-usuario.${b.usuario.id}`;
-let ultimoSeq = semilla.mensajes; // el cliente ya tiene los mensajes sembrados
+let ultimoSeq = semilla.mensajes;
 let yaConecto = false;
 
 const pusher = new PusherMinimo(async (ws, socketId) => {
@@ -174,7 +164,6 @@ vigilarReconexion(pusher, {
     alReconectar: async () => {
         anotar('reconectado');
 
-        // Lo mismo que hace sincronizacion.js al recibir 'conexion.restablecida'
         const inicio = performance.now();
         const { mensajes, hayMas } = await pedir('GET', `/sync?desde[${conversacionId}]=${ultimoSeq}`, b.tokenAcceso);
         anotar('sincronizado', {
@@ -186,7 +175,6 @@ vigilarReconexion(pusher, {
         });
         ultimoSeq = mensajes.at(-1)?.seq ?? ultimoSeq;
 
-        // El otro usuario lee: el servidor difunde mensaje.estado y debe llegar por el socket nuevo
         await new Promise((resolve) => setTimeout(resolve, 500));
         await pedir('POST', `/conversaciones/${conversacionId}/leido`, a.tokenAcceso, { hastaSeq: ultimoSeq });
     },

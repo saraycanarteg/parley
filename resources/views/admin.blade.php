@@ -1,9 +1,3 @@
-{{--
-| Administración (Danny): usuarios con su interruptor para suspender y la bitácora con filtros.
-| Todo lo dibuja resources/js/admin.js con la API (/api/admin/*); aquí solo va la estructura.
-| Si quien entra no es administrador, admin.js lo lleva a /chats (la API igual responde 403).
-| Sigue el diseño de perfil y chats: barra superior a lo ancho y tarjetas con borde sobre papel.
---}}
 @extends('layouts.app')
 
 @section('titulo', 'Administración')
@@ -34,7 +28,6 @@
 
         <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
 
-            {{-- Usuarios --}}
             <x-tarjeta etiqueta="Usuarios" class="border border-borde p-5 sm:p-6">
                 <form data-buscar-usuarios role="search" novalidate class="mb-3">
                     <x-campo etiqueta="Buscar por nombre, usuario o correo" name="q" type="search" maxlength="50" autocomplete="off" class="!py-2" />
@@ -50,7 +43,6 @@
                 </nav>
             </x-tarjeta>
 
-            {{-- Bitácora --}}
             <x-tarjeta etiqueta="Bitácora" class="border border-borde p-5 sm:p-6">
                 <form data-filtros-bitacora novalidate class="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     <x-select etiqueta="Nivel" name="nivel" placeholder="" :opciones="['' => 'Todos', 'INFO' => 'Información', 'ADVERTENCIA' => 'Advertencia', 'ERROR' => 'Error']" seleccionado="" />
@@ -77,7 +69,6 @@
     </main>
 </div>
 
-{{-- Interruptor de la guía para cada usuario: admin.js lo copia y le pone id y etiqueta --}}
 <template id="plantilla-interruptor">
     <x-interruptor etiqueta="Cuenta activa" name="activa" :ocultar-etiqueta="true" />
 </template>

@@ -5,7 +5,6 @@ namespace App\Exceptions\Auth;
 use Carbon\CarbonInterface;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 
-/** 429: demasiados intentos fallidos. La cabecera Retry-After dice cuántos segundos faltan. */
 class CuentaBloqueada extends TooManyRequestsHttpException
 {
     public function __construct(CarbonInterface $hasta)

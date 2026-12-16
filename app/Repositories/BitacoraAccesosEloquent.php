@@ -32,7 +32,6 @@ class BitacoraAccesosEloquent implements BitacoraAccesos
         ]);
     }
 
-    /** @param  array<string, mixed>  $datos */
     private function anotar(NivelEvento $nivel, string $tipo, string $descripcion, ?int $usuarioId, ?string $ip, array $datos): void
     {
         EventoSistema::create([

@@ -25,9 +25,6 @@ class AutorizacionCanalesTest extends TestCase
         parent::setUp();
         config(['jwt.secret' => Str::random(64)]);
 
-        // En las pruebas el broadcaster es "null", que no revisa nada. Se usa reverb
-        // (protocolo Pusher) para que la firma y la autorización se hagan de verdad.
-        // No se conecta a Reverb: solo firma con la clave secreta.
         config([
             'broadcasting.default' => 'reverb',
             'broadcasting.connections.reverb.key' => 'clave-prueba',

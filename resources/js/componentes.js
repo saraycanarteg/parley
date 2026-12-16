@@ -1,5 +1,3 @@
-// Comportamiento de los componentes base (x-modal, x-chip). Sin framework.
-
 document.addEventListener('click', (evento) => {
     const abrir = evento.target.closest('[data-abrir-modal]');
     if (abrir) {
@@ -13,13 +11,11 @@ document.addEventListener('click', (evento) => {
         return;
     }
 
-    // Clic en el fondo oscuro: el <dialog> no tiene relleno, así que solo el fondo es el propio dialog
     if (evento.target instanceof HTMLDialogElement) {
         evento.target.close();
         return;
     }
 
-    // x-chip con botón ×: avisa con un evento y lo quita
     const quitar = evento.target.closest('[data-quitar-chip]');
     if (quitar) {
         const chip = quitar.parentElement;

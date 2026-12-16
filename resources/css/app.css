@@ -4,30 +4,21 @@
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
 
-/*
-| Tema de Parley, tomado de la guía de estilo del equipo.
-| Se borra la paleta por defecto de Tailwind: solo existen los colores de la guía,
-| así nadie inventa colores (bg-red-500 no compila).
-*/
 @theme {
     --color-*: initial;
 
-    /* Paleta de la guía */
     --color-tinta: #111111;
     --color-crema: #f7f3ef;
     --color-limon: #ffe59a;
     --color-rosa: #ffb5c1;
     --color-menta: #b7e1d1;
     --color-cielo: #a9d3ff;
-    /* Apoyo: tarjetas, texto secundario (4,9:1 sobre crema) y bordes */
     --color-papel: #ffffff;
     --color-gris: #6e6a66;
     --color-borde: #e7e1da;
 
-    /* --font-redondeada la define el plugin de fuentes de Vite (@fonts) */
     --font-sans: var(--font-redondeada), ui-rounded, 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
 
-    /* Escala tipográfica de la guía: tamaño / interlineado / peso */
     --text-titulo: 2rem;
     --text-titulo--line-height: 2.75rem;
     --text-titulo--font-weight: 700;
@@ -48,7 +39,6 @@
     --text-etiqueta--font-weight: 500;
     --text-etiqueta--letter-spacing: 0.08em;
 
-    /* Formas */
     --radius-tarjeta: 1.5rem;
     --radius-burbuja: 1.25rem;
     --radius-icono: 0.875rem;
@@ -56,10 +46,8 @@
 
     --ease-suave: cubic-bezier(0.34, 1.56, 0.64, 1);
 
-    /* La mascota flota despacio (solo si el usuario no pidió reducir el movimiento) */
     --animate-flotar: flotar 6s ease-in-out infinite;
 
-    /* Entrada de modales y avisos */
     --animate-aparecer: aparecer 0.22s var(--ease-suave);
 
     @keyframes aparecer {
@@ -95,7 +83,6 @@
         @apply bg-limon text-tinta;
     }
 
-    /* Foco visible con anillo tinta en todo lo navegable (accesibilidad) */
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-tinta;
     }
@@ -105,12 +92,10 @@
     }
 }
 
-/* Encabezado de sección en mayúsculas, como "COLOR PALETTE" en la guía */
 @utility etiqueta {
     @apply text-etiqueta uppercase;
 }
 
-/* Fondo con la textura sutil de papel de la guía */
 @utility fondo-papel {
     background-color: var(--color-crema);
     background-image: radial-gradient(color-mix(in srgb, var(--color-tinta) 4%, transparent) 1px, transparent 1px);

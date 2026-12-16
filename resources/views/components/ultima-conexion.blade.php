@@ -1,13 +1,3 @@
-{{--
-| Texto de presencia junto al nombre: "en línea" o "últ. vez hace 5 min" (Jeancarlo).
-| <x-ultima-conexion :usuario-id="$u->id" :en-linea="$enLinea" :ultima-conexion="$u->ultima_conexion" />
-|
-| Para que el punto del avatar cambie en vivo, el avatar lleva data-presencia-de con el mismo id:
-| <x-avatar :nombre="$u->nombre" :color="$u->color_avatar" :en-linea="false" data-presencia-de="{{ $u->id }}" />
-|
-| presencia.js actualiza los dos al conectarse o desconectarse el usuario, y el texto cada minuto.
-| En listas que arma el JavaScript basta con poner los mismos atributos: se completan solos.
---}}
 @props(['usuarioId', 'enLinea' => false, 'ultimaConexion' => null])
 
 @php

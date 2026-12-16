@@ -1,4 +1,3 @@
-{{-- Perfil y buscador de usuarios. Conserva los formularios y selectores de perfil.js. --}}
 @extends('layouts.app')
 
 @section('titulo', 'Mi perfil')

@@ -1,14 +1,11 @@
-// Pantalla de perfil y buscador de usuarios (Dome). Habla con GET/PUT /perfil, POST /perfil/foto
-// y GET /usuarios?q= a través de api.js; sin sesión lleva a /login.
 import { api } from './api';
 import { alEnviar } from './formularios';
 
-const MAXIMO_FOTO = 2 * 1024 * 1024; // el servidor también lo valida
+const MAXIMO_FOTO = 2 * 1024 * 1024;
 const MINIMO_BUSQUEDA = 2;
 const ESPERA_BUSQUEDA_MS = 300;
 const AVISO_GUARDADO_MS = 3000;
 
-// Mancha del avatar (la misma de x-avatar): el relleno depende del color elegido
 const RELLENOS = { limon: 'fill-limon', rosa: 'fill-rosa', menta: 'fill-menta', cielo: 'fill-cielo' };
 const MANCHA = `
     <svg viewBox="0 0 48 48" class="size-full" aria-hidden="true">
@@ -17,7 +14,6 @@ const MANCHA = `
         <ellipse cx="32" cy="21.2" rx="2.2" ry="3.2" class="fill-tinta" transform="rotate(-5 32 21.2)"/>
     </svg>`;
 
-/** La foto solo puede ser una dirección http(s): se descarta cualquier otro esquema (javascript:, data:…). */
 function urlDeFoto(valor) {
     if (typeof valor !== 'string' || valor === '') return null;
 
@@ -30,7 +26,6 @@ function urlDeFoto(valor) {
     }
 }
 
-/** Dibuja la foto de la persona o, si no tiene, su mancha de color. Solo pone texto y constantes: nada de HTML ajeno. */
 function pintarAvatar(avatar, { nombre, colorAvatar, fotoUrl }) {
     avatar.setAttribute('role', 'img');
     avatar.setAttribute('aria-label', nombre);
@@ -40,7 +35,7 @@ function pintarAvatar(avatar, { nombre, colorAvatar, fotoUrl }) {
 
     if (direccion) {
         const foto = document.createElement('img');
-        foto.src = direccion; // NOSONAR: la dirección ya pasó por urlDeFoto(): solo http y https
+        foto.src = direccion; // NOSONAR
         foto.alt = '';
         foto.className = 'size-full rounded-full object-cover';
         avatar.append(foto);
@@ -53,8 +48,6 @@ function mostrarTexto(elemento, texto) {
     elemento.textContent = texto ?? '';
     elemento.hidden = !texto;
 }
-
-// ---- Mi perfil -------------------------------------------------------------------------------
 
 function iniciarPerfil(pantalla) {
     const formulario = pantalla.querySelector('#form-perfil');
@@ -82,7 +75,6 @@ function iniciarPerfil(pantalla) {
         colores.forEach((color) => (color.checked = color.value === datos.colorAvatar));
     }
 
-    // Se guarda en el navegador: las demás pantallas muestran el nombre y la foto nuevos
     function recordar(datos) {
         mostrar(datos);
         api.sesion.guardar({ usuario: datos });
@@ -90,12 +82,9 @@ function iniciarPerfil(pantalla) {
 
     if (usuario) mostrar(usuario);
 
-    // Lo guardado en el navegador puede estar viejo (otra pestaña, o el perfil cambió en otro lado)
     api.get('/perfil').then(recordar).catch(() => {
-        // Si no hay conexión se queda con lo que ya tenía; si la sesión venció, api.js ya llevó a /login
     });
 
-    // Al elegir un color se ve de inmediato en el avatar; se guarda con "Guardar cambios"
     colores.forEach((color) => color.addEventListener('change', () => {
         if (!usuario?.fotoUrl) pintarAvatar(avatar, { ...usuario, colorAvatar: color.value });
     }));
@@ -110,7 +99,6 @@ function iniciarPerfil(pantalla) {
         temporizadorGuardado = setTimeout(() => (guardado.hidden = true), AVISO_GUARDADO_MS);
     }, { reactivar: true });
 
-    // ---- Foto: se sube apenas se elige ----
     botonFoto.addEventListener('click', () => entradaFoto.click());
 
     entradaFoto.addEventListener('change', async () => {
@@ -136,7 +124,7 @@ function iniciarPerfil(pantalla) {
         } catch (error) {
             mostrarTexto(errorFoto, error.errores?.foto?.[0] ?? error.message);
         } finally {
-            entradaFoto.value = ''; // permite elegir la misma foto otra vez
+            entradaFoto.value = '';
             botonFoto.disabled = false;
             estadoFoto.hidden = true;
         }
@@ -149,9 +137,6 @@ function iniciarPerfil(pantalla) {
     });
 }
 
-// ---- Buscador de usuarios -------------------------------------------------------------------
-
-/** Una persona de los resultados. Todo va como texto, nunca como HTML. */
 function filaDe(persona) {
     const fila = document.createElement('li');
     fila.className = 'flex items-center gap-3 rounded-campo bg-cielo px-4 py-3';
@@ -190,7 +175,7 @@ function iniciarBuscador(pantalla) {
     const avisoError = pantalla.querySelector('[data-error-busqueda]');
     const lista = pantalla.querySelector('[data-resultados]');
     let espera = null;
-    let busqueda = 0; // la respuesta que llegue de una búsqueda vieja se descarta
+    let busqueda = 0;
 
     function mostrarAyuda(texto) {
         mostrarTexto(ayuda, texto);
@@ -228,11 +213,10 @@ function iniciarBuscador(pantalla) {
         espera = setTimeout(buscar, ESPERA_BUSQUEDA_MS);
     });
 
-    // Enter busca de inmediato
     formulario.addEventListener('submit', (evento) => {
         evento.preventDefault();
         clearTimeout(espera);
-        void buscar(); // buscar() atrapa sus propios errores
+        void buscar();
     });
 }
 

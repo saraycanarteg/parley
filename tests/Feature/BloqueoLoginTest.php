@@ -31,7 +31,6 @@ class BloqueoLoginTest extends TestCase
         return User::factory()->create(['email' => $email]);
     }
 
-    /** La contraseña de la factory es Parley123. */
     private function entrar(string $email = self::EMAIL, string $password = 'Parley123')
     {
         return $this->postJson('/api/auth/login', ['email' => $email, 'password' => $password]);
@@ -107,12 +106,11 @@ class BloqueoLoginTest extends TestCase
     {
         $this->usuario();
 
-        // Cuatro fallos y el quinto 9 minutos después: aún caben en los 10 minutos
         $this->fallar(4);
         $this->travel(9)->minutes();
         $this->fallar(1);
 
-        $this->travel(14)->minutes(); // 14 min después del quinto fallo
+        $this->travel(14)->minutes();
         $this->entrar()->assertStatus(429);
 
         $this->travel(1)->minutes();
@@ -125,7 +123,7 @@ class BloqueoLoginTest extends TestCase
         $this->fallar(5);
 
         $this->travel(10)->minutes();
-        $this->fallar(3); // rechazados con 429: no se anotan como fallos
+        $this->fallar(3);
         $this->assertSame(5, IntentoLogin::where('exitoso', false)->count());
 
         $this->travel(5)->minutes();
@@ -143,7 +141,7 @@ class BloqueoLoginTest extends TestCase
         $this->fallar(1);
         $this->travel(3)->minutes();
         $this->fallar(1);
-        $this->travel(2)->minutes(); // el primero ya quedó a 11 minutos
+        $this->travel(2)->minutes();
         $this->fallar(1);
 
         $this->entrar()->assertOk();
@@ -154,8 +152,8 @@ class BloqueoLoginTest extends TestCase
         $this->usuario();
 
         $this->fallar(1);
-        $this->travel(11)->minutes(); // el primero sale de la ventana
-        $this->fallar(4); // y estos cuatro más el nuevo ya suman cinco dentro de 10 minutos
+        $this->travel(11)->minutes();
+        $this->fallar(4);
         $this->entrar(password: 'Incorrecta1')->assertStatus(429);
     }
 
@@ -252,7 +250,6 @@ class BloqueoLoginTest extends TestCase
         $eventos = EventoSistema::where('tipo', 'login.fallido')->get();
         $this->assertCount(2, $eventos);
         $this->assertSame('ADVERTENCIA', $eventos[0]->nivel->value);
-        // jsonb no conserva el orden de las claves
         $this->assertEquals(['identificador' => self::EMAIL_AJENO, 'motivo' => 'credenciales'], $eventos[0]->datos);
         $this->assertNull($eventos[0]->user_id);
     }

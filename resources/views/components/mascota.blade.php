@@ -1,9 +1,3 @@
-{{--
-| La mascota de Parley: una mancha con dos ojos. Logo, estados vacíos y adorno del login.
-| <x-mascota class="w-48" />
-| <x-mascota color="papel" fondo="limon" :animada="true" class="w-72" />
-| Colores: crema, papel, limon, rosa, menta, cielo. fondo agrega la mancha de atrás.
---}}
 @props(['color' => 'papel', 'fondo' => null, 'animada' => false])
 
 @php

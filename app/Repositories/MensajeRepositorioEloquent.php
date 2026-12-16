@@ -12,8 +12,6 @@ class MensajeRepositorioEloquent implements MensajeRepositorio
 {
     public function bloquearConversacion(int $conversacionId): ?int
     {
-        // Igual que PujaService en subastas: el lock serializa los envíos de esta conversación,
-        // así dos mensajes a la vez nunca reciben el mismo seq (RNF-02, RNF-06)
         $seq = Conversacion::whereKey($conversacionId)->lockForUpdate()->value('ultimo_seq');
 
         return $seq === null ? null : (int) $seq;
@@ -53,7 +51,6 @@ class MensajeRepositorioEloquent implements MensajeRepositorio
 
     public function anteriores(int $conversacionId, ?int $antesDeSeq, int $limite): Collection
     {
-        // Recorre el índice único (conversacion_id, seq) de atrás hacia adelante: no hace falta OFFSET
         return Mensaje::where('conversacion_id', $conversacionId)
             ->when($antesDeSeq !== null, fn ($q) => $q->where('seq', '<', $antesDeSeq))
             ->orderByDesc('seq')
@@ -91,7 +88,6 @@ class MensajeRepositorioEloquent implements MensajeRepositorio
 
         (clone $activos)->where('user_id', '<>', $mensaje->emisor_id)->increment('no_leidos');
 
-        // Quien escribe ya vio la conversación hasta su propio mensaje
         (clone $activos)->where('user_id', $mensaje->emisor_id)->update([
             'entregado_hasta_seq' => $mensaje->seq,
             'leido_hasta_seq' => $mensaje->seq,

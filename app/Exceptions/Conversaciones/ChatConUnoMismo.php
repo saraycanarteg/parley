@@ -4,7 +4,6 @@ namespace App\Exceptions\Conversaciones;
 
 use App\Exceptions\ApiException;
 
-/** 422: se pidió un chat individual con uno mismo. */
 class ChatConUnoMismo extends ApiException
 {
     public function __construct()

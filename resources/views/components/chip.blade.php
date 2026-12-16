@@ -1,8 +1,3 @@
-{{--
-| Chip píldora pastel con texto tinta de 12 px.
-| <x-chip color="cielo">Dome</x-chip>
-| <x-chip color="cielo" quitar="Quitar a Dome" data-usuario="2">Dome</x-chip>   con botón ×
---}}
 @props(['color' => 'limon', 'quitar' => null])
 
 @php

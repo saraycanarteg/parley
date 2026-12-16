@@ -142,8 +142,6 @@ class MensajeServiceTest extends TestCase
         $id = (string) Str::uuid();
         $primero = $this->enviar($this->ana, 'Hola', $id)['mensaje'];
 
-        // El segundo reintento consultó antes de que el primero hiciera commit: no lo vio, intenta
-        // insertar y choca con el índice único (emisor_id, client_message_id)
         $this->app->bind(MensajeRepositorio::class, fn () => new class extends MensajeRepositorioEloquent
         {
             private bool $primeraConsulta = true;
@@ -220,7 +218,6 @@ class MensajeServiceTest extends TestCase
 
     public function test_si_falla_a_la_mitad_no_queda_nada_guardado(): void
     {
-        // El mensaje se inserta, pero falla la actualización de la conversación: se revierte la transacción completa
         $this->app->bind(MensajeRepositorio::class, fn () => new class extends MensajeRepositorioEloquent
         {
             public function registrarComoUltimo(Mensaje $mensaje): void

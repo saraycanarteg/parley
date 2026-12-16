@@ -1,8 +1,5 @@
 <?php
 
-// Danny: chats individuales y grupos.
-// Endpoints: POST /conversaciones, /grupos/*, GET /conversaciones/{id}
-
 use App\Http\Controllers\Api\ConversacionController;
 use Illuminate\Support\Facades\Route;
 

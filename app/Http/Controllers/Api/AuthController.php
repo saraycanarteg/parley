@@ -8,7 +8,6 @@ use App\Http\Requests\LoginRequest;
 use App\Http\Requests\RegistroRequest;
 use App\Http\Requests\TokenRefrescoRequest;
 use App\Http\Resources\UsuarioResource;
-use App\Models\User;
 use App\Services\AutenticacionCorreo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -53,7 +52,6 @@ class AuthController extends Controller
         return response()->noContent();
     }
 
-    /** @param  array{usuario: User, tokenAcceso: string, tokenRefresco: string, expiraEn: int}  $sesion */
     private function respuestaDeSesion(array $sesion, Request $request): JsonResponse
     {
         return response()->json([

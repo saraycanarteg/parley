@@ -1,13 +1,8 @@
 #!/usr/bin/env sh
-# Prueba 5 completa: un cliente conectado pierde la red 2 minutos; mientras tanto le llegan 50 mensajes.
-# Al volver debe reconectar solo (esperas 1, 2, 4, 8, 16, 30 s), traer los 50 por /api/sync y seguir
-# recibiendo eventos en vivo. Borra los datos y el contenedor de prueba aunque falle.
-#
-#   sh tests/carga/5-corte-red.sh [segundosSinRed]
 
 set -eu
 
-SIN_RED="${1:-120}" # con menos de ~60 s TCP puede absorber el corte y el cliente ni lo nota
+SIN_RED="${1:-120}"
 RED=parley_default
 CLIENTE=parley-carga-red
 SEMILLA="$(docker compose exec -T app php tests/carga/sembrar.php sembrar 100)"
@@ -40,6 +35,5 @@ VUELTA="$(date +%s%3N)"
 docker network connect "$RED" "$CLIENTE"
 echo "red restablecida" >&2
 
-# Si en 3 minutos no terminó, se resume lo que haya
 timeout 180 docker wait "$CLIENTE" >/dev/null || echo "el cliente no terminó a tiempo" >&2
 docker logs "$CLIENTE" 2>&1 | docker compose exec -T vite node tests/carga/5-corte-red.mjs --resumir "$CORTE" "$VUELTA"

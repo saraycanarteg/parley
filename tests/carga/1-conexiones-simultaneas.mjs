@@ -1,9 +1,3 @@
-// Prueba 1: 1 000 conexiones y desconexiones simultáneas (RNF-01, RNF-02).
-// Abre todas a la vez, espera el connection_established de cada una, las cierra todas a la vez
-// y comprueba que el servidor sigue aceptando conexiones.
-//
-//   docker compose exec vite node tests/carga/1-conexiones-simultaneas.mjs [cantidad]
-
 import { conectar, esperar, resumen } from './pusher-minimo.mjs';
 
 const CANTIDAD = Number(process.argv[2] ?? 1000);

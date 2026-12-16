@@ -20,7 +20,6 @@ class BandejaService implements Bandeja
             ->all();
     }
 
-    /** @return array<string, mixed> */
     private function formato(object $fila): array
     {
         $otro = $fila->tipo === TipoConversacion::Individual->value && $fila->otro_id !== null ? [
@@ -34,7 +33,6 @@ class BandejaService implements Bandeja
         return [
             'id' => (int) $fila->id,
             'tipo' => $fila->tipo,
-            // El chat individual se llama como la otra persona
             'nombre' => $otro['nombre'] ?? $fila->nombre ?? 'Chat',
             'otroUsuario' => $otro,
             'ultimoSeq' => (int) $fila->ultimo_seq,

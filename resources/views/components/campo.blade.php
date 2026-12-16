@@ -1,9 +1,3 @@
-{{--
-| Campo de texto con etiqueta, ayuda y error.
-| <x-campo etiqueta="Correo" name="email" type="email" autocomplete="email" required />
-| El error viene de $errors o de :error. Desde JS: poner aria-invalid="true" en el input
-| y el texto en el elemento [data-error-de="email"] (quitarle hidden).
---}}
 @props(['etiqueta', 'name', 'type' => 'text', 'id' => null, 'ayuda' => null, 'ayudaClase' => 'text-pequeno text-gris', 'error' => null])
 
 @php

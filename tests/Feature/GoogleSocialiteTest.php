@@ -11,7 +11,6 @@ use GuzzleHttp\Psr7\Response;
 use Laravel\Socialite\Facades\Socialite;
 use Tests\TestCase;
 
-/** El adaptador real de Google, con las respuestas de Google simuladas: no sale a internet. */
 class GoogleSocialiteTest extends TestCase
 {
     private const EMAIL = 'ana@gmail.com';
@@ -27,10 +26,8 @@ class GoogleSocialiteTest extends TestCase
         ]]);
     }
 
-    /** @param  list<Response>  $respuestas */
     private function responder(array $respuestas): void
     {
-        // Socialite reutiliza el mismo proveedor, así que el adaptador usa este cliente
         Socialite::driver('google')->setHttpClient(new Client(['handler' => HandlerStack::create(new MockHandler($respuestas))]));
     }
 

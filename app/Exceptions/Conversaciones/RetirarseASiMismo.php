@@ -4,7 +4,6 @@ namespace App\Exceptions\Conversaciones;
 
 use App\Exceptions\ApiException;
 
-/** 422: el creador intentó retirarse a sí mismo; para eso está salir. */
 class RetirarseASiMismo extends ApiException
 {
     public function __construct()

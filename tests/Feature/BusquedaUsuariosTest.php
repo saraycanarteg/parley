@@ -28,7 +28,6 @@ class BusquedaUsuariosTest extends TestCase
         ]);
     }
 
-    /** @return array<int, string> nombres de usuario encontrados */
     private function buscar(string $texto): array
     {
         return $this->actingAs($this->yo, 'jwt')

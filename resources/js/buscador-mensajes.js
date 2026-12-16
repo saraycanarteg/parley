@@ -1,10 +1,3 @@
-// Búsqueda de mensajes por palabra clave (Saray): GET /mensajes/buscar?q=.
-//
-// Mientras el campo tiene texto, los resultados reemplazan a la lista de chats. Cada resultado
-// abre su chat y lleva hasta el mensaje. Las coincidencias llegan entre los caracteres \u0002 y
-// \u0003: el fragmento se pone como texto y solo esas partes van dentro de <mark>, así el
-// contenido de un mensaje nunca se interpreta como HTML.
-
 import { api, sesion } from './api';
 import { chat } from './chat';
 import { listaChats } from './lista-chats';
@@ -22,7 +15,7 @@ const resultados = zona?.querySelector('[data-resultados]');
 const formatoFecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short' });
 
 let espera = null;
-let ultimaBusqueda = 0; // descarta las respuestas que llegan después de una búsqueda más nueva
+let ultimaBusqueda = 0;
 
 function mostrarZona(buscando) {
     zona.hidden = !buscando;
@@ -31,7 +24,6 @@ function mostrarZona(buscando) {
     });
 }
 
-/** "texto \u0002palabra\u0003 texto" -> nodos de texto y <mark>. */
 function resaltar(fragmento) {
     const nodos = [];
 
@@ -57,7 +49,6 @@ function crearResultado(resultado) {
     boton.type = 'button';
     boton.dataset.conversacion = resultado.conversacionId;
     boton.dataset.seq = resultado.seq;
-    // Guía: cielo para los resultados de búsqueda
     boton.className = 'flex w-full flex-col gap-0.5 rounded-campo bg-cielo px-4 py-2.5 text-left transition duration-200 ease-suave hover:-translate-y-0.5';
 
     const arriba = document.createElement('span');
@@ -129,11 +120,9 @@ if (formulario && sesion.token()) {
     formulario.addEventListener('submit', (evento) => {
         evento.preventDefault();
         clearTimeout(espera);
-        // buscar() atrapa sus propios errores
         if (campo.value.trim().length >= MINIMO) void buscar(campo.value.trim());
     });
 
-    // Escape borra la búsqueda y vuelve a la lista
     campo.addEventListener('keydown', (evento) => {
         if (evento.key === 'Escape') {
             campo.value = '';

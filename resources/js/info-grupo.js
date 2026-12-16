@@ -1,12 +1,3 @@
-// Panel de información del grupo (Danny): resources/views/conversaciones/info-grupo.blade.php.
-//
-// Cuando se abre un grupo (evento 'chat.abierto' de chat.js), pone un botón en el encabezado del chat.
-// El panel muestra los miembros (GET /conversaciones/{id}); el creador agrega personas
-// (POST /grupos/{id}/participantes) y las retira (DELETE), y cualquiera puede salir (POST /grupos/{id}/salir).
-//
-// Con conversacion.actualizada del grupo abierto se vuelve a pedir: si a esta persona la retiraron
-// (o salió desde otro dispositivo), se avisa y se vuelve a la lista.
-
 import { api, sesion } from './api';
 import { avisos } from './avisos';
 import { crearAvatar } from './avatar';
@@ -19,11 +10,11 @@ const SIN_ACCESO = new Set([403, 404]);
 const modal = document.querySelector('[data-info-grupo]');
 const pantalla = document.getElementById('pantalla-chats');
 
-let abierta = null; // id de la conversación abierta en el chat
-let grupo = null; // datos del grupo abierto, como llegan de GET /conversaciones/{id}
+let abierta = null;
+let grupo = null;
 let espera = null;
 let busqueda = 0;
-const encontrados = new Map(); // id -> persona de la última búsqueda
+const encontrados = new Map();
 
 const yo = () => sesion.usuario()?.id;
 const esCreador = () => grupo?.creadorId === yo();
@@ -111,8 +102,6 @@ async function cargar(id) {
     return grupo;
 }
 
-// ---- Botón del encabezado -------------------------------------------------------------------
-
 function quitarBoton() {
     pantalla.querySelector('[data-abrir-info-grupo]')?.remove();
 }
@@ -133,17 +122,12 @@ async function alAbrirChat({ conversacionId }) {
         const datos = await cargar(conversacionId);
         if (abierta === conversacionId && datos.tipo === 'GRUPO') ponerBoton();
     } catch {
-        // El chat ya avisa si no se pudo abrir; sin datos simplemente no hay botón
     }
 }
 
-// ---- Acciones -------------------------------------------------------------------------------
-
-/** Ya no está en el grupo: se avisa y se vuelve a la lista (el chat abierto deja de servir). */
 function salirDeLaPantalla(texto) {
     const conversacionId = abierta;
 
-    // Primero se suelta el grupo: así el aviso de abajo no vuelve a entrar en el oyente de este archivo
     abierta = null;
     grupo = null;
     quitarBoton();
@@ -205,8 +189,6 @@ function limpiarBusqueda() {
     el('[data-info-resultados]').replaceChildren();
 }
 
-// ---- Arranque -------------------------------------------------------------------------------
-
 if (modal && pantalla && sesion.token()) {
     realtime.on('chat.abierto', alAbrirChat);
 
@@ -254,7 +236,7 @@ if (modal && pantalla && sesion.token()) {
 
         evento.preventDefault();
         clearTimeout(espera);
-        void buscarParaAgregar(); // atrapa sus propios errores
+        void buscarParaAgregar();
     });
 
     el('[data-salir-grupo]').addEventListener('click', async () => {
@@ -268,7 +250,6 @@ if (modal && pantalla && sesion.token()) {
         }
     });
 
-    // Cambios del grupo abierto hechos por otros (o por esta misma persona en otro dispositivo)
     realtime.on('conversacion.actualizada', async ({ conversacionId, usuarioIds = [] }) => {
         if (conversacionId !== abierta || !grupo) return;
 

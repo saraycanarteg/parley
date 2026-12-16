@@ -1,6 +1,5 @@
 name: parley
 
-# Un contenedor por servicio, en un solo nodo (sin balanceo ni réplicas).
 services:
   db:
     image: postgres:17-alpine
@@ -24,7 +23,6 @@ services:
     volumes:
       - .:/var/www/html
     command: php artisan serve --host=0.0.0.0 --port=8000
-    # Varias peticiones a la vez: una pantalla pide el HTML y varias llamadas a la API
     environment:
       PHP_CLI_SERVER_WORKERS: 4
     ports:
@@ -37,11 +35,7 @@ services:
     build: .
     volumes:
       - .:/var/www/html
-    # Jeancarlo: sin --debug. Ese modo pinta cada frame en consola y retiene memoria: con 500
-    # conexiones y 100 mensajes/s Reverb agotó incluso 512 MB y se cayó (docs/pruebas-carga.md).
-    # Para depurar a mano: docker compose run --rm --service-ports reverb php artisan reverb:start --host=0.0.0.0 --debug
     command: php artisan reverb:start --host=0.0.0.0 --port=8080
-    # Jeancarlo: cada conexión es un descriptor; el límite por defecto (1 024) no alcanza para RNF-01
     ulimits:
       nofile:
         soft: 10000
@@ -71,7 +65,6 @@ services:
     ports:
       - "5173:5173"
 
-  # Jeancarlo: HTTPS y WSS con TLS 1.2+ (RNF-05). https://localhost y wss://localhost/app
   caddy:
     image: caddy:2-alpine
     ports:
@@ -79,12 +72,10 @@ services:
       - "443:443"
     volumes:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      # Guarda la CA local: así el certificado no cambia en cada arranque
       - caddy-data:/data
     depends_on:
       - app
 
-  # Calidad (RNF-10). No arrancan con "docker compose up"; ver README.
   sonarqube:
     image: sonarqube:community
     profiles: ["calidad"]
@@ -102,7 +93,6 @@ services:
     environment:
       SONAR_HOST_URL: http://sonarqube:9000
       SONAR_TOKEN: ${SONAR_TOKEN:-}
-      # Misma ruta que en el contenedor app, así coinciden las rutas de coverage/clover.xml
       SONAR_SCANNER_OPTS: -Dsonar.projectBaseDir=/var/www/html
     depends_on:
       - sonarqube

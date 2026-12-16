@@ -1,12 +1,3 @@
-// Administración (Danny): resources/views/admin.blade.php.
-//
-// - Usuarios (GET /admin/usuarios): un interruptor por cuenta. Apagarlo suspende la cuenta
-//   (POST /admin/usuarios/{id}/suspender) y encenderlo la reactiva. Los administradores no se suspenden.
-// - Bitácora (GET /admin/eventos): filtros por nivel, tipo, fechas y usuario, paginada de a 10.
-//   Cada evento lleva un punto de color: menta para info, limón para advertencia y rosa para error.
-//
-// Además, en la lista de chats agrega el enlace a esta pantalla si el usuario es administrador.
-
 import { api, sesion } from './api';
 import { avisos } from './avisos';
 import { crearAvatar } from './avatar';
@@ -21,16 +12,12 @@ const formatoFecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'sho
 
 const esAdministrador = () => sesion.usuario()?.rol === ADMINISTRADOR;
 
-// ---- Enlace en la lista de chats ------------------------------------------------------------
-
 const plantillaEnlace = document.getElementById('plantilla-enlace-admin');
 
 if (plantillaEnlace && esAdministrador()) {
     const nav = document.querySelector('#pantalla-chats nav[aria-label="Cuenta"]');
     nav?.prepend(plantillaEnlace.content.firstElementChild.cloneNode(true));
 }
-
-// ---- Usuarios -------------------------------------------------------------------------------
 
 const pantalla = document.getElementById('pantalla-admin');
 
@@ -137,15 +124,13 @@ async function cambiarCuenta(entrada) {
         const usuario = await api.post(`/admin/usuarios/${id}/${activar ? 'reactivar' : 'suspender'}`);
         entrada.closest('li').replaceWith(filaUsuario(usuario));
         avisos.mostrar(activar ? `Se reactivó la cuenta de ${nombre}.` : `Se suspendió la cuenta de ${nombre}.`, { etiqueta: 'Listo' });
-        await cargarEventos(true); // la suspensión ya está en la bitácora
+        await cargarEventos(true);
     } catch (error) {
         entrada.checked = !activar;
         entrada.disabled = false;
         avisos.desdeError(error);
     }
 }
-
-// ---- Bitácora -------------------------------------------------------------------------------
 
 let paginaEventos = 1;
 let ultimaPaginaEventos = 1;
@@ -208,7 +193,6 @@ function filtrosEventos() {
     return consulta;
 }
 
-/** Carga una página de la bitácora; al cambiar filtros vuelve a la primera. */
 async function cargarEventos(reiniciar) {
     const estado = pantalla.querySelector('[data-eventos-estado]');
     const lista = pantalla.querySelector('[data-eventos]');
@@ -243,8 +227,6 @@ async function cargarEventos(reiniciar) {
     }
 }
 
-// ---- Arranque -------------------------------------------------------------------------------
-
 if (pantalla && api.sesion.exigir()) {
     if (esAdministrador()) {
         let espera = null;
@@ -254,7 +236,7 @@ if (pantalla && api.sesion.exigir()) {
             clearTimeout(espera);
             espera = setTimeout(() => {
                 paginaUsuarios = 1;
-                void cargarUsuarios(); // atrapa sus propios errores
+                void cargarUsuarios();
             }, ESPERA_BUSQUEDA_MS);
         });
 
@@ -298,7 +280,6 @@ if (pantalla && api.sesion.exigir()) {
         void cargarUsuarios();
         void cargarEventos(true);
     } else {
-        // La API igual responde 403: esto solo evita mostrar una pantalla vacía
         location.assign('/chats');
     }
 }

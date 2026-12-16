@@ -28,8 +28,6 @@ class CursoresRepositorioEloquent implements CursoresRepositorio
 
     public function avanzar(int $conversacionId, int $usuarioId, int $entregadoHastaSeq, int $leidoHastaSeq): ?array
     {
-        // GREATEST hace que dos peticiones a la vez (o una vieja que llega tarde) no retrocedan
-        // el cursor, sin bloquear la fila más que lo que dura esta sentencia (RNF-02)
         $fila = DB::selectOne(<<<'SQL'
             UPDATE participantes
                SET entregado_hasta_seq = GREATEST(entregado_hasta_seq, :entregado1),

@@ -1,10 +1,3 @@
-{{--
-| Layout base de todas las pantallas.
-| Uso:  @extends('layouts.app')
-|       @section('titulo', 'Chats')
-|       @section('contenido') ... @endsection
-|       @push('scripts') <script type="module">...</script> @endpush
---}}
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 <head>

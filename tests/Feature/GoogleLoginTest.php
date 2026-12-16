@@ -48,12 +48,10 @@ class GoogleLoginTest extends TestCase
         ]);
     }
 
-    /** Un Google de mentira: devuelve la cuenta que se le pase, o falla, y guarda los códigos que recibió. */
     private function google(?CuentaGoogle $cuenta = null, ?CredencialesInvalidas $falla = null): object
     {
         $google = new class($cuenta ?? $this->cuenta(), $falla, self::URL_GOOGLE) implements ProveedorGoogle
         {
-            /** @var list<string> */
             public array $codigos = [];
 
             public function __construct(private readonly CuentaGoogle $cuenta, private readonly ?CredencialesInvalidas $falla, private readonly string $urlBase) {}
@@ -76,13 +74,11 @@ class GoogleLoginTest extends TestCase
         return $google;
     }
 
-    /** El navegador vuelve de Google con el estado que guardó la cookie (la API no cifra cookies). */
     private function volverDeGoogle(string $consulta = 'state=abc&code=codigo-de-google', string $estado = 'abc')
     {
         return $this->withUnencryptedCookie(self::COOKIE, $estado)->get('/api/auth/google/callback?'.$consulta);
     }
 
-    /** @return array{tokenAcceso: string, tokenRefresco: string, usuario: array<string, mixed>} */
     private function sesionDelFragmento($respuesta): array
     {
         $respuesta->assertRedirectContains('/auth/google/retorno#');
@@ -184,7 +180,6 @@ class GoogleLoginTest extends TestCase
         $this->assertSame('google-111', $existente->google_id);
         $this->assertSame('Ana de siempre', $existente->nombre);
         $this->assertSame(self::FOTO, $existente->foto_url);
-        // Sigue pudiendo entrar con su contraseña
         $this->postJson(self::RUTA_LOGIN, ['email' => self::EMAIL, 'password' => 'Parley123'])->assertOk();
     }
 

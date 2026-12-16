@@ -10,12 +10,10 @@ use Illuminate\Http\UploadedFile;
 
 class PerfilService implements GestorPerfil
 {
-    /** Las fotos subidas por los usuarios se sirven desde public/storage (php artisan storage:link). */
     private const CARPETA = 'fotos';
 
     private const PREFIJO_URL = '/storage/fotos/';
 
-    /** Campo de la API => columna */
     private const CAMPOS = [
         'nombre' => 'nombre',
         'mensajeEstado' => 'mensaje_estado',
@@ -44,14 +42,11 @@ class PerfilService implements GestorPerfil
     {
         $disco = $this->discos->disk('public');
 
-        // El nombre del archivo lo pone Laravel (aleatorio y con la extensión según el contenido):
-        // nunca se usa el que manda el navegador
         $ruta = $foto->store(self::CARPETA, 'public');
         $anterior = $usuario->foto_url;
 
         $usuario = $this->usuarios->actualizar($usuario, ['foto_url' => '/storage/'.$ruta]);
 
-        // Solo se borran las fotos propias: la de Google es una URL de afuera
         if ($anterior !== null && str_starts_with($anterior, self::PREFIJO_URL)) {
             $disco->delete(self::CARPETA.'/'.basename($anterior));
         }

@@ -1,10 +1,3 @@
-// Avatar para las listas que arma el JavaScript (Saray): el mismo dibujo de <x-avatar>.
-//
-//   const el = crearAvatar({ nombre, colorAvatar, fotoUrl }, { tamano: 'md', usuarioId: 5 });
-//
-// Con usuarioId lleva el punto de presencia (data-presencia-de) y presencia.js lo mantiene al día.
-// Todo se pone como texto o atributo: nunca HTML que venga de la API.
-
 const RELLENOS = { limon: 'fill-limon', rosa: 'fill-rosa', menta: 'fill-menta', cielo: 'fill-cielo' };
 
 const TAMANOS = {
@@ -36,7 +29,6 @@ function mancha(color) {
     return svg;
 }
 
-/** Solo direcciones http(s) o rutas del mismo sitio: se descarta javascript:, data:… */
 function urlSegura(valor) {
     if (typeof valor !== 'string' || valor === '') return null;
 

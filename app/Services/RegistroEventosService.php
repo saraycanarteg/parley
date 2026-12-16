@@ -12,13 +12,6 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
 
-/**
- * Bitácora en la base (eventos_sistema) y en el log "parley" (RF-09, observabilidad).
- *
- * Nunca lanza: si falla el log o la base, la acción que se registra sigue. El INSERT va en su propia
- * transacción; dentro de la transacción de quien llama es un savepoint, así un INSERT fallido no deja
- * esa transacción abortada en PostgreSQL (por ejemplo, al suspender una cuenta).
- */
 class RegistroEventosService implements RegistroEventos
 {
     public function __construct(
@@ -49,18 +42,15 @@ class RegistroEventosService implements RegistroEventos
                 'datos' => $datos,
             ]));
         } catch (Throwable $e) {
-            // Queda al menos en el log
             $this->escribirLog('error', 'bitacora.no_guardada: '.$e->getMessage(), ['tipo' => $tipo]);
         }
     }
 
-    /** @param  array<string, mixed>  $contexto */
     private function escribirLog(string $nivel, string $mensaje, array $contexto): void
     {
         try {
             Log::channel('parley')->log($nivel, $mensaje, $contexto);
         } catch (Throwable) {
-            // Sin disco o sin permisos: la base sigue siendo la bitácora
         }
     }
 

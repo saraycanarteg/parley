@@ -11,16 +11,13 @@ class FotoPerfilRequest extends FormRequest
         return true;
     }
 
-    /** @return array<string, array<int, string>> */
     public function rules(): array
     {
         return [
-            // 2 MB como máximo. "image" mira el contenido, no solo la extensión, y deja fuera el SVG.
             'foto' => ['required', 'file', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
         ];
     }
 
-    /** @return array<string, string> */
     public function messages(): array
     {
         return [

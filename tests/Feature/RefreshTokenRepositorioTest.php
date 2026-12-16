@@ -10,10 +10,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
-/**
- * El repositorio solo contra la base real. AuthService ya descarta los tokens que no sirven antes
- * de rotar; aquí se comprueba que la base también lo impide si dos pedidos llegan a la vez.
- */
 class RefreshTokenRepositorioTest extends TestCase
 {
     use RefreshDatabase;

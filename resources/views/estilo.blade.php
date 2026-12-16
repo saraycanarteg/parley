@@ -29,7 +29,6 @@
         ['bg-limon', '06/12 · 10:40', 'login.fallido · dome (2.º intento)'],
         ['bg-rosa', '06/12 · 09:58', 'acceso.denegado · conversación 7'],
     ];
-    // Fragmentos para copiar; se imprimen escapados dentro de <pre>
     $codigo = [
         'botones' => <<<'BLADE'
 <x-boton>Guardar</x-boton>
@@ -47,7 +46,7 @@ BLADE,
 BLADE,
         'chips' => <<<'BLADE'
 <x-chip color="cielo">Grupo</x-chip>
-<x-chip color="cielo" quitar="Quitar a Dome">Dome</x-chip>   {{-- dispara "chip:quitado" --}}
+<x-chip color="cielo" quitar="Quitar a Dome">Dome</x-chip>
 <x-boton-icono icono="enviar" etiqueta="Enviar" variante="tinta" />
 <x-boton-icono icono="mas" etiqueta="Agregar" tamano="sm" :redondo="true" />
 BLADE,
@@ -74,7 +73,6 @@ BLADE,
 @section('contenido')
 <div class="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:py-6">
 
-    {{-- Encabezado --}}
     <header class="flex flex-col gap-6 rounded-tarjeta bg-papel p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
         <div class="flex items-center gap-5">
             <x-mascota color="limon" class="w-20 shrink-0" :animada="true" />
@@ -89,7 +87,6 @@ BLADE,
 
     <div class="grid items-start gap-4 *:min-w-0 lg:grid-cols-2">
 
-        {{-- Paleta --}}
         <x-tarjeta etiqueta="Paleta" class="lg:col-span-2">
             <ul class="grid grid-cols-3 gap-4 sm:grid-cols-5 lg:grid-cols-9">
                 @foreach ($paleta as [$nombre, $clase, $hex, $uso])
@@ -103,7 +100,6 @@ BLADE,
             </ul>
         </x-tarjeta>
 
-        {{-- Tipografía --}}
         <x-tarjeta etiqueta="Tipografía">
             <div class="mb-6 flex min-w-0 items-end justify-between gap-4 border-b border-borde pb-6">
                 <p class="text-[4.5rem] leading-none font-bold">Aa</p>
@@ -132,7 +128,6 @@ BLADE,
             </dl>
         </x-tarjeta>
 
-        {{-- Botones --}}
         <x-tarjeta etiqueta="Botones">
             <div class="flex flex-wrap items-center gap-4">
                 <x-boton>Botón primario</x-boton>
@@ -147,7 +142,6 @@ BLADE,
             </details>
         </x-tarjeta>
 
-        {{-- Formularios --}}
         <x-tarjeta etiqueta="Formularios">
             <form class="grid gap-5 sm:grid-cols-2" onsubmit="return false">
                 <x-campo etiqueta="Correo" name="email_demo" type="email" placeholder="tu@correo.com" ayuda="Nunca lo mostramos a otros." />
@@ -168,7 +162,6 @@ BLADE,
             </details>
         </x-tarjeta>
 
-        {{-- Chips y botones de icono --}}
         <x-tarjeta etiqueta="Chips y botones de icono">
             <div class="flex flex-wrap items-center gap-2">
                 <x-chip color="limon">Tiempo real</x-chip>
@@ -193,7 +186,6 @@ BLADE,
             </details>
         </x-tarjeta>
 
-        {{-- Avatares y mascota --}}
         <x-tarjeta etiqueta="Avatares y mascota">
             <div class="flex flex-wrap items-end gap-4">
                 <x-avatar nombre="Saray" color="limon" tamano="xl" />
@@ -214,7 +206,6 @@ BLADE,
             </details>
         </x-tarjeta>
 
-        {{-- Iconos --}}
         <x-tarjeta etiqueta="Iconos · Lucide, trazo 1,5">
             <ul class="grid grid-cols-4 gap-x-2 gap-y-5 sm:grid-cols-7">
                 @foreach ($iconos as $icono)
@@ -230,7 +221,6 @@ BLADE,
             </details>
         </x-tarjeta>
 
-        {{-- Tarjetas --}}
         <div class="grid gap-4 sm:grid-cols-2">
             <x-tarjeta etiqueta="Bitácora" enlace="#" texto-enlace="Ver todo">
                 <ul class="flex flex-col divide-y divide-borde">
@@ -254,7 +244,6 @@ BLADE,
             </x-tarjeta>
         </div>
 
-        {{-- Burbujas y modal --}}
         <x-tarjeta etiqueta="Burbujas de chat y modal">
             <div class="flex flex-col gap-2 rounded-burbuja bg-crema p-4">
                 <div class="flex items-end gap-2">

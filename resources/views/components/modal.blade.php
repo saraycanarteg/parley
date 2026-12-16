@@ -1,12 +1,3 @@
-{{--
-| Ventana modal con <dialog> nativo (Esc y el foco los maneja el navegador).
-| <x-boton data-abrir-modal="nuevo-chat">Nuevo chat</x-boton>
-| <x-modal id="nuevo-chat" titulo="Nuevo chat" descripcion="Busca a alguien por nombre o correo">
-|     ...contenido...
-|     <x-slot:pie> <x-boton variante="secundario" :flecha="false" data-cerrar-modal>Cancelar</x-boton> ... </x-slot:pie>
-| </x-modal>
-| Desde JS: document.getElementById('nuevo-chat').showModal() / .close()
---}}
 @props(['id', 'titulo', 'descripcion' => null])
 
 <dialog

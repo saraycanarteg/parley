@@ -6,12 +6,7 @@
 @section('bajada', 'Entra para seguir conversando.')
 
 @section('formulario')
-    {{--
-    | Lo envía resources/js/auth.js. El botón nace deshabilitado y el JS lo activa: antes de eso
-    | el navegador no envía nada, ni con clic ni con Enter. method="post" evita la clave en la URL.
-    --}}
     <form id="form-login" method="post" novalidate class="flex flex-col gap-4">
-        {{-- auth.js muestra el que pida ?aviso= en la URL --}}
         <output data-aviso="registrado" class="block rounded-campo bg-menta px-4 py-3 text-pequeno font-normal" hidden>
             Tu cuenta está lista. Inicia sesión.
         </output>
@@ -41,7 +36,6 @@
         <span class="h-px flex-1 bg-borde"></span>
     </div>
 
-    {{-- Es un enlace, no un fetch: el navegador va a Google y vuelve a /auth/google/retorno --}}
     <x-boton variante="secundario" :flecha="false" href="/api/auth/google/redirect" data-google class="mt-6 w-full">Continuar con Google</x-boton>
 @endsection
 

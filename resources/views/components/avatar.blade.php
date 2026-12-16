@@ -1,9 +1,3 @@
-{{--
-| Avatar: foto redonda o mancha del color del usuario con ojos.
-| <x-avatar :nombre="$u->nombre" :color="$u->color_avatar" :foto="$u->foto_url" tamano="md" />
-| :en-linea="true|false" agrega el punto de presencia (menta en línea, borde desconectado).
-| Tamaños: sm 36 px, md 48 px, lg 64 px, xl 112 px.
---}}
 @props(['nombre' => '', 'color' => 'limon', 'foto' => null, 'tamano' => 'md', 'enLinea' => null])
 
 @php

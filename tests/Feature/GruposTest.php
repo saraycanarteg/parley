@@ -133,7 +133,6 @@ class GruposTest extends TestCase
 
     public function test_si_falla_al_guardar_los_participantes_no_queda_nada(): void
     {
-        // Fallo simulado en medio de la transacción (RNF-06): el grupo ya se insertó y debe revertirse
         $this->app->bind(ConversacionRepositorio::class, fn () => new class extends ConversacionRepositorioEloquent
         {
             public function agregarParticipantes(int $conversacionId, array $usuarioIds): void

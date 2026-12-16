@@ -22,7 +22,6 @@ class RenovacionTokenTest extends TestCase
         config(['jwt.secret' => Str::random(64)]);
     }
 
-    /** Inicia sesión y devuelve la respuesta completa del login. */
     private function sesion(?User $usuario = null): array
     {
         $usuario ??= User::factory()->create(['email' => self::EMAIL]);

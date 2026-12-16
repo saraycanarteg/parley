@@ -7,9 +7,6 @@ use App\Exceptions\TiempoReal\PresenciaNoDisponible;
 use Illuminate\Broadcasting\BroadcastManager;
 use Throwable;
 
-/**
- * Pregunta a Reverb, por su API HTTP (protocolo Pusher), quién está en el canal de presencia.
- */
 class PresenciaReverb implements FuentePresencia
 {
     public function __construct(private readonly BroadcastManager $broadcast) {}

@@ -8,7 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Una fila por usuario; se actualiza con upsert al conectar y desconectar (RNF-02)
         Schema::create('sesiones_ws', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();

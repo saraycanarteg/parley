@@ -6,7 +6,6 @@
 @section('bajada', 'Solo toma un minuto.')
 
 @php
-    // Las mismas reglas que valida RegistroRequest; auth.js las marca mientras se escribe
     $reglas = [
         'largo' => 'Al menos 8 caracteres',
         'mayuscula' => 'Una letra mayúscula',
@@ -35,7 +34,6 @@
             @endforeach
         </ul>
 
-        {{-- Lo activa auth.js cuando ya puede atender el envío (ver login.blade.php) --}}
         <x-boton type="submit" class="mt-1 w-full max-w-sm self-center justify-center" disabled>Crear cuenta</x-boton>
     </form>
 @endsection

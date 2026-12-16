@@ -20,12 +20,6 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Carbon;
 use PDOException;
 
-/**
- * Envío de mensajes con garantías ACID (RF-06, RNF-06).
- *
- * En una sola transacción: se bloquea la conversación, se asigna seq = ultimo_seq + 1, se guarda
- * el mensaje y se actualizan el último mensaje y los no leídos. Se guarda completo o no se guarda nada.
- */
 class MensajeService implements Mensajeria
 {
     public const POR_PAGINA = 50;
@@ -41,7 +35,6 @@ class MensajeService implements Mensajeria
     public function enviar(User $emisor, int $conversacionId, string $clientMessageId, string $contenido): array
     {
         try {
-            // Reintento del mismo envío (por ejemplo, el ACK se perdió): no se duplica
             $previo = $this->mensajes->porClientMessageId($emisor->id, $clientMessageId);
 
             if ($previo !== null) {
@@ -52,14 +45,11 @@ class MensajeService implements Mensajeria
                 fn () => $this->guardar($emisor, $conversacionId, $clientMessageId, $contenido),
             );
         } catch (UniqueConstraintViolationException) {
-            // Dos reintentos llegaron a la vez: el segundo choca con el índice único y devuelve el primero
             return $this->repetido($this->mensajes->porClientMessageId($emisor->id, $clientMessageId), $conversacionId);
         } catch (PDOException $e) {
-            // QueryException hereda de PDOException: cubre la consulta que falla y la conexión que no abre
             throw $this->sinBaseDeDatos($e) ? new BaseDeDatosNoDisponible($e) : $e;
         }
 
-        // Solo después del commit: nadie recibe un mensaje que no quedó guardado
         $this->difundir($mensaje);
 
         return ['mensaje' => $mensaje, 'nuevo' => true];
@@ -69,7 +59,6 @@ class MensajeService implements Mensajeria
     {
         $this->exigirParticipante($usuario, $conversacionId);
 
-        // Se pide uno más para saber si quedan mensajes más atrás
         $mensajes = $this->mensajes->anteriores($conversacionId, $antesDeSeq, self::POR_PAGINA + 1);
         $hayMas = $mensajes->count() > self::POR_PAGINA;
 
@@ -100,7 +89,6 @@ class MensajeService implements Mensajeria
                 'seq' => (int) $fila->seq,
                 'emisorId' => (int) $fila->emisor_id,
                 'emisorNombre' => $fila->emisor_nombre,
-                // Las coincidencias van entre \u0002 y \u0003 (ver BuscadorRepositorioPostgres)
                 'fragmento' => $fila->fragmento,
                 'creadoEn' => Carbon::parse($fila->created_at, 'UTC')->toIso8601ZuluString('millisecond'),
             ])->values()->all();
@@ -131,11 +119,6 @@ class MensajeService implements Mensajeria
         return $mensaje;
     }
 
-    /**
-     * mensaje.nuevo a todos los participantes menos al socket que lo envió (toOthers): ese ya
-     * tiene el ACK. Si Reverb no responde, el mensaje igual quedó guardado y los demás lo
-     * reciben al sincronizar, así que no se responde con error.
-     */
     private function difundir(Mensaje $mensaje): void
     {
         $evento = (new MensajeNuevo($mensaje, $this->mensajes->participantesActivos($mensaje->conversacion_id)))
@@ -148,7 +131,6 @@ class MensajeService implements Mensajeria
         }
     }
 
-    /** @return array{mensaje: Mensaje, nuevo: bool} */
     private function repetido(?Mensaje $mensaje, int $conversacionId): array
     {
         if ($mensaje === null || $mensaje->conversacion_id !== $conversacionId) {
@@ -158,7 +140,6 @@ class MensajeService implements Mensajeria
         return ['mensaje' => $mensaje, 'nuevo' => false];
     }
 
-    /** La base no respondió: no se pudo conectar (SQLSTATE 08), se está apagando (57P) o se cortó. */
     private function sinBaseDeDatos(PDOException $e): bool
     {
         $estado = (string) ($e->errorInfo[0] ?? $e->getCode());

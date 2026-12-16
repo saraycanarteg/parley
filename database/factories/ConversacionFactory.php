@@ -7,11 +7,6 @@ use App\Models\Conversacion;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
-/**
- * Crea la conversación con sus participantes. Por defecto es un grupo de 3.
- *
- * @extends Factory<Conversacion>
- */
 class ConversacionFactory extends Factory
 {
     public function definition(): array
@@ -22,9 +17,6 @@ class ConversacionFactory extends Factory
         ];
     }
 
-    /**
-     * Grupo con estos miembros; el primero es el creador.
-     */
     public function grupo(User ...$miembros): static
     {
         return $this->state(fn () => ['creador_id' => $miembros[0]->id ?? null])
@@ -41,9 +33,6 @@ class ConversacionFactory extends Factory
         ])->afterCreating(fn (Conversacion $c) => $this->agregar($c, [$a, $b]));
     }
 
-    /**
-     * @param  array<int, User>  $usuarios
-     */
     private function agregar(Conversacion $conversacion, array $usuarios): void
     {
         foreach ($usuarios as $usuario) {

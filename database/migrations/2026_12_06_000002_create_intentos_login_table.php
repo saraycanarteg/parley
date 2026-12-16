@@ -8,10 +8,8 @@ return new class extends Migration
 {
     public function up(): void
     {
-        // Bloqueo de 15 min tras 5 intentos fallidos en 10 min (RNF-05)
         Schema::create('intentos_login', function (Blueprint $table) {
             $table->id();
-            // Correo o nombre de usuario en minúsculas, tal como se intentó
             $table->string('identificador');
             $table->string('ip', 45)->nullable();
             $table->boolean('exitoso');

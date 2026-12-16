@@ -8,15 +8,8 @@ use App\Contracts\SesionWsRepositorio;
 use App\Contracts\SincronizadorPresencia;
 use Illuminate\Support\Carbon;
 
-/**
- * Mantiene sesiones_ws al día con lo que Reverb sabe de verdad.
- *
- * Reverb no avisa a Laravel cuando alguien entra o sale del canal de presencia,
- * así que el comando presencia:sincronizar llama a este servicio cada 30 s.
- */
 class PresenciaService implements ConsultaPresencia, SincronizadorPresencia
 {
-    /** Máximo de usuarios por consulta: alcanza para una lista de chats o un grupo. */
     public const MAXIMO_USUARIOS = 100;
 
     public function __construct(
@@ -26,8 +19,6 @@ class PresenciaService implements ConsultaPresencia, SincronizadorPresencia
 
     public function sincronizar(): array
     {
-        // Si Reverb no responde, la excepción sale antes de tocar la base:
-        // no se marca a todos como desconectados por una falla de red
         $ahora = $this->fuente->usuariosConectados();
         $antes = $this->sesiones->idsEnLinea();
 
@@ -49,7 +40,6 @@ class PresenciaService implements ConsultaPresencia, SincronizadorPresencia
 
         return array_map(fn (array $estado) => [
             ...$estado,
-            // ISO 8601 en UTC, igual que el timestamp de los eventos
             'ultimaConexion' => $estado['ultimaConexion']?->toIso8601ZuluString(),
         ], $this->sesiones->estadoDe($ids));
     }

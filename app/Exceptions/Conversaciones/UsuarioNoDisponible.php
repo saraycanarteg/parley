@@ -4,7 +4,6 @@ namespace App\Exceptions\Conversaciones;
 
 use App\Exceptions\ApiException;
 
-/** 404: la otra persona no existe o un administrador suspendió su cuenta. */
 class UsuarioNoDisponible extends ApiException
 {
     public function __construct()

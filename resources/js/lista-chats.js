@@ -1,10 +1,3 @@
-// Lista de chats de la barra lateral (Saray): vista previa, hora y no leídos (RF-08).
-//
-// Se carga con GET /conversaciones y se mantiene al día sin volver a pedirla: cada mensaje
-// (mensaje.nuevo, el ACK propio o /sync) sube su chat arriba y cambia la vista previa.
-// Si llega un mensaje de un chat que no estaba en la lista, o Danny avisa conversacion.actualizada,
-// la lista se vuelve a pedir.
-
 import { api, sesion } from './api';
 import { crearAvatar } from './avatar';
 import { chat } from './chat';
@@ -15,7 +8,7 @@ const pantalla = document.getElementById('pantalla-chats');
 const lista = pantalla?.querySelector('[data-lista-chats]');
 const estado = pantalla?.querySelector('[data-lista-estado]');
 
-const conversaciones = new Map(); // id -> conversación como llega de la API
+const conversaciones = new Map();
 let recarga = null;
 
 const formatoHora = new Intl.DateTimeFormat('es', { hour: '2-digit', minute: '2-digit' });
@@ -23,7 +16,6 @@ const formatoFecha = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'sho
 
 const yo = () => sesion.usuario()?.id;
 
-/** Hoy: la hora. Ayer: "ayer". Antes: el día ("3 dic"). */
 function cuando(iso) {
     if (!iso) return '';
 
@@ -127,25 +119,22 @@ async function cargar() {
     }
 }
 
-/** Pide la lista otra vez, juntando los avisos que llegan seguidos. */
 function recargar() {
     clearTimeout(recarga);
     recarga = setTimeout(cargar, 300);
 }
 
-/** Un mensaje nuevo (propio o ajeno) sube su chat y cambia la vista previa. */
 function registrar(mensaje) {
     const conversacion = conversaciones.get(mensaje.conversacionId);
 
     if (!conversacion) {
-        recargar(); // un chat que esta pestaña todavía no conocía
+        recargar();
         return;
     }
 
-    if (mensaje.seq <= (conversacion.ultimoMensaje?.seq ?? 0)) return; // ya contado
+    if (mensaje.seq <= (conversacion.ultimoMensaje?.seq ?? 0)) return;
 
     conversacion.ultimoSeq = Math.max(conversacion.ultimoSeq, mensaje.seq);
-    // El evento no trae el nombre del emisor: en los grupos aparece con la próxima carga
     conversacion.ultimoMensaje = { ...mensaje, emisorNombre: null };
 
     if (mensaje.emisorId !== yo() && !(chat.abierta() === conversacion.id && chat.aLaVista())) {
@@ -155,7 +144,6 @@ function registrar(mensaje) {
     pintar();
 }
 
-/** Abre el chat. La promesa termina cuando cargó su primera página de mensajes. */
 function abrir(id) {
     const conversacion = conversaciones.get(id);
     if (!conversacion) return Promise.resolve();
@@ -173,7 +161,6 @@ export const listaChats = { abrir };
 if (pantalla && sesion.token()) {
     lista.addEventListener('click', (evento) => {
         const boton = evento.target.closest('[data-abrir-chat]');
-        // La carga del chat atrapa sus propios errores (chat.js)
         if (boton) void abrir(Number(boton.dataset.abrirChat));
     });
 
@@ -181,7 +168,6 @@ if (pantalla && sesion.token()) {
     realtime.on('mensaje.enviado', registrar);
     realtime.on('mensajes.sincronizados', ({ mensajes }) => mensajes.forEach(registrar));
 
-    // Otro dispositivo del mismo usuario leyó el chat
     realtime.on('mensaje.estado', ({ conversacionId, usuarioId, leidoHastaSeq }) => {
         const conversacion = conversaciones.get(conversacionId);
 
@@ -191,13 +177,10 @@ if (pantalla && sesion.token()) {
         }
     });
 
-    // Danny: se creó un chat, cambió un grupo o salió alguien
     realtime.on('conversacion.actualizada', recargar);
 
-    // Al reconectar, /sync trae los mensajes de los chats conocidos; los chats nuevos llegan con la lista
     realtime.on('conexion.restablecida', recargar);
 
-    // /sync pregunta desde el último seq de cada chat de la lista y del chat abierto
     sincronizacion.usarCursores(() => {
         const cursores = Object.fromEntries([...conversaciones.values()].map((c) => [c.id, c.ultimoSeq]));
         const abierta = chat.abierta();
@@ -206,13 +189,12 @@ if (pantalla && sesion.token()) {
         return cursores;
     });
 
-    void iniciar(); // cargar() y abrir() atrapan sus propios errores
+    void iniciar();
 }
 
 async function iniciar() {
     await cargar();
 
-    // #c=5 en la dirección: reabre ese chat al recargar la página
     const desdeDireccion = Number(new URLSearchParams(location.hash.slice(1)).get('c'));
     if (desdeDireccion) await abrir(desdeDireccion);
 }

@@ -1,15 +1,3 @@
-// Nuevo chat y nuevo grupo (Danny): modal de resources/views/conversaciones/nueva.blade.php.
-//
-// - Chat: se busca a una persona con el buscador de Dome (GET /usuarios?q=) y al elegirla se pide
-//   POST /conversaciones. Si el chat ya existía, la API devuelve el mismo (200) y se abre igual.
-// - Grupo: nombre y 2 personas o más, cada una como un chip cielo con su ×. POST /grupos.
-//
-// En los dos casos se abre el chat. Si la lista ya lo tenía (un chat que ya existía), se abre con
-// listaChats.abrir(), que pone en 0 sus no leídos igual que un clic en la lista. Si es nuevo, se abre
-// con chat.abrir() (la respuesta trae lo mismo que la lista) y se avisa a esta pestaña con
-// 'conversacion.actualizada' para que lista-chats.js recargue la lista.
-// Las demás pestañas y personas reciben ese mismo evento desde el servidor.
-
 import { api } from './api';
 import { crearAvatar } from './avatar';
 import { chat } from './chat';
@@ -24,10 +12,10 @@ const modal = document.querySelector('[data-nueva-conversacion]');
 
 let modo = 'chat';
 let espera = null;
-let busqueda = 0; // para descartar respuestas de búsquedas viejas
+let busqueda = 0;
 let enviando = false;
-let intento = 0; // sube al cerrar el modal: una respuesta que llega después ya no abre nada
-const seleccionados = new Map(); // id -> persona
+let intento = 0;
+const seleccionados = new Map();
 
 function crearFilaPersona(persona) {
     const fila = document.createElement('li');
@@ -56,7 +44,6 @@ function crearFilaPersona(persona) {
     return fila;
 }
 
-/** Chip cielo con ×, igual que <x-chip color="cielo" quitar="…">. componentes.js lo quita al tocar la ×. */
 function crearChip(persona) {
     const chip = document.createElement('span');
     chip.dataset.seleccionado = persona.id;
@@ -125,7 +112,7 @@ function cambiarModo(nuevo) {
     actualizarGrupo();
 }
 
-const porId = new Map(); // personas de la última búsqueda
+const porId = new Map();
 
 async function buscar() {
     const { campo, estado, resultados } = elementos();
@@ -156,11 +143,9 @@ async function buscar() {
     }
 }
 
-/** Abre la conversación recién creada (o la que ya existía) y avisa a la lista. */
 async function abrirCreada(conversacion) {
     modal.close();
 
-    // Ya estaba en la lista: se abre como con un clic, así sus no leídos quedan en 0
     await listaChats.abrir(conversacion.id);
     if (chat.abierta() === conversacion.id) return;
 
@@ -179,7 +164,7 @@ async function crear(ruta, cuerpo) {
 
     try {
         const conversacion = await api.post(ruta, cuerpo);
-        if (actual === intento) await abrirCreada(conversacion); // chat.js atrapa sus propios errores
+        if (actual === intento) await abrirCreada(conversacion);
     } catch (error) {
         if (actual !== intento) return;
 
@@ -218,13 +203,12 @@ if (modal) {
         espera = setTimeout(buscar, ESPERA_BUSQUEDA_MS);
     });
 
-    // Enter busca de inmediato y no envía nada
     campo.addEventListener('keydown', (evento) => {
         if (evento.key !== 'Enter') return;
 
         evento.preventDefault();
         clearTimeout(espera);
-        void buscar(); // buscar() atrapa sus propios errores
+        void buscar();
     });
 
     nombreGrupo.addEventListener('input', actualizarGrupo);
@@ -246,7 +230,6 @@ if (modal) {
         actualizarGrupo();
     });
 
-    // La × del chip: componentes.js lo quita del DOM y avisa con chip:quitado
     chips.addEventListener('chip:quitado', (evento) => {
         seleccionados.delete(Number(evento.target.dataset.seleccionado));
         queueMicrotask(actualizarGrupo);
@@ -258,7 +241,6 @@ if (modal) {
 
     modal.addEventListener('close', reiniciar);
 
-    // Al abrir, el foco va al buscador
     document.addEventListener('click', (evento) => {
         if (evento.target.closest('[data-abrir-modal="nueva-conversacion"]')) campo.focus();
     });

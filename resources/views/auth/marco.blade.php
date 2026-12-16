@@ -1,7 +1,3 @@
-{{--
-| Marco de las pantallas de acceso: título grande, tarjeta con el formulario,
-| mascota sobre una mancha limón y borde ondulado al pie.
---}}
 @extends('layouts.app')
 @section('clase-body', 'bg-papel text-tinta')
 
@@ -29,7 +25,6 @@
             </p>
         </div>
 
-        {{-- En móvil va arriba y pequeña; en escritorio, a la derecha --}}
         <div class="order-first grid place-items-center md:order-last">
             <x-mascota :color="$colorMascota" fondo="limon" :animada="true" class="w-16 md:w-full md:max-w-xs" />
         </div>

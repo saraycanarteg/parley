@@ -83,10 +83,8 @@ class RegistroEventosTest extends TestCase
     public function test_un_insert_fallido_no_aborta_la_transaccion_de_quien_llama(): void
     {
         DB::transaction(function () {
-            // user_id inexistente: la llave foránea rechaza el INSERT
             $this->bitacora()->info('cuenta.suspendida', 'Con un usuario que no existe', 999999);
 
-            // Sin savepoint, PostgreSQL respondería "current transaction is aborted"
             User::factory()->create(['nombre_usuario' => 'sigue_viva']);
         });
 

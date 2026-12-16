@@ -50,7 +50,6 @@ class SincronizacionTest extends TestCase
         return $chat;
     }
 
-    /** @param  array<int, int>  $desde */
     private function sync(User $usuario, array $desde): TestResponse
     {
         $token = $this->app->make(EmisorTokens::class)->emitirAcceso($usuario);

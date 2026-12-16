@@ -1,7 +1,3 @@
-{{--
-| Adonde vuelve el navegador después de entrar con Google. auth.js lee la sesión del fragmento (#),
-| la guarda y entra a la app. Si no hay sesión, avisa y ofrece volver al inicio de sesión.
---}}
 @extends('auth.marco')
 
 @section('titulo', 'Entrando con Google')

@@ -1,8 +1,3 @@
-{{--
-| Panel de información del grupo (Danny). Lo maneja resources/js/info-grupo.js.
-| Miembros con su avatar y un chip limón para quien lo creó. El creador agrega (buscador de Dome) y
-| retira personas; cualquier miembro puede salir del grupo.
---}}
 <x-modal id="info-grupo" titulo="Información del grupo" data-info-grupo>
     <div class="flex flex-col gap-6">
         <div class="flex items-center gap-4">
@@ -38,7 +33,6 @@
     </x-slot:pie>
 </x-modal>
 
-{{-- Botón del encabezado del chat: info-grupo.js lo copia cuando el chat abierto es un grupo --}}
 <template id="plantilla-boton-info-grupo">
     <x-boton-icono icono="usuarios" etiqueta="Información del grupo" variante="fantasma" tamano="sm" data-abrir-info-grupo />
 </template>

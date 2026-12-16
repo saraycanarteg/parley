@@ -9,7 +9,6 @@ class PaginasTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // Las pruebas no necesitan los assets compilados de Vite
         $this->withoutVite();
     }
 
@@ -25,17 +24,16 @@ class PaginasTest extends TestCase
     {
         $respuesta = $this->get('/estilo')->assertOk();
 
-        // Un rastro de cada componente base
-        $respuesta->assertSee('bg-limon text-tinta', false)          // x-boton (círculo de la flecha)
-            ->assertSee('data-error-de="clave_demo"', false)          // x-campo
-            ->assertSee('<select', false)                             // x-select
-            ->assertSee('type="radio"', false)                        // x-check
-            ->assertSee('role="switch"', false)                       // x-interruptor
-            ->assertSee('data-quitar-chip', false)                    // x-chip
-            ->assertSee('rounded-tarjeta', false)                     // x-tarjeta
-            ->assertSee('data-presencia', false)                      // x-avatar
-            ->assertSee('aria-label="Me gusta"', false)               // x-boton-icono
-            ->assertSee('<dialog', false)                             // x-modal
-            ->assertSee('&lt;x-boton&gt;Guardar&lt;/x-boton&gt;', false); // el código se ve como texto
+        $respuesta->assertSee('bg-limon text-tinta', false)
+            ->assertSee('data-error-de="clave_demo"', false)
+            ->assertSee('<select', false)
+            ->assertSee('type="radio"', false)
+            ->assertSee('role="switch"', false)
+            ->assertSee('data-quitar-chip', false)
+            ->assertSee('rounded-tarjeta', false)
+            ->assertSee('data-presencia', false)
+            ->assertSee('aria-label="Me gusta"', false)
+            ->assertSee('<dialog', false)
+            ->assertSee('&lt;x-boton&gt;Guardar&lt;/x-boton&gt;', false);
     }
 }

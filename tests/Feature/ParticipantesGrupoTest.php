@@ -42,7 +42,6 @@ class ParticipantesGrupoTest extends TestCase
         $this->caro = User::factory()->create(['nombre' => 'Caro']);
         $this->dani = User::factory()->create(['nombre' => 'Dani']);
 
-        // Ana es la creadora
         $this->grupo = Conversacion::factory()->grupo($this->ana, $this->beto, $this->caro)->create(['nombre' => 'Distribuidas']);
     }
 
@@ -78,12 +77,8 @@ class ParticipantesGrupoTest extends TestCase
         return array_map(fn (PrivateChannel $c) => $c->name, $evento->broadcastOn());
     }
 
-    // ---- Agregar --------------------------------------------------------------------------------
-
     public function test_el_creador_agrega_personas_y_se_avisa_a_todos(): void
     {
-        // unido_en de los otros es el now() de PostgreSQL, que redondea al segundo: sin esto
-        // Dani podría quedar antes en el mismo segundo
         $this->travel(1)->minute();
 
         $this->agregar($this->ana, [$this->dani->id])
@@ -132,7 +127,6 @@ class ParticipantesGrupoTest extends TestCase
 
     public function test_el_grupo_no_pasa_de_100_miembros(): void
     {
-        // Ana, Beto, Caro y 96 más: quedan 99, cabe uno
         $otros = User::factory()->count(96)->create()->pluck('id')->all();
         $this->agregar($this->ana, $otros)->assertOk()->assertJsonCount(99, 'participantes');
 
@@ -141,7 +135,6 @@ class ParticipantesGrupoTest extends TestCase
             ->assertJson(['codigo' => 'GRUPO_LLENO', 'mensaje' => 'Un grupo tiene hasta 100 miembros: puedes agregar 1 más.']);
         $this->assertNotContains($this->dani->id, $this->activos());
 
-        // Quien ya está no ocupa lugar nuevo
         $this->agregar($this->ana, [$this->beto->id, $this->dani->id])->assertOk()->assertJsonCount(100, 'participantes');
 
         $this->agregar($this->ana, [User::factory()->create()->id])
@@ -168,8 +161,6 @@ class ParticipantesGrupoTest extends TestCase
         $this->agregar($this->ana, [999999])->assertNotFound();
         $this->agregar($this->ana, [])->assertUnprocessable()->assertJsonValidationErrors('usuarioIds', 'errores');
     }
-
-    // ---- Retirar --------------------------------------------------------------------------------
 
     public function test_el_creador_retira_a_alguien_y_tambien_se_le_avisa_a_el(): void
     {
@@ -198,7 +189,6 @@ class ParticipantesGrupoTest extends TestCase
 
     public function test_si_otra_pestana_ya_lo_saco_no_se_sale_dos_veces(): void
     {
-        // Entre la revisión de acceso y el UPDATE, otra pestaña ya marcó la salida
         $this->app->bind(ConversacionRepositorio::class, fn () => new class extends ConversacionRepositorioEloquent
         {
             public function marcarSalida(int $conversacionId, int $usuarioId): bool
@@ -223,8 +213,6 @@ class ParticipantesGrupoTest extends TestCase
         $this->assertCount(3, $this->activos());
     }
 
-    // ---- Salir ----------------------------------------------------------------------------------
-
     public function test_un_miembro_sale_del_grupo(): void
     {
         $this->salir($this->beto)->assertNoContent();
@@ -246,7 +234,6 @@ class ParticipantesGrupoTest extends TestCase
         $this->assertSame($this->caro->id, $this->grupo->fresh()->creador_id);
         $this->assertSame($this->caro->id, EventoSistema::where('tipo', 'grupo.salida')->sole()->datos['nuevoCreadorId']);
 
-        // El nuevo creador ya puede administrar
         $this->agregar($this->caro, [$this->dani->id])->assertOk();
     }
 
@@ -265,7 +252,6 @@ class ParticipantesGrupoTest extends TestCase
         $this->salir($this->ana, $chat->id)->assertUnprocessable()->assertJson(['codigo' => 'NO_ES_GRUPO']);
         $this->agregar($this->ana, [$this->caro->id], $chat->id)->assertUnprocessable()->assertJson(['codigo' => 'NO_ES_GRUPO']);
 
-        // Alguien de fuera no se entera de que es un chat individual
         $this->salir($this->dani, $chat->id)->assertForbidden();
         $this->salir($this->ana, 999999)->assertNotFound();
     }

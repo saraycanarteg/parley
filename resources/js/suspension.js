@@ -1,6 +1,3 @@
-// Cuenta suspendida (Danny): avisos.js de Jeancarlo ya muestra el toast con cuenta.suspendida.
-// Aquí se cierra la sesión de este navegador: el servidor ya revocó los tokens y cierra el WebSocket.
-
 import { api } from './api';
 import { realtime } from './realtime';
 

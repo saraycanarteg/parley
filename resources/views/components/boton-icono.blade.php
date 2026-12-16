@@ -1,9 +1,3 @@
-{{--
-| Botón cuadrado con icono (48 px, radio 14). La etiqueta es obligatoria: es el texto accesible.
-| <x-boton-icono icono="corazon" etiqueta="Me gusta" />
-| <x-boton-icono icono="menu" etiqueta="Abrir menú" variante="tinta" :redondo="true" />
-| Variantes: borde (por defecto), tinta, limon y fantasma. Tamaños: md y sm.
---}}
 @props(['icono', 'etiqueta', 'variante' => 'borde', 'tamano' => 'md', 'redondo' => false, 'href' => null, 'type' => 'button'])
 
 @php

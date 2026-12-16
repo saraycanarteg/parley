@@ -10,7 +10,6 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Rutas de /api/admin: pasan por auth:jwt y rol:ADMINISTRADOR (routes/api/admin.php). */
 class AdminController extends Controller
 {
     public const POR_PAGINA_EVENTOS = 10;
@@ -19,7 +18,6 @@ class AdminController extends Controller
 
     public function __construct(private readonly AdministracionCuentas $cuentas) {}
 
-    /** GET /api/admin/usuarios?q=&pagina=: usuarios por nombre, de a 20. */
     public function usuarios(Request $request): JsonResponse
     {
         $datos = $request->validate(
@@ -34,7 +32,6 @@ class AdminController extends Controller
         return response()->json($this->cuentas->listar($datos['q'] ?? null, (int) ($datos['pagina'] ?? 1)));
     }
 
-    /** GET /api/admin/eventos: la bitácora con filtros por fecha, nivel, usuario y tipo, paginada. */
     public function eventos(Request $request, ConsultaBitacora $bitacora): JsonResponse
     {
         $datos = $request->validate([
@@ -75,13 +72,11 @@ class AdminController extends Controller
         ));
     }
 
-    /** POST /api/admin/usuarios/{id}/suspender */
     public function suspender(Request $request, int $usuario): JsonResponse
     {
         return response()->json($this->cuentas->suspender($request->user(), $usuario));
     }
 
-    /** POST /api/admin/usuarios/{id}/reactivar */
     public function reactivar(Request $request, int $usuario): JsonResponse
     {
         return response()->json($this->cuentas->reactivar($request->user(), $usuario));

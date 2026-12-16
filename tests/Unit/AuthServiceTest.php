@@ -23,10 +23,6 @@ use Mockery;
 use Mockery\MockInterface;
 use Tests\TestCase;
 
-/**
- * Las reglas de AuthService solas, con sus colaboradores simulados: no toca la base de datos.
- * Lo mismo, de punta a punta por HTTP, está en LoginTest, BloqueoLoginTest y RenovacionTokenTest.
- */
 class AuthServiceTest extends TestCase
 {
     private const IP = '203.0.113.7';
@@ -84,7 +80,6 @@ class AuthServiceTest extends TestCase
         return $usuario;
     }
 
-    /** @param  User|CredencialesInvalidas  $resultado  Lo que devuelve (o lanza) autenticar(). */
     private function estrategia(User|CredencialesInvalidas $resultado, ?string $identificador = self::EMAIL, string $metodo = 'correo'): MockInterface&EstrategiaAutenticacion
     {
         $estrategia = Mockery::mock(EstrategiaAutenticacion::class);
@@ -106,8 +101,6 @@ class AuthServiceTest extends TestCase
 
         return $token;
     }
-
-    // ---- registrar ----
 
     public function test_registrar_crea_la_cuenta_con_los_datos_recibidos(): void
     {
@@ -159,8 +152,6 @@ class AuthServiceTest extends TestCase
         $this->servicio()->registrar(self::NOMBRE, 'dome', self::EMAIL, 'Parley123');
     }
 
-    // ---- iniciarSesion: lo que sale bien ----
-
     public function test_iniciar_sesion_entrega_la_sesion_y_guarda_solo_el_hash_del_refresco(): void
     {
         $usuario = $this->usuario();
@@ -182,7 +173,6 @@ class AuthServiceTest extends TestCase
         $this->assertSame('jwt-de-prueba', $sesion['tokenAcceso']);
         $this->assertSame(900, $sesion['expiraEn']);
 
-        // Aleatorio y largo; en la base solo queda su hash
         $this->assertSame(64, strlen($sesion['tokenRefresco']));
         [$quien, $hash, $vence, $ip, $navegador] = $guardado;
         $this->assertSame($usuario, $quien);
@@ -229,7 +219,6 @@ class AuthServiceTest extends TestCase
 
     public function test_sin_identificador_no_se_cuentan_intentos_pero_si_se_anota_el_acceso(): void
     {
-        // Google no tiene un correo que adivinar: no hay nada que limitar
         $usuario = $this->usuario();
 
         $this->limitador->shouldNotReceive('bloqueadoHasta', 'registrarFallo', 'registrarExito');
@@ -240,8 +229,6 @@ class AuthServiceTest extends TestCase
 
         $this->assertSame($usuario, $sesion['usuario']);
     }
-
-    // ---- iniciarSesion: lo que sale mal ----
 
     public function test_un_correo_bloqueado_no_llega_ni_a_revisar_la_contrasena(): void
     {
@@ -289,7 +276,6 @@ class AuthServiceTest extends TestCase
     {
         $hasta = Carbon::now()->addMinutes(15);
 
-        // Antes del fallo todavía se podía intentar; después del quinto, ya no
         $this->limitador->shouldReceive('bloqueadoHasta')->with(self::EMAIL)->andReturn(null, $hasta);
         $this->limitador->shouldReceive('registrarFallo')->once();
         $this->bitacora->shouldReceive('loginFallido')->once();
@@ -331,8 +317,6 @@ class AuthServiceTest extends TestCase
 
         $this->servicio()->iniciarSesion($this->estrategia($suspendida), [], self::IP, null);
     }
-
-    // ---- renovar ----
 
     public function test_renovar_cambia_el_refresco_por_uno_nuevo(): void
     {
@@ -431,8 +415,6 @@ class AuthServiceTest extends TestCase
 
         $this->servicio()->renovar('x', null, null);
     }
-
-    // ---- cerrarSesion ----
 
     public function test_cerrar_sesion_revoca_por_el_hash(): void
     {

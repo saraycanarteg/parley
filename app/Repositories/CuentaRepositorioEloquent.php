@@ -33,7 +33,6 @@ class CuentaRepositorioEloquent implements CuentaRepositorio
 
     public function suspender(int $usuarioId): void
     {
-        // suspendido_en no es asignable en masa a propósito: solo se cambia aquí
         User::whereKey($usuarioId)->update(['suspendido_en' => now()]);
     }
 

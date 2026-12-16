@@ -8,14 +8,6 @@ use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
-/**
- * Le da a cada petición un traceId (UUID) para seguirla de punta a punta (observabilidad).
- *
- * - Si el cliente ya manda X-Trace-Id con un UUID válido, se usa ese; si no, se genera uno.
- * - Queda en el Context de Laravel: cada línea de log de la petición lo lleva solo, y la
- *   bitácora (RegistroEventos) y el manejador de errores lo leen de ahí.
- * - Sale en la cabecera X-Trace-Id de toda respuesta, también en las de error.
- */
 class AsignarTraceId
 {
     public const CABECERA = 'X-Trace-Id';
@@ -33,7 +25,6 @@ class AsignarTraceId
         return $respuesta;
     }
 
-    /** El traceId de la petición actual; fuera de una petición (consola) crea uno. */
     public static function actual(): string
     {
         if (! Context::has('traceId')) {

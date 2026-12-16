@@ -1,10 +1,3 @@
-// Prueba 2: un mensaje mal formado no cierra la conexión (RNF-04).
-// Envía basura por el socket y después comprueba que sigue abierto y responde a pusher:ping.
-// Aparte, un mensaje más grande que max_message_size (4 096 bytes) sí debe cerrarse con 1009:
-// es la regla del protocolo, no un fallo.
-//
-//   docker compose exec vite node tests/carga/2-json-malformado.mjs
-
 import { conectar, esperar } from './pusher-minimo.mjs';
 
 const BASURA = [
@@ -37,7 +30,6 @@ for (const texto of BASURA) {
 
 await esperar(1000);
 
-// Si la conexión sobrevivió, debe contestar un ping con pong
 const pong = await new Promise((resolve) => {
     if (ws.readyState !== WebSocket.OPEN) {
         resolve(false);
@@ -56,7 +48,6 @@ const pong = await new Promise((resolve) => {
     ws.send(JSON.stringify({ event: 'pusher:ping', data: {} }));
 });
 
-// Mensaje sobredimensionado en otra conexión
 const grande = await conectar();
 const cierreGrande = await new Promise((resolve) => {
     const temporizador = setTimeout(() => resolve(null), 3000);

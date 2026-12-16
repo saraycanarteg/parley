@@ -4,15 +4,8 @@ namespace App\Events;
 
 use Illuminate\Broadcasting\PrivateChannel;
 
-/**
- * "mensaje.estado": un participante avanzó sus cursores de entregado o leído.
- *
- * Va al canal personal de cada participante. Con los cursores de todos, el cliente sabe
- * que un mensaje propio está leído cuando todos los demás tienen leidoHastaSeq >= su seq.
- */
 class EstadoMensaje extends EventoTiempoReal
 {
-    /** @param  list<int>  $destinatarios  ids de los participantes activos */
     public function __construct(
         public readonly int $conversacionId,
         public readonly int $usuarioId,
@@ -36,7 +29,6 @@ class EstadoMensaje extends EventoTiempoReal
         ];
     }
 
-    /** @return list<PrivateChannel> */
     public function broadcastOn(): array
     {
         return array_map(fn (int $id) => new PrivateChannel('usuario.'.$id), $this->destinatarios);

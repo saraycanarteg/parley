@@ -19,7 +19,6 @@ class GuardJwtTest extends TestCase
         parent::setUp();
         config(['jwt.secret' => Str::random(64)]);
 
-        // Ruta que solo existe en la prueba, protegida como cualquier endpoint de la API
         Route::middleware(['api', 'auth:jwt'])
             ->get('/api/_prueba/yo', fn (Request $request) => ['id' => $request->user()->id]);
     }

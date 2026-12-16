@@ -1,12 +1,3 @@
-// Prueba 4: la API con 10 000 mensajes (RNF-03). Usa los datos de sembrar.php:
-//   a) un cliente que vuelve tras estar desconectado baja los 10 000 con GET /api/sync, página a página;
-//      se comprueba que llegan todos, en orden, sin huecos ni repetidos.
-//   b) 50 clientes piden su primera página a la vez.
-//   c) 500 POST /leido concurrentes (50 a la vez) con hastaSeq al azar: el cursor final debe ser el
-//      mayor enviado (GREATEST en la base, sin carreras).
-//
-// La corre 4-api.sh, que siembra antes y limpia después.
-
 import { config, resumen } from './pusher-minimo.mjs';
 
 const semilla = JSON.parse(process.argv[2]);
@@ -32,7 +23,6 @@ async function pedir(metodo, ruta, token, cuerpo) {
     return { datos, ms: performance.now() - inicio };
 }
 
-/** Corre las tareas con como máximo `simultaneas` a la vez: cada trabajador toma la siguiente libre. */
 async function enParalelo(tareas, simultaneas) {
     const resultados = [];
     let siguiente = 0;
@@ -52,7 +42,6 @@ async function enParalelo(tareas, simultaneas) {
     return resultados;
 }
 
-/** Baja todas las páginas de /api/sync: cada una empieza donde terminó la anterior. */
 async function sincronizarDesde(desde, token, msPaginas, seqs) {
     const { datos, ms } = await pedir('GET', `/sync?desde[${conversacionId}]=${desde}`, token);
     msPaginas.push(ms);
@@ -67,7 +56,6 @@ const [a, b] = await Promise.all(semilla.usuarios.map(({ email }) => pedir('POST
 const tokenA = a.datos.tokenAcceso;
 const tokenB = b.datos.tokenAcceso;
 
-// a) Sincronización completa
 const msPaginas = [];
 const seqs = [];
 const inicioSync = performance.now();
@@ -76,13 +64,11 @@ await sincronizarDesde(0, tokenB, msPaginas, seqs);
 const msSyncTotal = performance.now() - inicioSync;
 const enOrden = seqs.every((seq, i) => seq === i + 1);
 
-// b) 50 primeras páginas a la vez
 const inicioConcurrente = performance.now();
 const primeras = await Promise.all(Array.from({ length: 50 }, (_, i) => pedir('GET', `/sync?desde[${conversacionId}]=0`, i % 2 ? tokenA : tokenB)
     .catch((error) => ({ error: error.message }))));
 const msConcurrente = performance.now() - inicioConcurrente;
 
-// c) 500 /leido concurrentes
 const hastas = Array.from({ length: 500 }, () => 1 + Math.floor(Math.random() * TOTAL));
 const inicioLeido = performance.now();
 const leidos = await enParalelo(hastas.map((hastaSeq) => () => pedir('POST', `/conversaciones/${conversacionId}/leido`, tokenB, { hastaSeq })), 50);

@@ -25,8 +25,6 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
         }
 
         DB::transaction(function () use ($conectados, $desconectados, $momento) {
-            // Upsert atómico (INSERT ... ON CONFLICT (user_id) DO UPDATE): una fila por usuario,
-            // aunque dos procesos registren al mismo usuario a la vez (RNF-02)
             SesionWs::upsert(
                 array_map(fn (int $id) => [
                     'user_id' => $id, 'en_linea' => true, 'conectado_en' => $momento, 'updated_at' => $momento,
@@ -43,7 +41,6 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
                 ['en_linea', 'desconectado_en', 'updated_at'],
             );
 
-            // "Últ. vez": se guarda al entrar y al salir, así nunca queda una fecha vieja
             User::whereIn('id', [...$conectados, ...$desconectados])->update(['ultima_conexion' => $momento]);
 
             $this->registrarEnBitacora('ws.conectado', 'Se conectó por WebSocket', $conectados, $momento);
@@ -53,7 +50,6 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
 
     public function estadoDe(array $usuarioIds): array
     {
-        // Una sola consulta: users con su fila de sesiones_ws, si la tiene
         return User::query()
             ->leftJoin('sesiones_ws', 'sesiones_ws.user_id', '=', 'users.id')
             ->whereIn('users.id', $usuarioIds)
@@ -69,8 +65,6 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
 
     public function registrarVencimientoToken(int $usuarioId, CarbonInterface $expiraEn): void
     {
-        // GREATEST: si otro dispositivo del mismo usuario ya renovó, no se acorta su vencimiento.
-        // Con NULL (recién cerrado o primera vez) GREATEST devuelve el valor nuevo.
         DB::statement(<<<'SQL'
             INSERT INTO sesiones_ws (user_id, en_linea, token_expira_en, updated_at)
             VALUES (:usuario, false, :expira, NOW())
@@ -96,7 +90,7 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
                 ->update(['token_expira_en' => null]);
 
             if ($borrado === 0) {
-                return false; // renovó entre la consulta y el cierre
+                return false;
             }
 
             $this->registrarEnBitacora('ws.token_vencido', 'Se cerró su WebSocket por token vencido', [$usuarioId], $momento, NivelEvento::Advertencia);
@@ -105,7 +99,6 @@ class SesionWsRepositorioEloquent implements SesionWsRepositorio
         });
     }
 
-    /** @param  list<int>  $ids */
     private function registrarEnBitacora(string $tipo, string $descripcion, array $ids, CarbonInterface $momento, NivelEvento $nivel = NivelEvento::Info): void
     {
         if ($ids === []) {
