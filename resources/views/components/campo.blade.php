@@ -4,7 +4,7 @@
 | El error viene de $errors o de :error. Desde JS: poner aria-invalid="true" en el input
 | y el texto en el elemento [data-error-de="email"] (quitarle hidden).
 --}}
-@props(['etiqueta', 'name', 'type' => 'text', 'id' => null, 'ayuda' => null, 'error' => null])
+@props(['etiqueta', 'name', 'type' => 'text', 'id' => null, 'ayuda' => null, 'ayudaClase' => 'text-pequeno text-gris', 'error' => null])
 
 @php
     $id ??= $name;
@@ -29,7 +29,7 @@
     >
 
     @if ($ayuda)
-        <p id="{{ $id }}-ayuda" class="text-pequeno text-gris">{{ $ayuda }}</p>
+        <p id="{{ $id }}-ayuda" class="{{ $ayudaClase }}">{{ $ayuda }}</p>
     @endif
 
     <p id="{{ $id }}-error" data-error-de="{{ $name }}" class="flex items-center gap-2 text-pequeno font-normal" @unless ($error) hidden @endunless>

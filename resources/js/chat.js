@@ -80,7 +80,7 @@ function crearBurbuja({ emisorId, contenido, creadoEn = null }) {
     burbuja.dataset.burbuja = '';
     // Guía: propia limón y ajena papel, radio 20 con una esquina de 6
     burbuja.className = propio
-        ? 'max-w-[85%] rounded-burbuja rounded-br-[6px] bg-limon px-4 py-2 sm:max-w-[70%]'
+        ? 'max-w-[85%] rounded-burbuja rounded-br-[6px] border border-cielo bg-cielo/30 px-4 py-2 text-[#001d32] sm:max-w-[70%]'
         : 'max-w-[85%] rounded-burbuja rounded-bl-[6px] border border-borde bg-papel px-4 py-2 sm:max-w-[70%]';
 
     // En los grupos, el nombre de quien escribe va arriba de su primera burbuja seguida
@@ -126,7 +126,8 @@ function marcarEnvio(fila, estado, mensaje = null) {
     pie.querySelectorAll('[data-envio], [data-ticks]').forEach((el) => el.remove());
 
     fila.dataset.envio = estado;
-    burbuja.classList.toggle('bg-limon', estado !== 'fallido');
+    burbuja.classList.toggle('bg-cielo/30', estado !== 'fallido');
+    burbuja.classList.toggle('border-cielo', estado !== 'fallido');
     burbuja.classList.toggle('bg-rosa', estado === 'fallido');
 
     if (estado === 'enviando') {

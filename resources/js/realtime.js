@@ -165,6 +165,8 @@ export const realtime = {
             userAuthentication: {
                 endpoint: '/api/broadcasting/user-auth',
                 transport: 'ajax',
+                // Echo escribe aquí X-CSRF-TOKEN al hallar la meta csrf-token; sin el objeto lanza TypeError
+                headers: {},
                 headersProvider: cabeceras,
             },
         });

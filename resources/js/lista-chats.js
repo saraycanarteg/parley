@@ -59,7 +59,7 @@ function crearFila(conversacion) {
     const boton = document.createElement('button');
     boton.type = 'button';
     boton.dataset.abrirChat = conversacion.id;
-    boton.className = 'flex w-full items-center gap-3 rounded-campo px-2 py-2.5 text-left transition hover:bg-crema aria-[current=true]:bg-crema';
+    boton.className = 'flex w-full items-center gap-3 rounded-campo border border-transparent px-3 py-3 text-left transition hover:bg-papel aria-[current=true]:border-cielo aria-[current=true]:bg-[#e7f2ff]';
     if (chat.abierta() === conversacion.id) boton.setAttribute('aria-current', 'true');
 
     const avatar = otro

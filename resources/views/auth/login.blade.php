@@ -1,6 +1,7 @@
 @extends('auth.marco')
 
 @section('titulo', 'Iniciar sesión')
+@section('color-mascota', 'cielo')
 @section('encabezado', 'Hola de nuevo.')
 @section('bajada', 'Entra para seguir conversando.')
 
@@ -28,10 +29,10 @@
         </p>
         <p data-error-general role="alert" class="rounded-campo bg-rosa px-4 py-3 text-pequeno font-normal" hidden></p>
 
-        <x-campo etiqueta="Correo" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required />
-        <x-campo etiqueta="Contraseña" name="password" type="password" autocomplete="current-password" required />
+        <x-campo etiqueta="Correo" name="email" type="email" autocomplete="email" placeholder="tu@correo.com" required class="placeholder:text-pequeno placeholder:font-normal" />
+        <x-campo etiqueta="Contraseña" name="password" type="password" autocomplete="current-password" required class="!py-2" />
 
-        <x-boton type="submit" class="mt-2 self-start" disabled>Iniciar sesión</x-boton>
+        <x-boton type="submit" class="mt-1 w-full max-w-sm self-center justify-center" disabled>Iniciar sesión</x-boton>
     </form>
 
     <div class="mt-6 flex items-center gap-3 text-pequeno text-gris" aria-hidden="true">

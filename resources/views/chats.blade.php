@@ -7,14 +7,14 @@
 @extends('layouts.app')
 
 @section('titulo', 'Chats')
-@section('clase-body', 'bg-crema')
+@section('clase-body', 'bg-papel')
 
 @section('contenido')
-<div id="pantalla-chats" data-vista="lista" class="group/chats mx-auto flex h-dvh max-w-7xl gap-4 md:p-4">
+<div id="pantalla-chats" data-vista="lista" class="group/chats flex h-dvh w-full min-w-0 overflow-hidden bg-papel">
 
     {{-- Barra lateral --}}
-    <aside data-zona-lista class="flex min-h-0 w-full flex-col bg-papel group-data-[vista=chat]/chats:hidden md:w-[300px] md:shrink-0 md:rounded-tarjeta md:group-data-[vista=chat]/chats:flex lg:w-[360px]" aria-label="Conversaciones">
-        <header class="flex items-center justify-between gap-2 px-5 pt-4 pb-3">
+    <aside data-zona-lista class="flex min-h-0 w-full flex-col border-r border-borde bg-papel group-data-[vista=chat]/chats:hidden md:w-[320px] md:shrink-0 md:group-data-[vista=chat]/chats:flex lg:w-[340px]" aria-label="Conversaciones">
+        <header class="flex h-16 shrink-0 items-center justify-between gap-2 border-b border-borde px-5">
             <a href="{{ route('chats') }}" class="flex items-center gap-3" aria-label="Parley, chats">
                 <svg viewBox="0 0 44 30" class="h-7 w-auto" aria-hidden="true">
                     <ellipse cx="13" cy="15" rx="11" ry="13.5" class="fill-tinta" transform="rotate(-8 13 15)"/>
@@ -32,9 +32,9 @@
         </header>
 
         {{-- Búsqueda de mensajes: mientras hay texto, los resultados reemplazan a la lista --}}
-        <form data-buscador role="search" class="px-5 pb-1" novalidate>
+        <form data-buscador role="search" class="px-5 pt-3 pb-1" novalidate>
             <label for="buscar-mensajes" class="sr-only">Buscar en tus mensajes</label>
-            <div class="flex items-center gap-2 rounded-full border border-borde bg-papel px-4 text-gris focus-within:border-tinta">
+            <div class="flex items-center gap-2 rounded-full border border-borde bg-papel px-4 text-gris transition focus-within:border-cielo focus-within:ring-2 focus-within:ring-cielo/30">
                 <x-icono nombre="buscar" class="size-4 shrink-0" />
                 <input id="buscar-mensajes" name="q" type="search" maxlength="100" autocomplete="off" placeholder="Buscar mensajes…" class="h-10 min-w-0 flex-1 bg-transparent text-pequeno font-normal text-tinta outline-none placeholder:text-gris">
             </div>
@@ -43,7 +43,7 @@
         <div data-solo-lista class="flex items-center justify-between px-5 pt-3 pb-2">
             <h2 class="etiqueta text-gris">Conversaciones</h2>
             {{-- Danny: modal de nuevo chat y nuevo grupo --}}
-            <x-boton-icono icono="mas" etiqueta="Nueva conversación" variante="borde" tamano="sm" data-abrir-modal="nueva-conversacion" />
+            <x-boton-icono icono="mas" etiqueta="Nueva conversación" variante="limon" tamano="sm" :redondo="true" data-abrir-modal="nueva-conversacion" />
         </div>
 
         <div class="min-h-0 flex-1 overflow-y-auto px-3 pb-3">
@@ -61,7 +61,7 @@
     </aside>
 
     {{-- Chat abierto --}}
-    <section data-zona-chat class="hidden min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-papel group-data-[vista=chat]/chats:flex md:flex md:rounded-tarjeta" aria-label="Chat">
+    <section data-zona-chat class="hidden min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-papel group-data-[vista=chat]/chats:flex md:flex" aria-label="Chat">
 
         {{-- Sin chat abierto --}}
         <div data-chat-vacio class="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center">
@@ -71,7 +71,7 @@
         </div>
 
         <div data-chat class="flex min-h-0 flex-1 flex-col" hidden>
-            <header class="flex items-center gap-3 border-b border-borde px-3 py-3 sm:px-5">
+            <header class="flex h-16 shrink-0 items-center gap-3 border-b border-borde px-3 sm:px-6">
                 <x-boton-icono icono="flecha-izquierda" etiqueta="Volver a la lista" variante="fantasma" tamano="sm" data-volver class="md:hidden" />
                 <span data-chat-avatar class="contents"></span>
                 <div class="min-w-0 flex-1">
@@ -82,7 +82,7 @@
             </header>
 
             {{-- Mensajes: los lectores de pantalla anuncian los que llegan --}}
-            <div data-chat-desplazable class="fondo-papel min-h-0 flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+            <div data-chat-desplazable class="min-h-0 flex-1 overflow-y-auto bg-crema px-3 py-4 sm:px-8 lg:px-10">
                 <div data-anteriores class="mb-3 flex justify-center" hidden>
                     <x-boton variante="secundario" :flecha="false">Cargar mensajes anteriores</x-boton>
                 </div>

@@ -36,16 +36,14 @@ export function estadoDe(conversacionId, seq, yo = sesion.usuario()?.id) {
 
 function pintar(elemento) {
     const estado = estadoDe(elemento.dataset.conversacion, Number(elemento.dataset.seq));
-
-    if (elemento.dataset.estado === estado) {
-        return;
-    }
-
     elemento.dataset.estado = estado;
     elemento.setAttribute('aria-label', TEXTOS[estado]);
-    elemento.querySelectorAll('[data-variante]').forEach((variante) => {
-        variante.hidden = variante.dataset.variante !== estado;
-    });
+    elemento.querySelector('[data-tick-path]').setAttribute(
+        'd',
+        estado === 'enviado' ? 'm3 8.5 3 3 7-7' : 'm1.5 8.5 3 3 7-7M8.5 11.5l7-7',
+    );
+    elemento.classList.toggle('bg-menta', estado === 'leido');
+    elemento.classList.toggle('text-tinta', estado === 'leido');
 }
 
 function repintar(conversacionId) {
