@@ -1,0 +1,1286 @@
+openapi: 3.1.0
+info:
+  title: Parley API
+  version: 1.0.0
+  description: |
+    API REST de Parley. Todas las rutas llevan el prefijo /api y, salvo las de `/auth`,
+    piden el JWT en `Authorization: Bearer <token>`.
+    Cada módulo tiene su tag y cada dueño edita solo sus rutas.
+servers:
+  - url: https://localhost/api
+    description: Con Caddy (HTTPS)
+  - url: http://localhost:8000/api
+    description: Desarrollo
+security:
+  - jwt: []
+
+tags:
+  - name: Autenticación
+    description: |
+      Registro, inicio de sesión (correo o Google), renovación y cierre de sesión (Dome).
+      El token de acceso es un JWT HS256 que dura 15 minutos (`expiraEn`, en segundos). El de refresco
+      es un texto aleatorio que dura 7 días, solo sirve una vez (cada renovación entrega uno nuevo y
+      revoca el anterior) y en el servidor solo se guarda su hash.
+  - name: Perfil y usuarios
+    description: Ver y editar el propio perfil, cambiar la foto y buscar a otras personas (Dome).
+  - name: Tiempo real
+    description: Presencia, estados de los mensajes, sincronización y autorización del WebSocket (Jeancarlo).
+  - name: Mensajes
+    description: |
+      Envío de mensajes con garantías ACID, lista de chats, historial paginado y búsqueda (Saray).
+      Los mensajes se envían por HTTPS y se reciben por WebSocket con el evento mensaje.nuevo
+      (ver docs/eventos-ws.md).
+  - name: Conversaciones
+    description: |
+      Chats individuales y grupos: crearlos, ver sus participantes, agregar, retirar y salir (Danny).
+      Cada cambio se avisa por WebSocket con `conversacion.actualizada` (ver docs/eventos-ws.md).
+  - name: Administración
+    description: |
+      Solo para el rol ADMINISTRADOR (los demás reciben 403 `ROL_INSUFICIENTE`): cuentas, suspensión
+      y bitácora (Danny). Cada 403 de la API queda en la bitácora como `acceso.denegado`.
+
+paths:
+  /auth/registro:
+    post:
+      tags: [Autenticación]
+      summary: Crea una cuenta
+      description: |
+        El correo y el nombre de usuario se guardan en minúsculas. El rol no se elige: toda cuenta
+        nueva es USUARIO. No inicia sesión: después hay que llamar a /auth/login.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, nombreUsuario, email, password]
+              properties:
+                nombre: { type: string, maxLength: 80, example: Doménica Villagómez }
+                nombreUsuario:
+                  type: string
+                  minLength: 3
+                  maxLength: 30
+                  pattern: '^[a-z0-9_.]+$'
+                  description: Letras sin tilde, números, punto o guion bajo. Debe ser único.
+                  example: dome
+                email: { type: string, format: email, maxLength: 255, example: dome@parley.test }
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                  maxLength: 72
+                  description: Al menos una mayúscula y un número.
+                  example: Parley123
+      responses:
+        '201':
+          description: Cuenta creada. Nunca devuelve la contraseña.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '409':
+          description: El correo o el nombre de usuario ya pertenecen a otra cuenta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { codigo: CUENTA_DUPLICADA, mensaje: El correo ya está registrado., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Inicia sesión con correo y contraseña
+      description: |
+        Tras 5 intentos fallidos en 10 minutos, ese correo queda bloqueado 15 minutos contados desde
+        el quinto fallo (RNF-05). El quinto fallo ya responde 429 y mientras dura el bloqueo ni siquiera
+        se revisa la contraseña. Un inicio de sesión exitoso reinicia la cuenta. Lo que se bloquea es el
+        correo, no la IP. Cada intento queda en la bitácora (`login.exitoso`, `login.fallido`, `login.bloqueado`).
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: dome@parley.test }
+                password: { type: string, format: password, example: Parley123 }
+      responses:
+        '200':
+          description: Sesión iniciada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+        '401':
+          description: Correo o contraseña incorrectos. No dice cuál de los dos falló, para no revelar qué cuentas existen.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { codigo: CREDENCIALES_INVALIDAS, mensaje: Correo o contraseña incorrectos., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+        '403':
+          description: Las credenciales son correctas pero un administrador suspendió la cuenta. No cuenta como intento fallido.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { codigo: CUENTA_SUSPENDIDA, mensaje: La cuenta está suspendida., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+        '422': { $ref: '#/components/responses/Validacion' }
+        '429': { $ref: '#/components/responses/Bloqueada' }
+
+  /auth/refresh:
+    post:
+      tags: [Autenticación]
+      summary: Cambia un token de refresco por una sesión nueva
+      description: |
+        No pide el token de acceso: se usa justo cuando ese ya venció, y el token de refresco es la
+        credencial. api.js la llama sola ante un 401 y un minuto antes de que venza el token.
+        El token de refresco recibido queda revocado; si se vuelve a usar, responde 401.
+        Una cuenta suspendida no renueva y pierde su token.
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/TokenRefresco' }
+      responses:
+        '200':
+          description: Tokens nuevos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+        '401':
+          description: El token de refresco no existe, ya se usó, se revocó o venció. Hay que iniciar sesión otra vez.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { codigo: SESION_VENCIDA, mensaje: La sesión venció. Inicia sesión otra vez., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+        '403':
+          description: La cuenta está suspendida.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /auth/logout:
+    post:
+      tags: [Autenticación]
+      summary: Cierra la sesión de este dispositivo
+      description: |
+        Revoca el token de refresco recibido y solo ese: las sesiones de otros dispositivos siguen.
+        Es idempotente: si el token no existe o ya estaba revocado, también responde 204.
+        El token de acceso sigue siendo válido hasta que venza (máximo 15 minutos).
+      security: []
+      requestBody: { $ref: '#/components/requestBodies/TokenRefresco' }
+      responses:
+        '204': { description: Sesión cerrada. }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /auth/google/redirect:
+    get:
+      tags: [Autenticación]
+      summary: Manda al navegador a iniciar sesión con Google (OAuth 2.0)
+      description: |
+        No es una llamada fetch: el navegador navega a esta dirección. Redirige a accounts.google.com
+        con los permisos `openid profile email`, y deja la cookie `parley_google_estado` (HttpOnly,
+        SameSite=Lax, 10 minutos, solo para /api/auth/google) con el valor `state` que Google devolverá,
+        para que el callback descarte enlaces armados por otra persona.
+      security: []
+      responses:
+        '302':
+          description: Redirección a Google.
+          headers:
+            Location: { schema: { type: string, format: uri }, description: URL de autorización de Google. }
+            Set-Cookie: { schema: { type: string }, description: 'parley_google_estado=<aleatorio>; HttpOnly; SameSite=Lax; Path=/api/auth/google' }
+
+  /auth/google/callback:
+    get:
+      tags: [Autenticación]
+      summary: Adonde vuelve el navegador después de Google
+      description: |
+        Es la URI de redirección registrada en Google Cloud Console (`GOOGLE_REDIRECT_URI`) y debe
+        coincidir exactamente. Solo se acepta si `state` coincide con la cookie. Si la cuenta de Google
+        no tiene el correo verificado, no entra. Si el correo ya tenía cuenta, se vincula; si no, se crea.
+        Siempre responde con una redirección y borra la cookie de estado.
+      security: []
+      parameters:
+        - { name: code, in: query, required: false, schema: { type: string }, description: Código de autorización que manda Google. }
+        - { name: state, in: query, required: false, schema: { type: string }, description: Debe ser el mismo de la cookie. }
+        - { name: error, in: query, required: false, schema: { type: string }, description: Lo manda Google si la persona canceló. }
+      responses:
+        '302':
+          description: |
+            - **Bien:** `/auth/google/retorno#tokenAcceso=…&tokenRefresco=…&usuario=<json>`. Los tokens van en el
+              fragmento (#) para que no viajen a ningún servidor; la página los guarda y lo borra de la barra
+              de direcciones. Lleva `Cache-Control: no-store`.
+            - **Falló:** `/login?aviso=google-cancelado` (la persona canceló), `google-suspendida` (cuenta
+              suspendida) o `google-error` (estado inválido, falta el código o Google no pudo verificar la cuenta).
+          headers:
+            Location: { schema: { type: string } }
+            Cache-Control: { schema: { type: string, example: no-store } }
+
+  /perfil:
+    get:
+      tags: [Perfil y usuarios]
+      summary: Perfil de quien tiene el token
+      responses:
+        '200':
+          description: Los datos de la propia cuenta.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+    put:
+      tags: [Perfil y usuarios]
+      summary: Edita el nombre, el mensaje de estado o el color del avatar
+      description: |
+        Solo cambia lo que llega; lo demás queda igual. El correo, el nombre de usuario y el rol no se
+        pueden cambiar por aquí: si llegan, se ignoran. Un `mensajeEstado` vacío o null borra el mensaje.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                nombre: { type: string, minLength: 1, maxLength: 80, example: Doménica Villagómez }
+                mensajeEstado: { type: [string, 'null'], maxLength: 140, example: En clase hasta las 5 }
+                colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+      responses:
+        '200':
+          description: El perfil ya actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /perfil/foto:
+    post:
+      tags: [Perfil y usuarios]
+      summary: Cambia la foto de perfil
+      description: |
+        Solo JPG, PNG o WebP de hasta 2 MB; se revisa el contenido, no solo la extensión (el SVG no entra).
+        El archivo se guarda con un nombre aleatorio, nunca con el que manda el navegador, y se sirve desde
+        `/storage/fotos/…` (requiere `php artisan storage:link`). Se borra la foto anterior si era propia;
+        la foto que vino de Google es una URL de afuera y no se toca.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [foto]
+              properties:
+                foto: { type: string, format: binary }
+      responses:
+        '200':
+          description: El perfil con la `fotoUrl` nueva.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Usuario' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /usuarios:
+    get:
+      tags: [Perfil y usuarios]
+      summary: Busca personas por nombre de usuario o correo
+      description: |
+        Coincidencia parcial sin distinguir mayúsculas (`%` y `_` se buscan como texto). Ordena por nombre de
+        usuario, devuelve hasta 20 y no incluye a quien pregunta ni a las cuentas suspendidas.
+        La usa el modal de nuevo chat y grupo. No devuelve el correo de nadie.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 50, example: da }
+      responses:
+        '200':
+          description: Sin coincidencias es una lista vacía.
+          content:
+            application/json:
+              schema:
+                type: array
+                maxItems: 20
+                items: { $ref: '#/components/schemas/UsuarioPublico' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /broadcasting/auth:
+    post:
+      tags: [Tiempo real]
+      summary: Autoriza la suscripción a un canal privado o de presencia
+      description: La llama pusher-js al suscribirse; no se usa a mano.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id, channel_name]
+              properties:
+                socket_id: { type: string, example: "1234.5678" }
+                channel_name: { type: string, example: presence-en-linea }
+      responses:
+        '200':
+          description: Firma para el canal. En los de presencia, también los datos del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auth: { type: string }
+                  channel_data: { type: string, description: JSON con user_id y user_info (solo presencia) }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+
+  /broadcasting/user-auth:
+    post:
+      tags: [Tiempo real]
+      summary: Identifica al usuario en la conexión WebSocket
+      description: |
+        Además anota hasta cuándo vale el JWT. Si vence sin renovarse, el servidor cierra el
+        socket en 60 s o menos (RNF-04). realtime.js la vuelve a llamar al renovar el token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [socket_id]
+              properties:
+                socket_id: { type: string, example: "1234.5678" }
+      responses:
+        '200':
+          description: Firma de la identificación y datos públicos del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  auth: { type: string }
+                  user_data: { type: string, description: 'JSON: {"id":"4","user_info":{nombre, nombreUsuario, fotoUrl, colorAvatar}}' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+  /presencia:
+    get:
+      tags: [Tiempo real]
+      summary: Estado inicial de presencia de varios usuarios
+      description: Una consulta por pantalla; después lo actualiza el canal presence-en-linea.
+      parameters:
+        - name: ids
+          in: query
+          required: true
+          description: Ids separados por comas, como máximo 100.
+          schema: { type: string, pattern: '^\d+(,\d+){0,99}$', example: '2,4,7' }
+      responses:
+        '200':
+          description: Los ids que no existen no aparecen.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Presencia' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /conversaciones/{conversacion}/entregado:
+    post:
+      tags: [Tiempo real]
+      summary: Marca como entregados los mensajes hasta hastaSeq
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+      requestBody: { $ref: '#/components/requestBodies/HastaSeq' }
+      responses:
+        '200': { $ref: '#/components/responses/Cursores' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /conversaciones/{conversacion}/leido:
+    post:
+      tags: [Tiempo real]
+      summary: Marca como leídos los mensajes hasta hastaSeq
+      description: |
+        Leer también marca como entregado y deja no_leidos en 0. Los cursores nunca retroceden;
+        si hastaSeq pasa del último mensaje, se usa el último. Si el cursor cambió, se difunde
+        mensaje.estado (ver docs/eventos-ws.md).
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+      requestBody: { $ref: '#/components/requestBodies/HastaSeq' }
+      responses:
+        '200': { $ref: '#/components/responses/Cursores' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /sync:
+    get:
+      tags: [Tiempo real]
+      summary: Mensajes pendientes al reconectar
+      description: |
+        Recibe el último seq que el cliente tiene de cada conversación y devuelve lo que falta,
+        ordenado por conversación y seq, hasta 500 mensajes. Si quedó algo afuera responde
+        hayMas: true y el cliente vuelve a pedir desde el último seq recibido.
+        Solo incluye conversaciones donde el usuario sigue.
+      parameters:
+        - name: desde
+          in: query
+          required: true
+          style: deepObject
+          explode: true
+          description: 'desde[conversacionId]=últimoSeq, como máximo 100 conversaciones. Ejemplo: desde[5]=40&desde[9]=3'
+          schema:
+            type: object
+            additionalProperties: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Pendientes en orden.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mensajes, hayMas]
+                properties:
+                  mensajes:
+                    type: array
+                    maxItems: 500
+                    items: { $ref: '#/components/schemas/MensajePendiente' }
+                  hayMas: { type: boolean }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  # ---- Saray: mensajes, historial y búsqueda ------------------------------------------------
+
+  /conversaciones:
+    get:
+      tags: [Mensajes]
+      summary: Lista de chats con vista previa y no leídos
+      description: |
+        Los chats donde el usuario sigue, del de actividad más reciente al más antiguo (un chat sin
+        mensajes cuenta desde que se creó). Sale de una sola consulta, sin N+1. En los chats
+        individuales, `nombre` es el de la otra persona y `otroUsuario` trae sus datos; en los
+        grupos, `otroUsuario` es null.
+      responses:
+        '200':
+          description: Chats del usuario.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [conversaciones]
+                properties:
+                  conversaciones:
+                    type: array
+                    items: { $ref: '#/components/schemas/ConversacionResumen' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+
+    post:
+      tags: [Conversaciones]
+      summary: Abre un chat individual con otra persona (Danny)
+      description: |
+        Si los dos ya tienen un chat, devuelve ese mismo (200). Si no, lo crea (201) y difunde
+        `conversacion.actualizada` (motivo `creada`) a los dos. No hay duplicados aunque los dos lo
+        pidan a la vez: la restricción única de `clave_individual` deja uno solo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuarioId]
+              properties:
+                usuarioId: { type: integer, minimum: 1, example: 3 }
+      responses:
+        '200':
+          description: El chat ya existía.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '201':
+          description: Chat creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404':
+          description: La persona no existe o está suspendida (`USUARIO_NO_DISPONIBLE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: Datos inválidos, o un chat consigo mismo (`CHAT_CONSIGO_MISMO`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorValidacion' }
+
+  /conversaciones/{conversacion}/mensajes:
+    post:
+      tags: [Mensajes]
+      summary: Envía un mensaje (la respuesta es el ACK)
+      description: |
+        En una sola transacción ACID: bloquea la conversación (SELECT … FOR UPDATE), asigna
+        `seq = ultimo_seq + 1`, guarda el mensaje y actualiza el último mensaje y los no leídos.
+        La respuesta llega después del commit. Luego difunde `mensaje.nuevo` a los participantes
+        con toOthers(): el socket de `X-Socket-ID` no lo recibe, porque ya tiene el ACK.
+
+        Es idempotente por `clientMessageId`: reintentar con el mismo devuelve el mismo mensaje
+        (200) sin duplicarlo. Límite: 20 mensajes por segundo por `X-Socket-ID` (429).
+        Si la base de datos no responde devuelve 503 y no guarda nada (CAP: consistencia).
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+        - name: X-Socket-ID
+          in: header
+          required: false
+          description: socket_id de Reverb de este dispositivo (window.Echo.socketId()). Lo envía api.js.
+          schema: { type: string, example: '123456789.987654321' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [clientMessageId, contenido]
+              properties:
+                clientMessageId: { type: string, format: uuid, description: Lo genera el cliente antes de mostrar la burbuja. }
+                contenido: { type: string, minLength: 1, maxLength: 2000, description: 'Se recortan los espacios de los extremos. Cuenta caracteres, no bytes.' }
+      responses:
+        '201':
+          description: ACK. El mensaje se guardó ahora; `creadoEn` es la hora (timestamp) que asignó el servidor.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+        '200':
+          description: Reintento con un clientMessageId que ya se usó en esta conversación. Es el mismo mensaje.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Mensaje' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '409':
+          description: Ese clientMessageId ya se usó para un mensaje de otra conversación.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/Validacion' }
+        '429':
+          description: Más de 20 mensajes por segundo desde el mismo socket.
+          headers:
+            Retry-After: { schema: { type: integer }, description: Segundos hasta poder enviar otra vez. }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '503':
+          description: La base de datos no respondió. No se guardó nada; se puede reintentar con el mismo clientMessageId.
+          headers:
+            Retry-After: { schema: { type: integer, example: 5 } }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+    get:
+      tags: [Mensajes]
+      summary: Historial paginado
+      description: |
+        Sin `antesDeSeq`, los últimos 50 mensajes. Con `antesDeSeq`, los 50 anteriores a ese seq.
+        Siempre en orden de seq creciente. `hayMas` dice si quedan mensajes más atrás: la página
+        siguiente se pide con `antesDeSeq` = el seq del primer mensaje recibido.
+        Trae también los participantes activos con sus cursores, para los ticks y los nombres.
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+        - name: antesDeSeq
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, example: 71 }
+      responses:
+        '200':
+          description: Una página del historial.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [mensajes, hayMas, participantes]
+                properties:
+                  mensajes:
+                    type: array
+                    maxItems: 50
+                    items: { $ref: '#/components/schemas/Mensaje' }
+                  hayMas: { type: boolean }
+                  participantes:
+                    type: array
+                    items: { $ref: '#/components/schemas/ParticipanteCursores' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /mensajes/buscar:
+    get:
+      tags: [Mensajes]
+      summary: Busca mensajes por palabra clave
+      description: |
+        Búsqueda de texto completo de PostgreSQL en español sobre el índice GIN
+        `to_tsvector('spanish', contenido)`: encuentra las palabras por su raíz ("reuniones"
+        encuentra "reunión"). Acepta varias palabras, "frases entre comillas" y -palabras excluidas.
+        Solo busca en los chats donde el usuario sigue. Hasta 30 resultados, del más reciente al
+        más antiguo.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 100, example: reunión }
+      responses:
+        '200':
+          description: Mensajes encontrados.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [resultados]
+                properties:
+                  resultados:
+                    type: array
+                    maxItems: 30
+                    items: { $ref: '#/components/schemas/ResultadoBusqueda' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  # ---- Danny: conversaciones, grupos y administración ----------------------------------------
+
+  /conversaciones/{conversacion}:
+    get:
+      tags: [Conversaciones]
+      summary: Datos de una conversación y sus participantes
+      description: |
+        Solo para quien sigue en la conversación (ConversacionPolicy). En un chat individual, `nombre`
+        es el de la otra persona y `otroUsuario` trae sus datos, igual que en GET /conversaciones.
+      parameters:
+        - $ref: '#/components/parameters/Conversacion'
+      responses:
+        '200':
+          description: La conversación con sus participantes activos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+
+  /grupos:
+    post:
+      tags: [Conversaciones]
+      summary: Crea un grupo
+      description: |
+        Quien lo crea queda como creador y participante. El grupo necesita 3 personas o más contando
+        al creador; si el creador va en la lista, no se repite. El grupo y sus participantes se
+        guardan en una sola transacción (RNF-06). Después del commit se difunde
+        `conversacion.actualizada` (motivo `creada`) a cada miembro.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, participantes]
+              properties:
+                nombre: { type: string, maxLength: 80, example: Equipo Distribuidas }
+                participantes:
+                  type: array
+                  minItems: 2
+                  maxItems: 99
+                  uniqueItems: true
+                  items: { type: integer, minimum: 1 }
+                  description: ids de las demás personas. El grupo tiene hasta 100 miembros contando al creador.
+                  example: [2, 3]
+      responses:
+        '201':
+          description: Grupo creado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '404':
+          description: Alguna persona no existe o está suspendida (`USUARIO_NO_DISPONIBLE`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422':
+          description: |
+            Datos inválidos, o menos de 3 personas contando al creador (`PARTICIPANTES_INSUFICIENTES`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ErrorValidacion' }
+
+  /grupos/{grupo}/participantes:
+    parameters:
+      - $ref: '#/components/parameters/Grupo'
+    post:
+      tags: [Conversaciones]
+      summary: Agrega personas al grupo (solo el creador)
+      description: |
+        Agrega a quienes no están y reincorpora a quienes habían salido. Sus cursores empiezan en el
+        último seq: los mensajes viejos no les cuentan como no leídos. Si todos ya estaban, no cambia
+        nada. Difunde `conversacion.actualizada` (motivo `participantes_agregados`) a todos los miembros.
+        El grupo no pasa de 100 miembros: si no caben, responde 422 `GRUPO_LLENO` y no agrega a nadie.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuarioIds]
+              properties:
+                usuarioIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 99
+                  uniqueItems: true
+                  items: { type: integer, minimum: 1 }
+                  example: [4]
+      responses:
+        '200':
+          description: El grupo actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloCreador' }
+        '404':
+          description: El grupo o alguna persona no existe, o la persona está suspendida.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidacionGrupo' }
+    delete:
+      tags: [Conversaciones]
+      summary: Retira a una persona del grupo (solo el creador)
+      description: |
+        El creador no se retira a sí mismo (para eso está /salir). Difunde `conversacion.actualizada`
+        (motivo `participante_retirado`) a los miembros y a quien retiraron, para que el grupo
+        desaparezca de su lista. Desde ese momento recibe 403 en el grupo.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [usuarioId]
+              properties:
+                usuarioId: { type: integer, minimum: 1, example: 4 }
+      responses:
+        '200':
+          description: El grupo actualizado.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Conversacion' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloCreador' }
+        '404':
+          description: El grupo no existe o la persona no está en él (`NO_ES_MIEMBRO`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '422': { $ref: '#/components/responses/ValidacionGrupo' }
+
+  /grupos/{grupo}/salir:
+    post:
+      tags: [Conversaciones]
+      summary: Sale del grupo
+      description: |
+        Cualquier miembro. Si sale el creador, el grupo pasa al miembro que lleva más tiempo en él.
+        Difunde `conversacion.actualizada` (motivo `participante_salio`).
+      parameters:
+        - $ref: '#/components/parameters/Grupo'
+      responses:
+        '204': { description: Salió del grupo. }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/Prohibido' }
+        '404': { $ref: '#/components/responses/NoEncontrado' }
+        '422': { $ref: '#/components/responses/ValidacionGrupo' }
+
+  /admin/usuarios:
+    get:
+      tags: [Administración]
+      summary: Lista los usuarios (solo administradores)
+      parameters:
+        - name: q
+          in: query
+          description: Filtra por nombre, nombre de usuario o correo (sin distinguir mayúsculas).
+          schema: { type: string, maxLength: 50 }
+        - $ref: '#/components/parameters/Pagina'
+      responses:
+        '200':
+          description: Usuarios por nombre, de a 20.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginacion'
+                  - type: object
+                    required: [usuarios]
+                    properties:
+                      usuarios:
+                        type: array
+                        items: { $ref: '#/components/schemas/CuentaAdmin' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+  /admin/usuarios/{usuario}/suspender:
+    post:
+      tags: [Administración]
+      summary: Suspende una cuenta y cierra sus WebSockets
+      description: |
+        En una transacción marca la cuenta como suspendida y revoca sus tokens de refresco. Después
+        difunde `cuenta.suspendida` por su canal personal y cierra sus conexiones con
+        `terminateUserConnections` de Reverb. Su JWT deja de servir al instante (el guard rechaza las
+        cuentas suspendidas). Si ya estaba suspendida no hace nada. Si Reverb no responde, la
+        suspensión igual queda y se anota `ws.cierre_fallido` en la bitácora.
+      parameters:
+        - $ref: '#/components/parameters/Usuario'
+      responses:
+        '200':
+          description: La cuenta actualizada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CuentaAdmin' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '404': { $ref: '#/components/responses/UsuarioNoEncontrado' }
+        '422':
+          description: |
+            No se puede suspender la propia cuenta (`SUSPENDERSE_A_SI_MISMO`) ni a otro administrador
+            (`SUSPENDER_ADMINISTRADOR`).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /admin/usuarios/{usuario}/reactivar:
+    post:
+      tags: [Administración]
+      summary: Reactiva una cuenta suspendida
+      parameters:
+        - $ref: '#/components/parameters/Usuario'
+      responses:
+        '200':
+          description: La cuenta actualizada. Si no estaba suspendida, no cambia nada.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CuentaAdmin' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '404': { $ref: '#/components/responses/UsuarioNoEncontrado' }
+
+  /admin/eventos:
+    get:
+      tags: [Administración]
+      summary: Consulta la bitácora (solo administradores)
+      description: |
+        Eventos de eventos_sistema del más reciente al más antiguo (RF-09). Incluye los de todos los
+        módulos: login.*, ws.*, acceso.denegado, conversacion.creada, grupo.*, cuenta.*…
+      parameters:
+        - name: desde
+          in: query
+          description: Desde este momento (ISO 8601) o este día (AAAA-MM-DD).
+          schema: { type: string, example: '2026-12-10' }
+        - name: hasta
+          in: query
+          description: Hasta este momento (ISO 8601) o hasta el final de este día (AAAA-MM-DD). No puede ser anterior a desde.
+          schema: { type: string, example: '2026-12-11' }
+        - name: nivel
+          in: query
+          schema: { type: string, enum: [INFO, ADVERTENCIA, ERROR] }
+        - name: usuarioId
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: tipo
+          in: query
+          description: Por prefijo; "login" trae login.exitoso, login.fallido y login.bloqueado.
+          schema: { type: string, maxLength: 60, example: acceso }
+        - $ref: '#/components/parameters/Pagina'
+        - name: porPagina
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 25 }
+      responses:
+        '200':
+          description: Una página de la bitácora.
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Paginacion'
+                  - type: object
+                    required: [eventos]
+                    properties:
+                      eventos:
+                        type: array
+                        items: { $ref: '#/components/schemas/EventoBitacora' }
+        '401': { $ref: '#/components/responses/NoAutenticado' }
+        '403': { $ref: '#/components/responses/SoloAdministrador' }
+        '422': { $ref: '#/components/responses/Validacion' }
+
+components:
+  securitySchemes:
+    jwt:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Conversacion:
+      name: conversacion
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Grupo:
+      name: grupo
+      in: path
+      required: true
+      description: id de la conversación de tipo GRUPO.
+      schema: { type: integer, minimum: 1 }
+    Usuario:
+      name: usuario
+      in: path
+      required: true
+      schema: { type: integer, minimum: 1 }
+    Pagina:
+      name: pagina
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+
+  requestBodies:
+    TokenRefresco:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [tokenRefresco]
+            properties:
+              tokenRefresco: { type: string, maxLength: 255, description: El que entregó /auth/login o la última renovación. }
+    HastaSeq:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [hastaSeq]
+            properties:
+              hastaSeq: { type: integer, minimum: 1, example: 12 }
+
+  schemas:
+    ColorAvatar:
+      type: string
+      enum: [limon, rosa, menta, cielo]
+      description: Color pastel de la mancha del avatar cuando no hay foto.
+
+    Usuario:
+      type: object
+      description: Los datos de la propia cuenta. A otras personas se les muestra UsuarioPublico (sin correo).
+      required: [id, nombre, nombreUsuario, email, rol, colorAvatar, fotoUrl, mensajeEstado]
+      properties:
+        id: { type: integer, example: 2 }
+        nombre: { type: string, example: Doménica Villagómez }
+        nombreUsuario: { type: string, example: dome }
+        email: { type: string, format: email, example: dome@parley.test }
+        rol: { type: string, enum: [USUARIO, ADMINISTRADOR] }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl:
+          type: [string, 'null']
+          description: Ruta propia (/storage/fotos/…) o URL de la foto de Google. null si no tiene.
+          example: /storage/fotos/Zq3k8.png
+        mensajeEstado: { type: [string, 'null'], maxLength: 140, example: En clase hasta las 5 }
+
+    UsuarioPublico:
+      type: object
+      description: Lo que ven las demás personas. No incluye correo ni rol.
+      required: [id, nombre, nombreUsuario, colorAvatar, fotoUrl]
+      properties:
+        id: { type: integer, example: 3 }
+        nombre: { type: string, example: Danny Ayuquina }
+        nombreUsuario: { type: string, example: danny }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl: { type: [string, 'null'] }
+
+    Sesion:
+      type: object
+      required: [tokenAcceso, tokenRefresco, tipo, expiraEn, usuario]
+      properties:
+        tokenAcceso: { type: string, description: 'JWT HS256 con sub, rol, iat y exp. Va en Authorization: Bearer.' }
+        tokenRefresco: { type: string, minLength: 64, maxLength: 64, description: 'Aleatorio y de un solo uso. Guardarlo y no mostrarlo.' }
+        tipo: { type: string, enum: [Bearer] }
+        expiraEn: { type: integer, description: Segundos de vida del token de acceso., example: 900 }
+        usuario: { $ref: '#/components/schemas/Usuario' }
+
+    Presencia:
+      type: object
+      required: [usuarioId, enLinea, ultimaConexion]
+      properties:
+        usuarioId: { type: integer }
+        enLinea: { type: boolean }
+        ultimaConexion: { type: [string, 'null'], format: date-time, example: '2026-12-10T08:30:00Z' }
+
+    MensajePendiente:
+      type: object
+      required: [id, conversacionId, seq, emisorId, clientMessageId, contenido, creadoEn]
+      properties:
+        id: { type: integer }
+        conversacionId: { type: integer }
+        seq: { type: integer }
+        emisorId: { type: integer }
+        clientMessageId: { type: string, format: uuid }
+        contenido: { type: string, maxLength: 2000 }
+        creadoEn: { type: string, format: date-time, example: '2026-12-10T15:30:45.123Z' }
+
+    Mensaje:
+      description: Un mensaje como lo recibe el cliente en el ACK, en mensaje.nuevo, en el historial y en /sync.
+      allOf:
+        - $ref: '#/components/schemas/MensajePendiente'
+
+    ConversacionResumen:
+      type: object
+      required: [id, tipo, nombre, otroUsuario, ultimoSeq, noLeidos, leidoHastaSeq, ultimoMensaje, creadaEn]
+      properties:
+        id: { type: integer, example: 1 }
+        tipo: { type: string, enum: [INDIVIDUAL, GRUPO] }
+        nombre: { type: string, description: El del grupo o, en un chat individual, el de la otra persona., example: Doménica Villagómez }
+        otroUsuario:
+          oneOf:
+            - $ref: '#/components/schemas/UsuarioPublico'
+            - type: 'null'
+        ultimoSeq: { type: integer, example: 12 }
+        noLeidos: { type: integer, example: 2 }
+        leidoHastaSeq: { type: integer, example: 10 }
+        ultimoMensaje:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [id, seq, emisorId, emisorNombre, contenido, creadoEn]
+              properties:
+                id: { type: integer }
+                seq: { type: integer }
+                emisorId: { type: integer }
+                emisorNombre: { type: string }
+                contenido: { type: string, maxLength: 120, description: Los primeros 120 caracteres. }
+                creadoEn: { type: string, format: date-time }
+        creadaEn: { type: string, format: date-time }
+
+    ParticipanteCursores:
+      type: object
+      required: [usuarioId, nombre, nombreUsuario, colorAvatar, fotoUrl, entregadoHastaSeq, leidoHastaSeq]
+      properties:
+        usuarioId: { type: integer }
+        nombre: { type: string }
+        nombreUsuario: { type: string }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl: { type: [string, 'null'] }
+        entregadoHastaSeq: { type: integer }
+        leidoHastaSeq: { type: integer }
+
+    ResultadoBusqueda:
+      type: object
+      required: [id, conversacionId, conversacionNombre, tipo, seq, emisorId, emisorNombre, fragmento, creadoEn]
+      properties:
+        id: { type: integer }
+        conversacionId: { type: integer }
+        conversacionNombre: { type: string }
+        tipo: { type: string, enum: [INDIVIDUAL, GRUPO] }
+        seq: { type: integer, description: Para ir hasta el mensaje cargando el historial con antesDeSeq. }
+        emisorId: { type: integer }
+        emisorNombre: { type: string }
+        fragmento:
+          type: string
+          description: |
+            Parte del mensaje alrededor de las coincidencias. Cada coincidencia va entre los caracteres
+            de control U+0002 y U+0003. No es HTML: el cliente lo pone como texto y envuelve en <mark>
+            solo lo que está entre esos caracteres.
+          example: "Mañana a las 9 la \u0002reunión\u0003"
+        creadoEn: { type: string, format: date-time }
+
+    Conversacion:
+      type: object
+      description: |
+        Una conversación con sus participantes activos, del más antiguo al más nuevo. En un chat
+        individual, `nombre` es el de la otra persona, `otroUsuario` trae sus datos y `creadorId` es
+        quien lo abrió. En un grupo, `otroUsuario` es null.
+      required: [id, tipo, nombre, creadorId, otroUsuario, participantes, ultimoSeq, creadaEn]
+      properties:
+        id: { type: integer, example: 12 }
+        tipo: { type: string, enum: [INDIVIDUAL, GRUPO] }
+        nombre: { type: string, example: Equipo Distribuidas }
+        creadorId: { type: [integer, 'null'], example: 4 }
+        otroUsuario:
+          oneOf:
+            - $ref: '#/components/schemas/UsuarioPublico'
+            - type: 'null'
+        participantes:
+          type: array
+          items:
+            allOf:
+              - $ref: '#/components/schemas/UsuarioPublico'
+              - type: object
+                required: [esCreador, unidoEn]
+                properties:
+                  esCreador: { type: boolean }
+                  unidoEn: { type: string, format: date-time }
+        ultimoSeq: { type: integer, example: 0 }
+        creadaEn: { type: string, format: date-time }
+
+    CuentaAdmin:
+      type: object
+      description: Una cuenta como la ve un administrador.
+      required: [id, nombre, nombreUsuario, email, rol, colorAvatar, fotoUrl, suspendidoEn, ultimaConexion, creadoEn]
+      properties:
+        id: { type: integer, example: 2 }
+        nombre: { type: string, example: Doménica Villagómez }
+        nombreUsuario: { type: string, example: dome }
+        email: { type: string, format: email, example: dome@parley.test }
+        rol: { type: string, enum: [USUARIO, ADMINISTRADOR] }
+        colorAvatar: { $ref: '#/components/schemas/ColorAvatar' }
+        fotoUrl: { type: [string, 'null'] }
+        suspendidoEn: { type: [string, 'null'], format: date-time, description: null si la cuenta está activa. }
+        ultimaConexion: { type: [string, 'null'], format: date-time }
+        creadoEn: { type: string, format: date-time }
+
+    EventoBitacora:
+      type: object
+      required: [id, nivel, tipo, descripcion, usuario, traceId, ip, datos, creadoEn]
+      properties:
+        id: { type: integer, example: 381 }
+        nivel: { type: string, enum: [INFO, ADVERTENCIA, ERROR] }
+        tipo: { type: string, maxLength: 60, example: acceso.denegado }
+        descripcion: { type: string, maxLength: 255, example: No participas en esta conversación. }
+        usuario:
+          description: Quién lo hizo; null si fue sin sesión o el sistema.
+          oneOf:
+            - type: object
+              required: [id, nombre, nombreUsuario]
+              properties:
+                id: { type: integer }
+                nombre: { type: string }
+                nombreUsuario: { type: string }
+            - type: 'null'
+        traceId: { type: [string, 'null'], format: uuid, description: El mismo de la cabecera X-Trace-Id y del log parley. }
+        ip: { type: [string, 'null'], example: 172.18.0.1 }
+        datos:
+          type: object
+          additionalProperties: true
+          example: { metodo: GET, ruta: api/conversaciones/7, codigo: NO_ES_PARTICIPANTE }
+        creadoEn: { type: string, format: date-time }
+
+    Paginacion:
+      type: object
+      required: [pagina, porPagina, total, ultimaPagina]
+      properties:
+        pagina: { type: integer, example: 1 }
+        porPagina: { type: integer, example: 25 }
+        total: { type: integer, example: 132 }
+        ultimaPagina: { type: integer, example: 6 }
+
+    ErrorValidacion:
+      description: Un Error que, si vino de la validación (`VALIDACION`), trae también `errores` por campo.
+      allOf:
+        - $ref: '#/components/schemas/Error'
+        - type: object
+          properties:
+            errores:
+              type: object
+              additionalProperties: { type: array, items: { type: string } }
+
+    Error:
+      type: object
+      description: |
+        Formato estándar de todos los errores de la API (ManejadorErrores). `codigo` es estable y en
+        MAYÚSCULAS para que el cliente decida qué hacer; `mensaje` está listo para mostrarse. `traceId`
+        es el mismo de la cabecera X-Trace-Id y de las líneas del log `parley` de esa petición.
+      required: [codigo, mensaje, timestamp, traceId]
+      properties:
+        codigo: { type: string, example: NO_ES_PARTICIPANTE }
+        mensaje: { type: string, example: No participas en esta conversación. }
+        timestamp: { type: string, format: date-time }
+        traceId: { type: string, format: uuid }
+
+  responses:
+    Bloqueada:
+      description: |
+        Demasiados intentos fallidos con ese correo. `Retry-After` dice cuántos segundos faltan
+        y el mensaje, cuántos minutos.
+      headers:
+        Retry-After: { schema: { type: integer, minimum: 1, example: 840 }, description: Segundos hasta poder intentar otra vez. }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: CUENTA_BLOQUEADA, mensaje: Demasiados intentos fallidos. Intenta de nuevo en 14 minutos., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+    Cursores:
+      description: Cursores del usuario después de marcar.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [conversacionId, entregadoHastaSeq, leidoHastaSeq]
+            properties:
+              conversacionId: { type: integer }
+              entregadoHastaSeq: { type: integer }
+              leidoHastaSeq: { type: integer }
+    NoAutenticado:
+      description: Falta el JWT, es inválido o venció, o la cuenta está suspendida.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Prohibido:
+      description: El usuario no participa en la conversación (o ya salió).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NoEncontrado:
+      description: La conversación no existe.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Validacion:
+      description: |
+        Datos inválidos. `codigo` es VALIDACION, `mensaje` es el primer error y `errores` trae el
+        detalle por campo.
+      content:
+        application/json:
+          schema:
+            allOf:
+              - $ref: '#/components/schemas/Error'
+              - type: object
+                required: [errores]
+                properties:
+                  errores:
+                    type: object
+                    additionalProperties: { type: array, items: { type: string } }
+          example:
+            codigo: VALIDACION
+            mensaje: El correo no es válido.
+            timestamp: "2026-12-07T15:04:05.000Z"
+            traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10
+            errores: { email: [El correo no es válido.] }
+    SoloCreador:
+      description: |
+        No participa en el grupo (`NO_ES_PARTICIPANTE`) o participa pero no es quien lo creó
+        (`ACCESO_DENEGADO`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: ACCESO_DENEGADO, mensaje: Solo quien creó el grupo puede agregar o retirar personas., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+    SoloAdministrador:
+      description: La cuenta no tiene el rol ADMINISTRADOR (`ROL_INSUFICIENTE`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { codigo: ROL_INSUFICIENTE, mensaje: Esta sección es solo para administradores., timestamp: "2026-12-07T15:04:05.000Z", traceId: 3f6c1e2a-9b7d-4c1e-8f2a-6d5b4c3a2e10 }
+    ValidacionGrupo:
+      description: |
+        Datos inválidos (`VALIDACION`, con `errores`), la conversación es un chat individual
+        (`NO_ES_GRUPO`), el creador intenta retirarse a sí mismo (`RETIRARSE_A_SI_MISMO`) o el grupo
+        pasaría de 100 miembros (`GRUPO_LLENO`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorValidacion' }
+    UsuarioNoEncontrado:
+      description: El usuario no existe (`USUARIO_NO_ENCONTRADO`).
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }

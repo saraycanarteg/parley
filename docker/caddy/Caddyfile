@@ -1,0 +1,27 @@
+# HTTPS y WSS para Parley (RNF-05). Caddy termina TLS y reparte hacia un único destino
+# por ruta: no balancea carga (eso sería Unidad 3).
+#
+#   https://localhost        → app (Laravel)
+#   wss://localhost/app/...  → reverb (WebSocket)
+#   http://localhost         → redirige a https (lo hace Caddy solo)
+
+{
+	# Sin dominio público: los certificados los firma una CA local de Caddy
+	local_certs
+}
+
+localhost {
+	tls internal {
+		protocols tls1.2 tls1.3
+	}
+
+	# Conexiones WebSocket de los navegadores. La API HTTP de Reverb (/apps/...) no se expone:
+	# Laravel la usa por dentro de la red de Docker.
+	handle /app/* {
+		reverse_proxy reverb:8080
+	}
+
+	handle {
+		reverse_proxy app:8000
+	}
+}

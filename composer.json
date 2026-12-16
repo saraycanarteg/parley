@@ -7,7 +7,10 @@
     "license": "MIT",
     "require": {
         "php": "^8.3",
+        "firebase/php-jwt": "^7.2",
         "laravel/framework": "^13.17",
+        "laravel/reverb": "^1.14",
+        "laravel/socialite": "^5.33",
         "laravel/tinker": "^3.0"
     },
     "require-dev": {
@@ -47,6 +50,10 @@
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
+        ],
+        "test:cobertura": [
+            "@php artisan config:clear --ansi",
+            "@php artisan test --coverage-text --coverage-clover=coverage/clover.xml --log-junit=coverage/junit.xml"
         ],
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
