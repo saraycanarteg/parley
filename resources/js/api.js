@@ -29,6 +29,7 @@ const CLAVES = {
     refresco: 'parley.tokenRefresco',
     usuario: 'parley.usuario',
 };
+const PREFIJO_USUARIO_CODIFICADO = 'v1:';
 
 // Se renueva un minuto antes de que venza; si falla (por ejemplo, sin red), se reintenta a los 30 s
 const ANTICIPO_MS = 60 * 1000;
@@ -76,7 +77,7 @@ export class ErrorApi extends Error {
 export const sesion = {
     token: () => localStorage.getItem(CLAVES.acceso),
     tokenRefresco: () => localStorage.getItem(CLAVES.refresco),
-    usuario: () => JSON.parse(localStorage.getItem(CLAVES.usuario) ?? 'null'),
+    usuario: () => leerUsuario(),
 
     /**
      * Guarda lo que venga: tras el login, los tres; al renovar, los tokens y el usuario.
@@ -86,7 +87,7 @@ export const sesion = {
         if (cumple(FORMATO_ACCESO, tokenAcceso)) almacenar(CLAVES.acceso, tokenAcceso);
         if (cumple(FORMATO_REFRESCO, tokenRefresco)) almacenar(CLAVES.refresco, tokenRefresco);
         const limpio = usuarioGuardable(usuario);
-        if (limpio) almacenar(CLAVES.usuario, JSON.stringify(limpio));
+        if (limpio) almacenar(CLAVES.usuario, PREFIJO_USUARIO_CODIFICADO + encodeURIComponent(JSON.stringify(limpio)));
 
         if (tokenAcceso) programarRenovacion();
     },
@@ -142,13 +143,28 @@ function usuarioGuardable(usuario) {
     };
 }
 
+function leerUsuario() {
+    const almacenado = localStorage.getItem(CLAVES.usuario);
+    if (!almacenado) return null;
+
+    try {
+        const contenido = almacenado.startsWith(PREFIJO_USUARIO_CODIFICADO)
+            ? decodeURIComponent(almacenado.slice(PREFIJO_USUARIO_CODIFICADO.length))
+            : almacenado;
+        const usuario = JSON.parse(contenido);
+        return usuarioGuardable(usuario);
+    } catch {
+        return null;
+    }
+}
+
 function siCumple(formato, valor) {
     return cumple(formato, valor) ? valor : null;
 }
 
-/** Único lugar donde se escribe en el almacenamiento; quien llama ya validó la forma del valor. */
+/** Único lugar donde se escribe en el almacenamiento. */
 function almacenar(clave, valor) {
-    localStorage.setItem(clave, valor); // NOSONAR: los datos vienen de nuestra API y se validan en guardar()
+    localStorage.setItem(clave, valor);
 }
 
 function avisar(nombre) {
