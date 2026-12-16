@@ -65,7 +65,7 @@ class ConsultaBitacoraTest extends TestCase
     {
         $respuesta = $this->consultar()
             ->assertOk()
-            ->assertJson(['pagina' => 1, 'porPagina' => 25, 'total' => 4, 'ultimaPagina' => 1])
+            ->assertJson(['pagina' => 1, 'porPagina' => 10, 'total' => 4, 'ultimaPagina' => 1])
             ->assertJsonPath('eventos.0', fn (array $e) => $e['tipo'] === 'ws.cierre_fallido'
                 && $e['nivel'] === 'ERROR'
                 && $e['usuario']['id'] === $this->admin->id

@@ -2,7 +2,7 @@
 //
 // - Usuarios (GET /admin/usuarios): un interruptor por cuenta. Apagarlo suspende la cuenta
 //   (POST /admin/usuarios/{id}/suspender) y encenderlo la reactiva. Los administradores no se suspenden.
-// - Bitácora (GET /admin/eventos): filtros por nivel, tipo, fechas y usuario, y "Cargar más".
+// - Bitácora (GET /admin/eventos): filtros por nivel, tipo, fechas y usuario, paginada de a 10.
 //   Cada evento lleva un punto de color: menta para info, limón para advertencia y rosa para error.
 //
 // Además, en la lista de chats agrega el enlace a esta pantalla si el usuario es administrador.
@@ -148,6 +148,7 @@ async function cambiarCuenta(entrada) {
 // ---- Bitácora -------------------------------------------------------------------------------
 
 let paginaEventos = 1;
+let ultimaPaginaEventos = 1;
 let consultaEventos = 0;
 
 function filaEvento(evento) {
@@ -207,30 +208,33 @@ function filtrosEventos() {
     return consulta;
 }
 
-/** Desde el principio (reiniciar) o la página siguiente ("Cargar más"). */
+/** Carga una página de la bitácora; al cambiar filtros vuelve a la primera. */
 async function cargarEventos(reiniciar) {
     const estado = pantalla.querySelector('[data-eventos-estado]');
     const lista = pantalla.querySelector('[data-eventos]');
-    const mas = pantalla.querySelector('[data-mas-eventos]');
+    const paginas = pantalla.querySelector('[data-eventos-paginas]');
     const actual = ++consultaEventos;
 
     if (reiniciar) paginaEventos = 1;
 
     const consulta = filtrosEventos();
     consulta.set('pagina', paginaEventos);
+    consulta.set('porPagina', 10);
 
     try {
         const datos = await api.get(`/admin/eventos?${consulta}`);
         if (actual !== consultaEventos) return;
 
         const filas = datos.eventos.map(filaEvento);
-        if (reiniciar) lista.replaceChildren(...filas);
-        else lista.append(...filas);
+        lista.replaceChildren(...filas);
 
         estado.hidden = lista.children.length > 0;
         estado.textContent = 'No hay eventos con esos filtros.';
-        mas.hidden = datos.pagina >= datos.ultimaPagina;
-        paginaEventos = datos.pagina + 1;
+        ultimaPaginaEventos = datos.ultimaPagina;
+        paginas.hidden = ultimaPaginaEventos <= 1;
+        paginas.querySelector('[data-eventos-pagina]').textContent = `Página ${datos.pagina} de ${ultimaPaginaEventos}`;
+        paginas.querySelector('[data-eventos-anterior]').disabled = datos.pagina <= 1;
+        paginas.querySelector('[data-eventos-siguiente]').disabled = datos.pagina >= ultimaPaginaEventos;
     } catch (error) {
         if (actual !== consultaEventos) return;
 
@@ -282,7 +286,14 @@ if (pantalla && api.sesion.exigir()) {
         });
         filtros.addEventListener('reset', () => setTimeout(() => cargarEventos(true)));
 
-        pantalla.querySelector('[data-mas-eventos]').addEventListener('click', () => cargarEventos(false));
+        pantalla.querySelector('[data-eventos-anterior]').addEventListener('click', () => {
+            paginaEventos = Math.max(1, paginaEventos - 1);
+            void cargarEventos(false);
+        });
+        pantalla.querySelector('[data-eventos-siguiente]').addEventListener('click', () => {
+            paginaEventos = Math.min(ultimaPaginaEventos, paginaEventos + 1);
+            void cargarEventos(false);
+        });
 
         void cargarUsuarios();
         void cargarEventos(true);

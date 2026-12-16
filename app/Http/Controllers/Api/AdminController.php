@@ -13,9 +13,9 @@ use Illuminate\Validation\Rule;
 /** Rutas de /api/admin: pasan por auth:jwt y rol:ADMINISTRADOR (routes/api/admin.php). */
 class AdminController extends Controller
 {
-    public const POR_PAGINA_EVENTOS = 25;
+    public const POR_PAGINA_EVENTOS = 10;
 
-    public const MAXIMO_POR_PAGINA = 100;
+    public const MAXIMO_POR_PAGINA = 10;
 
     public function __construct(private readonly AdministracionCuentas $cuentas) {}
 
@@ -54,7 +54,7 @@ class AdminController extends Controller
             'tipo.max' => 'tipo puede tener hasta 60 caracteres.',
             'pagina.integer' => 'pagina debe ser un número entero.',
             'pagina.min' => 'pagina debe ser 1 o mayor.',
-            'porPagina.max' => 'porPagina puede ser hasta 100.',
+            'porPagina.max' => 'porPagina puede ser hasta 10.',
         ]);
 
         $filtros = array_filter(

@@ -25,7 +25,10 @@
             </svg>
             <span class="text-pequeno font-bold">Parley</span>
         </a>
-        <x-boton type="button" variante="secundario" :flecha="false" data-cerrar-sesion class="!px-4 !py-2 text-etiqueta">Cerrar sesión</x-boton>
+        <div class="flex items-center gap-2">
+            <x-boton variante="secundario" icono="mensaje" :flecha="false" href="{{ route('chats') }}" class="!px-4 !py-2 text-etiqueta">Volver a chats</x-boton>
+            <x-boton type="button" variante="secundario" :flecha="false" data-cerrar-sesion class="!px-4 !py-2 text-etiqueta">Cerrar sesión</x-boton>
+        </div>
         </div>
     </header>
 

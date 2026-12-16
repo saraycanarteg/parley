@@ -67,9 +67,11 @@
                 <p data-eventos-estado class="border-t border-borde py-4 text-center text-xs text-gris" aria-live="polite">Cargando la bitácora…</p>
                 <ol data-eventos class="flex flex-col divide-y divide-borde"></ol>
 
-                <div class="mt-3 flex justify-center">
-                    <x-boton variante="secundario" :flecha="false" data-mas-eventos class="!px-4 !py-2 text-etiqueta" hidden>Cargar más</x-boton>
-                </div>
+                <nav data-eventos-paginas class="mt-3 flex items-center justify-between gap-2 border-t border-borde pt-3" aria-label="Páginas de la bitácora" hidden>
+                    <x-boton variante="secundario" :flecha="false" data-eventos-anterior class="!px-4 !py-2 text-etiqueta">Anterior</x-boton>
+                    <span data-eventos-pagina class="text-xs text-gris"></span>
+                    <x-boton variante="secundario" :flecha="false" data-eventos-siguiente class="!px-4 !py-2 text-etiqueta">Siguiente</x-boton>
+                </nav>
             </x-tarjeta>
         </div>
     </main>
