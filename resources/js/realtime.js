@@ -126,7 +126,9 @@ export const realtime = {
             broadcaster: 'reverb',
             Pusher,
             key: import.meta.env.VITE_REVERB_APP_KEY,
-            wsHost: seguro ? window.location.hostname : import.meta.env.VITE_REVERB_HOST,
+            wsHost: seguro
+                ? (import.meta.env.VITE_REVERB_WSS_HOST || window.location.hostname)
+                : import.meta.env.VITE_REVERB_HOST,
             wsPort: import.meta.env.VITE_REVERB_PORT ?? 80,
             wssPort: Number(window.location.port) || 443,
             forceTLS: seguro,

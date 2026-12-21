@@ -51,6 +51,8 @@ docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./caddy-ca.cr
 
 Usuarios de prueba (clave `Parley123`): `saray@parley.test` (administradora), `dome@parley.test`, `danny@parley.test` y `jeancarlo@parley.test`. Vienen con un chat individual (Saray y Dome) y el grupo "Equipo Distribuidas".
 
+Para publicarlo en internet con el plan gratis de Render, ver [docs/despliegue-render.md](docs/despliegue-render.md).
+
 Comandos útiles:
 
 ```bash

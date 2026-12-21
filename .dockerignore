@@ -1,0 +1,12 @@
+.git
+.env
+.env.*
+!.env.example
+node_modules
+vendor
+coverage
+public/build
+public/hot
+public/storage
+.phpunit.result.cache
+caddy-ca.crt
